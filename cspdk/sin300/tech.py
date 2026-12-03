@@ -115,6 +115,8 @@ class Tech:
     # the gap between waveguides, and the unetched ridge between grating trenches.
     gap_min = 0.25
     grating_gap_min = 0.25
+    heater_width_min = 0.6  # GDS 39 minimum feature size
+    pad_gap_min = 5.0  # GDS 39 and GDS 41 minimum gap
     design_rules = "CORNERSTONE SiN MPW-14 guideline, p. 12"
 
 

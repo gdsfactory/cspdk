@@ -1,0 +1,29 @@
+info: {}
+name: heater_L200_W0p9_LH50_LW50_TH30_PS100_PO40
+ports:
+  e1:
+    center:
+    - 40
+    - 180.45
+    layer: PAD
+    name: e1
+    orientation: 90
+    port_type: electrical
+    width: 100
+  e2:
+    center:
+    - 160
+    - 180.45
+    layer: PAD
+    name: e2
+    orientation: 90
+    port_type: electrical
+    width: 100
+settings:
+  lead_height: 50
+  lead_width: 50
+  length: 200
+  pad_offset: 40
+  pad_size: 100
+  taper_height: 30
+  width: 0.9

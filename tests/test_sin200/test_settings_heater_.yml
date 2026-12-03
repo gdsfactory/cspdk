@@ -1,5 +1,5 @@
 info: {}
-name: heater
+name: heater_L200_W2_LH50_LW50_TH30_PS100_PO40
 ports:
   e1:
     center:
@@ -19,4 +19,11 @@ ports:
     orientation: 90
     port_type: electrical
     width: 100
-settings: {}
+settings:
+  lead_height: 50
+  lead_width: 50
+  length: 200
+  pad_offset: 40
+  pad_size: 100
+  taper_height: 30
+  width: 2

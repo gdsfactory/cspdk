@@ -1,0 +1,27 @@
+info:
+  length: 125.664
+  radius: 80
+name: bend_circular_R80_A90_NNone_CSxs_nc
+ports:
+  o1:
+    center:
+    - 0
+    - 0
+    layer: NITRIDE
+    name: o1
+    orientation: 180
+    port_type: optical
+    width: 1.2
+  o2:
+    center:
+    - 80
+    - 80
+    layer: NITRIDE
+    name: o2
+    orientation: 90
+    port_type: optical
+    width: 1.2
+settings:
+  angle: 90
+  cross_section: xs_nc
+  radius: 80
