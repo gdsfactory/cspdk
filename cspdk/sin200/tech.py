@@ -53,7 +53,7 @@ def get_layer_stack(
 ) -> LayerStack:
     """Returns LayerStack.
 
-    Per the SiN200-Visible MPW design guidelines (section 4): 200 nm LPCVD SiN
+    Per the SiN200-Visible MPW #4 design guidelines (section 5): 200 nm LPCVD SiN
     on a 2 um thermal BOX, fully etched to the BOX, under a 2 um SiO2 top
     cladding. Heater filaments (GDS 39) and heater contact pads (GDS 41) are
     both lifted off on top of the cladding, so they start at the same height.
@@ -127,7 +127,7 @@ class Tech:
     # the gap between waveguides, and the unetched ridge between grating trenches.
     gap_min = 0.2
     grating_gap_min = 0.2
-    design_rules = "CORNERSTONE visible SiN MPW-3 guideline, Table 2"
+    design_rules = "CORNERSTONE visible SiN MPW-4 guideline, Table 3"
 
 
 TECH = Tech()
@@ -198,7 +198,7 @@ def heater_metal_sin200(width=2.0, **kwargs) -> gf.CrossSection:
     """Returns heater filament (GDS 39) cross-section.
 
     The 2 um default is the filament width of the foundry Heater.gds and the
-    width recommended in the design guidelines (section 5.2).
+    width recommended in the design guidelines (section 6.2).
     """
     kwargs["layer"] = kwargs.get("layer", LAYER.HEATER)
     xs = metal_routing(width=width, **kwargs).copy()

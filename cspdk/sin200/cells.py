@@ -184,7 +184,7 @@ def mmi1x2(
     width_taper: float = 1.8,
     length_taper: float = 40.0,
     length_mmi: float = 21.6,
-    gap_mmi: float = 0.45,
+    gap_mmi: float = 0.35,
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
     """An mmi1x2.
@@ -214,7 +214,7 @@ def mmi1x2(
     )
 
 
-# dimensions from the Cornerstone SiN200 standard components reference GDS
+# dimensions from the Visible MPW #4 GDS template (cspdk/sin200/gds)
 mmi1x2_n780 = partial(mmi1x2, cross_section="xs_n780")
 mmi1x2_n638 = partial(
     mmi1x2,
@@ -241,7 +241,7 @@ def mmi2x2(
     length_taper: float = 40.0,
     length_mmi: float = 88.0,
     width_mmi: float = 4.3,
-    gap_mmi: float = 0.45,
+    gap_mmi: float = 0.35,
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
     """An mmi2x2.
@@ -271,11 +271,11 @@ def mmi2x2(
     )
 
 
-# dimensions from the Cornerstone SiN200 standard components reference GDS
+# dimensions from the Visible MPW #4 GDS template (cspdk/sin200/gds)
 mmi2x2_n780 = partial(mmi2x2, cross_section="xs_n780")
 mmi2x2_n638 = partial(
     mmi2x2,
-    length_mmi=81.6,
+    length_mmi=73.2,
     width_mmi=3.5,
     width_taper=1.4,
     gap_mmi=0.35,
@@ -365,7 +365,7 @@ def grating_coupler_rectangular(
     width_slab: float = 6.0,
     width_grating: float = 7.0,
     length_start: float = 3.594,
-    length_end: float = 9.988,
+    length_end: float = 10.0,
     wavelength: float = 0.78,
     fiber_angle: float = 22.0,
     cross_section: CrossSectionSpec = "xs_n780",
@@ -375,10 +375,10 @@ def grating_coupler_rectangular(
     Draws the Cornerstone SiN200 visible grating couplers: a linear NITRIDE
     taper from the waveguide width to a ``width_slab`` wide NITRIDE slab, with
     ``n_periods`` etched trenches on NITRIDE_ETCH (GDS 204, dark field) that
-    overhang the slab on both sides. Defaults reproduce
-    SiN200nm_780nm_TE_STRIP_Grating_Coupler.gds exactly: 200 um taper to a
-    6 um slab, 30 trenches of 0.334 um on a 0.668 um pitch starting 3.594 um
-    after the taper, 7 um tall, and 9.988 um of slab after the last trench.
+    overhang the slab on both sides. Defaults reproduce the Visible MPW #4
+    template's SiN200_780nm_TE_strip_GC exactly: 200 um taper to a 6 um slab,
+    30 trenches of 0.334 um on a 0.668 um pitch starting 3.594 um after the
+    taper, 7 um tall, and 10 um of slab after the last trench.
 
     ``o1`` is the waveguide port at x=0; ``o2`` (the fibre port) sits at the
     centre of the teeth.
@@ -442,10 +442,11 @@ def grating_coupler_rectangular(
     return c
 
 
-# Geometry from the Cornerstone SiN200 visible standard-component GDS
-# (cspdk/sin200/gds/SiN200nm_<band>_TE_STRIP_Grating_Coupler.gds); fibre angles
-# from the standard-components PDF (780 nm: experimental optimum, 22 deg; the
-# simulated optimum is 18 deg).
+# Geometry from the Visible MPW #4 GDS template (SiN200_<band>_TE_strip_GC, in
+# cspdk/sin200/gds/SiN200nm_<band>_TE_STRIP_Grating_Coupler.gds); fibre angles
+# from the MPW #4 standard-components PDF (780 nm: experimental optimum, 22 deg;
+# the simulated optimum is 24 deg). The PDF's 638 nm "filling factor 0.47" is
+# the unetched tooth: the template trench is 0.266 um of the 0.504 um pitch.
 grating_coupler_rectangular_n780 = partial(
     grating_coupler_rectangular,
     cross_section="xs_n780",
@@ -454,12 +455,12 @@ grating_coupler_rectangular_n780 = partial(
 grating_coupler_rectangular_n638 = partial(
     grating_coupler_rectangular,
     period=0.504,
-    fill_factor=0.472,
-    length_taper=150.0,
+    fill_factor=0.5278,
+    length_taper=200.0,
     width_slab=5.5,
     width_grating=6.5,
     length_start=3.538,
-    length_end=9.988,
+    length_end=10.0,
     wavelength=0.638,
     fiber_angle=18.0,
     cross_section="xs_n638",
@@ -468,15 +469,15 @@ grating_coupler_rectangular_n638 = partial(
 grating_coupler_rectangular_n520 = partial(
     grating_coupler_rectangular,
     period=0.417,
-    fill_factor=0.4988,
-    n_periods=20,
-    length_taper=150.0,
+    fill_factor=0.5012,
+    n_periods=30,
+    length_taper=200.0,
     width_slab=5.0,
-    width_grating=6.006,
+    width_grating=6.0,
     length_start=5.035,
     length_end=5.0,
     wavelength=0.52,
-    fiber_angle=22.0,
+    fiber_angle=17.0,
     cross_section="xs_n520",
 )
 
@@ -540,7 +541,7 @@ grating_coupler_elliptical_n780 = partial(
 
 grating_coupler_elliptical_n638 = partial(
     grating_coupler_elliptical,
-    grating_line_width=0.266,
+    grating_line_width=0.238,
     neff=1.7118,
     fiber_angle=18.0,
     wavelength=0.638,
@@ -549,9 +550,9 @@ grating_coupler_elliptical_n638 = partial(
 
 grating_coupler_elliptical_n520 = partial(
     grating_coupler_elliptical,
-    grating_line_width=0.209,
-    neff=1.7876,
-    fiber_angle=22.0,
+    grating_line_width=0.208,
+    neff=1.6689,
+    fiber_angle=17.0,
     wavelength=0.52,
     cross_section="xs_n520",
 )
@@ -653,18 +654,19 @@ def pad() -> Component:
 
 @gf.cell(tags=["cells"])
 def heater() -> Component:
-    """The foundry heater (Heater.gds): a 2 um x 202 um filament with pads.
+    """The foundry heater (Heater.gds, Visible MPW #4 template).
 
-    The filament (GDS 39) runs along x at y = 0.004..2.004 um and lands on two
-    80 um x 150 um contact pads (GDS 41). Electrical ports ``e1`` (left) and
-    ``e2`` (right) sit on the top edge of each pad.
+    The filament (GDS 39) is 2 um wide and runs along x from 0 to 200 um,
+    centred on y = 0, and fans out under two 100 um x 100 um contact pads
+    (GDS 41) at x = -10..90 and 110..210 um. Electrical ports ``e1`` (left)
+    and ``e2`` (right) sit on the top edge of each pad, at y = 181 um.
     """
     c = gf.import_gds(PATH.gds / "Heater.gds")
-    for name, x in (("e1", 75.0), ("e2", 175.0)):
+    for name, x in (("e1", 40.0), ("e2", 160.0)):
         c.add_port(
             name,
-            center=(x, 235.004),
-            width=80.0,
+            center=(x, 181.0),
+            width=100.0,
             orientation=90,
             layer=LAYER.PAD,
             port_type="electrical",
@@ -786,7 +788,7 @@ def die_frame(
     size: Size = (11470.0, 15450.0),
     layer_floorplan: LayerSpec = "FLOORPLAN",
 ) -> Component:
-    """The user-cell floorplan: 11.47 x 15.45 mm2 (design guidelines 5.1).
+    """The user-cell floorplan: 11.47 x 15.45 mm2 (MPW #4 guidelines 6.1).
 
     Args:
         size: die frame size (width, height) in um.
@@ -799,7 +801,7 @@ def die_frame(
 
 @gf.cell(tags=["cells"])
 def die(cross_section: CrossSectionSpec = "xs_n780") -> Component:
-    """A die template: the 11.47 x 15.45 mm2 user cell (design guidelines 5.1).
+    """A die template: the 11.47 x 15.45 mm2 user cell (MPW #4 guidelines 6.1).
 
     Args:
         cross_section: a cross section or its name or a function generating a cross section.

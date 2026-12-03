@@ -191,7 +191,7 @@ def mmi1x2(
     width_taper: float = 5.5,
     length_taper: float = 50.0,
     length_mmi: float = 64.7,
-    gap_mmi: float = 0.4,
+    gap_mmi: float = 0.3,
     cross_section: CrossSectionSpec = "xs_nc",
 ) -> Component:
     """An mmi1x2.
@@ -221,6 +221,8 @@ def mmi1x2(
     )
 
 
+# The MPW-14 template and the standard-components PDF put the outputs 2.9 um
+# off-axis (a 0.3 um gap at the body); the older library GDS had 2.95 um.
 mmi1x2_nc = partial(mmi1x2, length_mmi=64.7, cross_section="xs_nc")
 # Dimensions from the bundled SiN300nm_1310nm_TE_STRIP_2x1_MMI.gds.
 mmi1x2_no = partial(
@@ -351,12 +353,16 @@ coupler_no = partial(coupler, cross_section="xs_no")
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
 def grating_coupler_rectangular(
     period: float = 1.32,
-    n_periods: int = 22,
+    n_periods: int = 30,
     length_taper: float = 200.0,
     wavelength: float = 1.55,
     cross_section="xs_nc",
 ) -> Component:
     """A grating coupler with straight and parallel teeth.
+
+    Tooth count, pitch and trench width follow the MPW-14 GDS template and the
+    standard-components PDF: 30 periods at 1.32 um (1550 nm) or 0.964 um
+    (1310 nm), 50% etched.
 
     Args:
         period: the period of the grating
@@ -393,7 +399,6 @@ grating_coupler_rectangular_nc = partial(
 grating_coupler_rectangular_no = partial(
     grating_coupler_rectangular,
     period=0.964,
-    n_periods=36,
     wavelength=1.31,
     cross_section="xs_no",
 )

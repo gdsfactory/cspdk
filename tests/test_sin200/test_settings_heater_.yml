@@ -3,20 +3,20 @@ name: heater
 ports:
   e1:
     center:
-    - 75
-    - 235.004
+    - 40
+    - 181
     layer: PAD
     name: e1
     orientation: 90
     port_type: electrical
-    width: 80
+    width: 100
   e2:
     center:
-    - 175
-    - 235.004
+    - 160
+    - 181
     layer: PAD
     name: e2
     orientation: 90
     port_type: electrical
-    width: 80
+    width: 100
 settings: {}
