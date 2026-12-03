@@ -264,5 +264,47 @@
     "revision": "SOI 220 nm, before MPW Run 50",
     "added": "2026-06-08",
     "commit": "35b2f2e"
+  },
+  "december-2026/CORNERSTONE-Silicon-Nitride-MPW-14-Design-Guidelines.pdf": {
+    "sha256": "8eaf917e594ef5eba80f025dc45b2b6bd2c412017e7b5b2664c49091361250ff",
+    "bytes": 3382163,
+    "revision": "SiN 300 nm, MPW #14 (December 2026)",
+    "added": "2026-12-03",
+    "commit": "PENDING"
+  },
+  "december-2026/CORNERSTONE-Silicon-Nitride-MPW-14-GDS-Template.gds": {
+    "sha256": "2dc3e147760bffcb2f004b709c4ba27b8deca8569d0ce1b5cf702adfcb896a1a",
+    "bytes": 45148,
+    "revision": "SiN 300 nm, MPW #14 (December 2026)",
+    "added": "2026-12-03",
+    "commit": "PENDING"
+  },
+  "december-2026/CORNERSTONE-Silicon-Nitride-MPW-14-Standard-Components.pdf": {
+    "sha256": "797a0031e8f6fbde1fd3080a4df9bfef5f42acbd6c8d6189ae3121cd7eb8527e",
+    "bytes": 794900,
+    "revision": "SiN 300 nm, MPW #14 (December 2026); byte-identical to the MPW #13 PDF",
+    "added": "2026-12-03",
+    "commit": "PENDING"
+  },
+  "december-2026/CORNERSTONE-Silicon-Nitride-Visible-MPW-4-Design-Guidelines.pdf": {
+    "sha256": "3d1a6a0d2425b39350e7755de11feea4579a79beaa2f8919d53e7054fe356c41",
+    "bytes": 3309276,
+    "revision": "SiN 200 nm Visible, MPW #4 (December 2026)",
+    "added": "2026-12-03",
+    "commit": "PENDING"
+  },
+  "december-2026/CORNERSTONE-Silicon-Nitride-Visible-MPW-4-GDS-Template.gds": {
+    "sha256": "7c037e8c297b17e4f21d572d80e57854673f5b0c9646f7b0e995ab29afc2b08d",
+    "bytes": 30906,
+    "revision": "SiN 200 nm Visible, MPW #4 (December 2026)",
+    "added": "2026-12-03",
+    "commit": "PENDING"
+  },
+  "december-2026/CORNERSTONE-Silicon-Nitride-Visible-MPW4-Standard-Components.pdf": {
+    "sha256": "4d5c1f0cd139fbef128a92d6110a098a31063e104832ca02ab20f47d7fd40689",
+    "bytes": 827497,
+    "revision": "SiN 200 nm Visible, MPW #4 (December 2026)",
+    "added": "2026-12-03",
+    "commit": "PENDING"
   }
 }
