@@ -30,7 +30,7 @@ In `december-2026/`:
 - **`CORNERSTONE-Silicon-Nitride-Visible-MPW4-Standard-Components.pdf`**: new grating-coupler figures: 638 nm insertion loss -8.34 dB (was -15.06), 520 nm -10.4 dB at 17 degrees (was -13.25 dB at 22), and a 780 nm simulated fibre angle of 24 degrees (was 18).
 - **`CORNERSTONE-Silicon-Nitride-Visible-MPW-4-GDS-Template.gds`**: the 638 nm and 520 nm grating couplers have a 200 um taper (520 nm: 30 periods). The 638 nm trench is 0.266 um, so the PDF's "filling factor 0.47" is the unetched tooth. The 638 nm 2x2 MMI is 73.2 um long, as the PDF says (the old library had 81.6 um). The 780 nm MMI outputs are 2.15 um apart, as the PDF says (the old library had 2.25 um). The heater has 100 um pads.
 
-The SiN pre-DRC decks (SiN300 v4.1, SiN200 v2.1) and the refractive-index spreadsheet are Cornerstone-proprietary and stay out of this public repository.
+The changed cells were copied into `cspdk/sin300/gds` and `cspdk/sin200/gds`, with grating couplers mirrored so the waveguide port is at x = 0. The SiN pre-DRC decks (SiN300 v4.1, SiN200 v2.1) and the refractive-index spreadsheet are Cornerstone-proprietary and stay out of this public repository.
 
 ## si220 cells from before Run 50
 
