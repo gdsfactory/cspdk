@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -50,3 +51,10 @@ def test_file_matches_manifest(path: str) -> None:
     entry = MANIFEST[path]
     assert len(data) == entry["bytes"], path
     assert hashlib.sha256(data).hexdigest() == entry["sha256"], path
+
+
+@pytest.mark.parametrize("path", sorted(MANIFEST))
+def test_commit_is_a_hash(path: str) -> None:
+    """Each entry names the commit that added it, not a placeholder."""
+    commit = MANIFEST[path]["commit"]
+    assert re.fullmatch(r"[0-9a-f]{7,40}", commit), f"{path}: commit {commit!r}"

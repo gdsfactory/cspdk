@@ -35,6 +35,23 @@
   <source>204/0@1</source>
  </properties>
  <properties>
+  <frame-color>#ff00ff</frame-color>
+  <fill-color>#ff00ff</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I3</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>false</transparent>
+  <width/>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>CLAD_OPEN 22/0</name>
+  <source>22/0@1</source>
+ </properties>
+ <properties>
   <frame-color>#ebc634</frame-color>
   <fill-color>#ebc634</fill-color>
   <frame-brightness>0</frame-brightness>
@@ -67,6 +84,57 @@
   <animation>0</animation>
   <name>PAD 41/0</name>
   <source>41/0@1</source>
+ </properties>
+ <properties>
+  <frame-color>#ff8c00</frame-color>
+  <fill-color>#ff8c00</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I1</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>false</transparent>
+  <width/>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>PD_AREA 140/1</name>
+  <source>140/1@1</source>
+ </properties>
+ <properties>
+  <frame-color>#ffa500</frame-color>
+  <fill-color>#ffa500</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I5</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>true</transparent>
+  <width/>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>PD_ACTIVE 147/1</name>
+  <source>147/1@1</source>
+ </properties>
+ <properties>
+  <frame-color>#ff7f50</frame-color>
+  <fill-color>#ff7f50</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I1</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>false</transparent>
+  <width>2</width>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>PD_EXCLUSION 150/1</name>
+  <source>150/1@1</source>
  </properties>
  <properties>
   <frame-color>#008000</frame-color>
@@ -118,5 +186,22 @@
   <animation>0</animation>
   <name>LABEL_INSTANCE 101/0</name>
   <source>101/0@1</source>
+ </properties>
+ <properties>
+  <frame-color>#ff0000</frame-color>
+  <fill-color>#ff0000</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I3</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>false</transparent>
+  <width>1</width>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>routing_error_marker</name>
+  <source>1000/0@1</source>
  </properties>
 </layer-properties>

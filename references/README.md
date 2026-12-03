@@ -23,7 +23,7 @@ Keep `CORNERSTONE-GDSII-Template_All-Platforms_Jan_2024-1.gds`: Run 50 only cove
 
 In `december-2026/`:
 
-- **`CORNERSTONE-Silicon-Nitride-MPW-14-Design-Guidelines.pdf`**: SiN 300 nm. The rules table is unchanged from MPW #13. The undercut warning for cladding openings (GDS 22) now applies to gaps under 600 nm (it was 400 nm). There is new advice to keep heater filaments 2 um wide for high-load use.
+- **`CORNERSTONE-Silicon-Nitride-MPW-14-Design-Guidelines.pdf`**: SiN 300 nm. The rules table is unchanged from MPW #13. The undercut warning for cladding openings (GDS 22) now applies to gaps under 600 nm (it was 400 nm). There is new advice to keep heater filaments 2 um wide for high-load use. The template's own `Heater` filament is still 0.9 um wide, so it does not follow that advice; widen it for high-load use.
 - **`CORNERSTONE-Silicon-Nitride-MPW-14-Standard-Components.pdf`**: byte-identical to the MPW #13 PDF.
 - **`CORNERSTONE-Silicon-Nitride-MPW-14-GDS-Template.gds`**: renames the library cells (`SiN300_<band>_TE_strip_*`) and adds the flip-chip photodiode cells (`SiN300_PD_FCI300B1_Plain`/`_Integrated`). The grating couplers now have 30 periods, as the PDF says (the old library had 22 at 1550 nm and 36 at 1310 nm). The 1550 nm 1x2 MMI outputs are 2.9 um off-axis, as the PDF says (the old library had 2.95 um). The heater has 100 um pads.
 - **`CORNERSTONE-Silicon-Nitride-Visible-MPW-4-Design-Guidelines.pdf`**: SiN 200 nm. The rules table is unchanged from MPW #3. It adds an undercut warning for GDS 204 overlapping GDS 22 under 600 nm.
