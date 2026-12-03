@@ -32,6 +32,12 @@ class LayerMapCornerstone(LayerMap):
     PAD: Layer = (41, 0)  # type: ignore
     CLAD_OPEN: Layer = (22, 0)  # type: ignore
 
+    # Flip-chip photodiode (FCI-InGaAs-300B1), information only: not processed
+    # and not DRC-checked (MPW #14 design guidelines 6.2 and 6.3).
+    PD_AREA: Layer = (140, 1)  # type: ignore  # physical PD area
+    PD_ACTIVE: Layer = (147, 1)  # type: ignore  # PD active area
+    PD_EXCLUSION: Layer = (150, 1)  # type: ignore  # PD exclusion zone
+
     # labels for gdsfactory
     LABEL_SETTINGS: Layer = (100, 0)  # type: ignore
     LABEL_INSTANCE: Layer = (101, 0)  # type: ignore
