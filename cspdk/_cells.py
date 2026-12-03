@@ -92,6 +92,22 @@ def _grating_coupler_rectangular(
     return c
 
 
+def _heater_gap(
+    *,
+    length: float,
+    width: float,
+    lead_width: float,
+    pad_size: float,
+    pad_offset: float,
+) -> float:
+    """Gap in um between the left and right lead/pad structures of ``_heater``.
+
+    Zero or less means the two pads (and the e1/e2 contacts) merge into one.
+    """
+    left_extent = max(width / 2 + lead_width / 2, pad_offset + pad_size / 2)
+    return length - 2 * left_extent
+
+
 def _heater(
     *,
     length: float,

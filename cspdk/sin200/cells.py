@@ -13,7 +13,7 @@ from gdsfactory.typings import (
     Size,
 )
 
-from cspdk._cells import _heater
+from cspdk._cells import _heater, _heater_gap
 from cspdk._checks import check_min
 from cspdk.sin200._schematic import (
     bend_euler_schematic,
@@ -680,6 +680,19 @@ def heater(
         pad_offset: distance from each filament end to its pad centre in um.
     """
     check_min("width", width, TECH.heater_width_min, TECH.design_rules)
+    check_min("lead_width", lead_width, TECH.heater_width_min, TECH.design_rules)
+    check_min(
+        "gap between the heater pads",
+        _heater_gap(
+            length=length,
+            width=width,
+            lead_width=lead_width,
+            pad_size=pad_size,
+            pad_offset=pad_offset,
+        ),
+        TECH.pad_gap_min,
+        TECH.design_rules,
+    )
     return _heater(
         length=length,
         width=width,

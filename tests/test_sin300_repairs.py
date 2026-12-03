@@ -90,6 +90,34 @@ def test_circular_bend_matches_foundry(name, wavelength):
     assert component.ports["o2"].center == pytest.approx((radius, radius))
 
 
+@pytest.mark.parametrize(("radius", "angle"), [(10.0, 1.0), (10.0, 0.5), (80.0, -1.0)])
+def test_small_circular_bend(radius, angle):
+    """Arcs too short for one 14.4 um/deg segment still get two points."""
+    component = cells.bend_circular(radius=radius, angle=angle)
+    assert component.get_region("NITRIDE").area() > 0
+    assert component.info["length"] == pytest.approx(abs(radius * angle) * np.pi / 180)
+
+
+def test_grating_legacy_positional_order():
+    """The first five positional arguments keep their pre-MPW #14 meaning."""
+    positional = cells.grating_coupler_rectangular(0.964, 30, 200.0, 1.31, "xs_no")
+    keyword = cells.grating_coupler_rectangular(
+        period=0.964,
+        n_periods=30,
+        length_taper=200.0,
+        wavelength=1.31,
+        cross_section="xs_no",
+    )
+    assert positional is keyword
+
+
+def test_grating_rejects_narrow_ridge():
+    """The unetched ridge between trenches, period * (1 - fill_factor), is >= 0.25 um."""
+    cells.grating_coupler_rectangular(fill_factor=0.8)  # 0.264 um ridge
+    with pytest.raises(ValueError):
+        cells.grating_coupler_rectangular(fill_factor=0.85)  # 0.198 um ridge
+
+
 @pytest.mark.parametrize(
     "name", ["bend_circular", "bend_circular_nc", "bend_circular_no"]
 )
@@ -119,13 +147,39 @@ def test_heater_matches_foundry():
 
 
 def test_heater_parameters():
-    """Length moves the right pad; narrower filaments below 0.6 um are rejected."""
+    """Length moves the right pad and width sets the filament itself."""
     component = cells.heater(length=300, width=2.0)
     assert component.ports["e2"].center[0] == pytest.approx(260)
-    filament = component.get_region("HEATER").merged().bbox()
-    assert filament.height() * 0.001 > 2.0
+    assert _filament_width(component, 300) == pytest.approx(2.0)
+    assert _filament_width(cells.heater(), 200) == pytest.approx(0.9)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"width": 0.5},
+        {"lead_width": 0.5},
+        {"length": 100},  # the two pads would merge, shorting e1 and e2
+        {"length": 184},  # 4 um between the pads, below the 5 um GDS 41 gap
+    ],
+)
+def test_heater_rejects_rule_violations(kwargs):
+    """Filament and lead widths below 0.6 um and pads closer than 5 um raise."""
     with pytest.raises(ValueError):
-        cells.heater(width=0.5)
+        cells.heater(**kwargs)
+
+
+def test_heater_minimum_pad_gap():
+    """Pads exactly 5 um apart are allowed and stay separate."""
+    component = cells.heater(length=185)
+    assert len(list(component.get_region("PAD").merged().each())) == 2
+
+
+def _filament_width(component, length):
+    """Height of the HEATER layer in a 2 um slice at mid-filament, in um."""
+    x = round(length / 2 / 0.001)
+    middle = kdb.Region(kdb.Box(x - 1000, -100_000, x + 1000, 100_000))
+    return (component.get_region("HEATER") & middle).bbox().height() * 0.001
 
 
 @pytest.mark.parametrize("name", sorted(PDK.models))

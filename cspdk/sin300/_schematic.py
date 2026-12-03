@@ -30,6 +30,12 @@ bend_euler_schematic = schematic(
     _LEFT_TOP,
     models=[sax_model("bend_euler", _MODULE, ["o1", "o2"])],
 )
+bend_circular_schematic = schematic(
+    "bend",
+    ["bend", "circular"],
+    _LEFT_TOP,
+    models=[sax_model("bend_circular", _MODULE, ["o1", "o2"])],
+)
 bend_s_schematic = schematic(
     "sbend",
     ["bend", "s"],

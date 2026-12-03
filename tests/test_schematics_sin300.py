@@ -11,6 +11,7 @@ from _schematic_checks import (
     check_sax_model_refs,
     check_sax_port_order_matches_sdict,
     check_symbol_present,
+    schematic_driven_cells,
 )
 
 from cspdk.sin300 import PDK
@@ -54,3 +55,12 @@ def test_sax_model_refs() -> None:
 def test_sax_port_order_matches_sdict() -> None:
     """Each SAX model's SDict keys are drawn from the declared port_order."""
     check_sax_port_order_matches_sdict(PDK)
+
+
+def test_sax_model_matches_cell() -> None:
+    """Each cell links the SAX model of its own name (band suffix dropped)."""
+    for name, factory in schematic_driven_cells(PDK):
+        base = name.removesuffix("_nc").removesuffix("_no")
+        for entry in factory.get_schematic().info.get("models") or []:
+            if entry["language"] == "sax" and base in PDK.models:
+                assert entry["name"] == base, f"{name} links {entry['name']!r}"

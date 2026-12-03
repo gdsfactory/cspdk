@@ -115,8 +115,24 @@ def test_heater_parameters():
     component = cells.heater(length=300, width=3.0)
     assert component.ports["e2"].center[0] == pytest.approx(260)
     assert component.ports["e1"].center[1] == pytest.approx(181.5)
+    assert _filament_width(component, 300) == pytest.approx(3.0)
+    assert _filament_width(cells.heater(), 200) == pytest.approx(2.0)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"width": 0.5}, {"lead_width": 0.5}, {"length": 100}, {"length": 184}]
+)
+def test_heater_rejects_rule_violations(kwargs):
+    """Filament and lead widths below 0.6 um and pads closer than 5 um raise."""
     with pytest.raises(ValueError):
-        cells.heater(width=0.5)
+        cells.heater(**kwargs)
+
+
+def _filament_width(component, length):
+    """Height of the HEATER layer in a 2 um slice at mid-filament, in um."""
+    x = round(length / 2 / 0.001)
+    middle = kdb.Region(kdb.Box(x - 1000, -100_000, x + 1000, 100_000))
+    return (component.get_region("HEATER") & middle).bbox().height() * 0.001
 
 
 def test_heater_cross_section_matches_foundry_filament():

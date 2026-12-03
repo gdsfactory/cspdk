@@ -13,9 +13,10 @@ from gdsfactory.typings import (
     Size,
 )
 
-from cspdk._cells import _grating_coupler_rectangular, _heater
+from cspdk._cells import _grating_coupler_rectangular, _heater, _heater_gap
 from cspdk._checks import check_min
 from cspdk.sin300._schematic import (
+    bend_circular_schematic,
     bend_euler_schematic,
     bend_s_schematic,
     coupler_schematic,
@@ -132,7 +133,7 @@ bend_euler_nc = partial(bend_euler, cross_section="xs_nc")
 bend_euler_no = partial(bend_euler, cross_section="xs_no")
 
 
-@gf.cell(tags=["cells"], schematic_function=bend_euler_schematic)
+@gf.cell(tags=["cells"], schematic_function=bend_circular_schematic)
 def bend_circular(
     radius: float = 80.0,
     angle: float = 90.0,
@@ -154,7 +155,7 @@ def bend_circular(
         cross_section: a cross section or its name or a function generating a cross section.
     """
     if npoints is None:
-        npoints = round(abs(radius * angle) / 14.4)
+        npoints = max(2, round(abs(radius * angle) / 14.4))
     xs = gf.get_cross_section(cross_section, radius=radius)
     path = gf.path.arc(radius=radius, angle=angle, npoints=npoints)
     c = path.extrude(xs)
@@ -392,15 +393,16 @@ coupler_no = partial(coupler, cross_section="xs_no")
 def grating_coupler_rectangular(
     period: float = 1.32,
     n_periods: int = 30,
-    fill_factor: float = 0.5,
     length_taper: float = 200.0,
+    wavelength: float = 1.55,
+    cross_section: CrossSectionSpec = "xs_nc",
+    *,
+    fill_factor: float = 0.5,
     width_grating: float = 10.0,
     length_grating: float = 43.455,
     grating_offset: float = 0.342,
     teeth_overhang: float = 0.5,
-    wavelength: float = 1.55,
     fiber_angle: float = 20.0,
-    cross_section: CrossSectionSpec = "xs_nc",
 ) -> Component:
     """A grating coupler with straight and parallel teeth.
 
@@ -412,16 +414,22 @@ def grating_coupler_rectangular(
     Args:
         period: grating period in um.
         n_periods: number of etched trenches.
-        fill_factor: etched trench width as a fraction of the period.
         length_taper: length of the taper from the waveguide to the slab in um.
+        wavelength: centre wavelength in um.
+        cross_section: a cross section or its name or a function generating a cross section.
+        fill_factor: etched trench width as a fraction of the period.
         width_grating: width of the slab under the grating in um.
         length_grating: slab length after the taper in um.
         grating_offset: distance from the end of the taper to the first trench in um.
         teeth_overhang: how far the trenches extend beyond each side of the slab in um.
-        wavelength: centre wavelength in um.
         fiber_angle: fibre angle in degrees (PDF: 19-20 at 1550 nm, 7-11 at 1310 nm).
-        cross_section: a cross section or its name or a function generating a cross section.
     """
+    check_min(
+        "period*(1-fill_factor)",
+        period * (1 - fill_factor),
+        TECH.grating_gap_min,
+        TECH.design_rules,
+    )
     return _grating_coupler_rectangular(
         period=period,
         n_periods=n_periods,
@@ -624,6 +632,19 @@ def heater(
         pad_offset: distance from each filament end to its pad centre in um.
     """
     check_min("width", width, TECH.heater_width_min, TECH.design_rules)
+    check_min("lead_width", lead_width, TECH.heater_width_min, TECH.design_rules)
+    check_min(
+        "gap between the heater pads",
+        _heater_gap(
+            length=length,
+            width=width,
+            lead_width=lead_width,
+            pad_size=pad_size,
+            pad_offset=pad_offset,
+        ),
+        TECH.pad_gap_min,
+        TECH.design_rules,
+    )
     return _heater(
         length=length,
         width=width,
