@@ -30,10 +30,10 @@ Every number carries a tag:
 | `FOUNDRY` | Stated by a CORNERSTONE design guideline (BOX, core and cladding thicknesses) |
 | `DERIVED` | Computed from other values: area capacitance 8.854·k/Σ(t/k), Rs = ρ/t, parallel-plate sidewall 8.854·k·t |
 | `ASSUMED` | Borrowed from IHP SG13G2 in gf-pex (dielectric k, `side_halo`), from the literature (TiN and Al resistivity), or from cspdk's heater/pad thickness placeholders |
-| `PALACE-FIT` | Pending: fringe, perimeter and side-overlap capacitance from gf-pex `benchmarks/palace_benchmark.py` |
+| `PALACE-FIT` | Fitted to Palace 0.16.0 with gf-pex `benchmarks/palace_benchmark.py`: the substrate perimeter (fringe) and sidewall capacitance of `HEATER` and `PAD`, per platform |
 
 The CORNERSTONE design guidelines give no electrical data: no sheet resistance, no dielectric constant, and no metal
-thickness. Treat these rules as estimates until foundry data or Palace fits replace the `ASSUMED` and `TODO` values.
+thickness. Treat these rules as estimates until foundry data replaces the `ASSUMED` and `TODO` values.
 
 ## Tests
 

@@ -14,7 +14,7 @@ Provenance tags on every number:
     DERIVED <formula>  computed from foundry values (C = 8.854·k/t aF/µm², Rs = ρ/t, series Σt/k, ...)
     ASSUMED <source>   borrowed from the closest open PDK (gf-pex gfpexconfg/ihp_sg13g2.py:line), literature or a
                        cspdk placeholder
-    PALACE-FIT         fitted with gf-pex benchmarks/palace_benchmark.py (pending: TODO(palace))
+    PALACE-FIT         fitted with gf-pex benchmarks/palace_benchmark.py (each platform's ``PALACE_FIT``)
 
 Units (gfpex techfile): µm; sheet resistance mΩ/sq; area and substrate capacitance aF/µm²; sidewall in Magic form,
 ``capacitance`` aF/µm at a 1 µm reference spacing, C = capacitance·L/(s + offset) (a parallel plate gives 8.854·k·t
