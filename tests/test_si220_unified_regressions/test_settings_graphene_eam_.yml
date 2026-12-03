@@ -1,5 +1,5 @@
 info: {}
-name: graphene_eam
+name: graphene_eam_L200_FW200_GL80_GW5p5_OW0p55_CG1p5_PW60_PH90_PG10
 ports:
   e1:
     center:
@@ -37,4 +37,13 @@ ports:
     orientation: 270
     port_type: optical
     width: 0.45
-settings: {}
+settings:
+  contact_gap: 1.5
+  field_width: 200
+  graphene_length: 80
+  graphene_width: 5.5
+  length: 200
+  overlap_width: 0.55
+  pad_gap: 10
+  pad_height: 90
+  pad_width: 60

@@ -1,5 +1,5 @@
 info: {}
-name: graphene_pte_metallic
+name: graphene_pte_metallic_L220_FW200_GL50_GW5p5_CG1p5_GW0p4_e1b18bfb
 ports:
   e1:
     center:
@@ -55,4 +55,15 @@ ports:
     orientation: 270
     port_type: optical
     width: 0.45
-settings: {}
+settings:
+  contact_gap: 1.5
+  field_width: 200
+  gate_gap: 0.5
+  gate_pad_gap: 10
+  gate_width: 0.425
+  graphene_length: 50
+  graphene_width: 5.5
+  length: 220
+  pad_gap: 10
+  pad_height: 60
+  pad_width: 60
