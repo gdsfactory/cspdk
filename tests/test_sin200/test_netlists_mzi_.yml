@@ -164,7 +164,7 @@ instances:
     info: {}
     settings:
       cross_section: xs_n780
-      gap_mmi: 0.45
+      gap_mmi: 0.35
       length_mmi: 21.6
       length_taper: 40
       width: null
@@ -175,7 +175,7 @@ instances:
     info: {}
     settings:
       cross_section: xs_n780
-      gap_mmi: 0.45
+      gap_mmi: 0.35
       length_mmi: 88
       length_taper: 40
       width: null
@@ -291,42 +291,42 @@ placements:
     mirror: false
     rotation: 0
     x: 61.6
-    y: 1.125
+    y: 1.075
   b2:
     mirror: false
     rotation: 180
     x: 181.6
-    y: 123.125
+    y: 123.075
   b3:
     mirror: false
     rotation: 90
     x: 241.7
-    y: 63.125
+    y: 63.075
   b4:
     mirror: false
     rotation: 270
     x: 241.7
-    y: 61.125
+    y: 61.075
   b5:
     mirror: true
     rotation: 0
     x: 61.6
-    y: -1.125
+    y: -1.075
   b6:
     mirror: false
     rotation: 270
     x: 121.6
-    y: -68.125
+    y: -68.075
   b7:
     mirror: false
     rotation: 0
     x: 181.7
-    y: -128.125
+    y: -128.075
   b8:
     mirror: false
     rotation: 180
     x: 301.7
-    y: -1.125
+    y: -1.075
   cp1:
     mirror: false
     rotation: 0
@@ -341,32 +341,32 @@ placements:
     mirror: false
     rotation: 0
     x: 181.6
-    y: -128.125
+    y: -128.075
   sxt:
     mirror: false
     rotation: 0
     x: 181.6
-    y: 123.125
+    y: 123.075
   sybr:
     mirror: false
     rotation: 90
     x: 241.7
-    y: -68.125
+    y: -68.075
   syl:
     mirror: false
     rotation: 270
     x: 121.6
-    y: -61.125
+    y: -61.075
   sytl:
     mirror: false
     rotation: 90
     x: 121.6
-    y: 61.125
+    y: 61.075
   sytr:
     mirror: false
     rotation: 90
     x: 241.7
-    y: 61.125
+    y: 61.075
 ports:
   o1: cp1,o1
   o2: cp2,o2

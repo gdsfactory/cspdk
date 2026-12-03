@@ -109,7 +109,7 @@ class Tech:
     # the gap between waveguides, and the unetched ridge between grating trenches.
     gap_min = 0.25
     grating_gap_min = 0.25
-    design_rules = "CORNERSTONE SiN MPW-13 guideline, p. 11"
+    design_rules = "CORNERSTONE SiN MPW-14 guideline, p. 12"
 
 
 TECH = Tech()

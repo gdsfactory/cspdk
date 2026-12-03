@@ -65,8 +65,8 @@ def test_grating_matches_foundry(name, wavelength, layer, layer_name):
     ("band", "o2_x", "width", "fiber_angle"),
     [
         ("n780", 213.447, 0.5, 22.0),
-        ("n638", 160.965, 0.36, 18.0),
-        ("n520", 159.101, 0.27, 22.0),
+        ("n638", 210.979, 0.36, 18.0),
+        ("n520", 211.186, 0.27, 17.0),
     ],
 )
 def test_grating_ports(band, o2_x, width, fiber_angle):
@@ -321,8 +321,8 @@ def test_waveguide_phase_and_loss(band, wl0, neff):
     ("band", "wl0", "loss", "bandwidth"),
     [
         ("n780", 0.78, 9.0, 0.064),
-        ("n638", 0.638, 15.06, 0.043),
-        ("n520", 0.52, 13.25, 0.028),
+        ("n638", 0.638, 8.34, 0.043),
+        ("n520", 0.52, 10.4, 0.028),
     ],
 )
 def test_grating_peak(shape, band, wl0, loss, bandwidth):

@@ -607,12 +607,12 @@ placements:
   grating_coupler_array:
     mirror: false
     rotation: 270
-    x: -5376.699
+    x: -5322.528
     y: 0
   grating_coupler_array2:
     mirror: false
     rotation: 90
-    x: 5376.699
+    x: 5322.528
     y: 0
   pad:
     mirror: false

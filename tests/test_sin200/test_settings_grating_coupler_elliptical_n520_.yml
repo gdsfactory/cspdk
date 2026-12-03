@@ -2,7 +2,7 @@ info:
   period: 0.417
   polarization: te
   wavelength: 0.52
-name: grating_coupler_elliptical_W0p52_GLW0p209_N1p7876_FA22_CSxs_n520
+name: grating_coupler_elliptical_W0p52_GLW0p208_N1p6689_FA17_CSxs_n520
 ports:
   o1:
     center:
@@ -24,7 +24,7 @@ ports:
     width: 10
 settings:
   cross_section: xs_n520
-  fiber_angle: 22
-  grating_line_width: 0.209
-  neff: 1.788
+  fiber_angle: 17
+  grating_line_width: 0.208
+  neff: 1.669
   wavelength: 0.52

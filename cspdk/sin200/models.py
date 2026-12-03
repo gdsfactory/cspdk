@@ -14,9 +14,9 @@ Malitson (1965). The group index includes material dispersion
 Cornerstone LPCVD index (design guidelines, figure 3) would refine these.
 
 Grating couplers use the insertion loss and 3 dB bandwidth published in the
-standard-components PDF. Propagation loss defaults to 5 dB/cm, the foundry's
-780 nm quality-assessment bound (design guidelines, table 3); no value is
-published for 638 nm or 520 nm, so the same bound is used there.
+Visible MPW #4 standard-components PDF. Propagation loss defaults to 5 dB/cm,
+the foundry's 780 nm quality-assessment bound (design guidelines, table 4); no
+value is published for 638 nm or 520 nm, so the same bound is used there.
 """
 
 from __future__ import annotations
@@ -52,8 +52,8 @@ class Band(NamedTuple):
 
 BANDS: dict[str, Band] = {
     "xs_n780": Band(0.78, 1.6609, 2.1009, 60.0, 5.0, 9.0, 64 * nm),
-    "xs_n638": Band(0.638, 1.6951, 2.1823, 40.0, 5.0, 15.06, 43 * nm),
-    "xs_n520": Band(0.52, 1.7381, 2.2756, 30.0, 5.0, 13.25, 28 * nm),
+    "xs_n638": Band(0.638, 1.6951, 2.1823, 40.0, 5.0, 8.34, 43 * nm),
+    "xs_n520": Band(0.52, 1.7381, 2.2756, 30.0, 5.0, 10.4, 28 * nm),
 }
 
 
@@ -316,8 +316,9 @@ def grating_coupler_rectangular(
 ) -> sax.SDict:
     """Returns the S-matrix of a foundry rectangular grating coupler.
 
-    Defaults are the standard-components PDF values: 9 / 15.06 / 13.25 dB
-    insertion loss and 64 / 43 / 28 nm 3 dB bandwidth at 780 / 638 / 520 nm.
+    Defaults are the Visible MPW #4 standard-components PDF values:
+    9 / 8.34 / 10.4 dB insertion loss and 64 / 43 / 28 nm 3 dB bandwidth at
+    780 / 638 / 520 nm.
 
     Args:
         wl: wavelength in um.
