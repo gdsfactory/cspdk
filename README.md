@@ -50,10 +50,16 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 ### Installation for users
 
-Use python 3.11, 3.12 or 3.13. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
+Use Python 3.12, 3.13 or 3.14. We recommend [VSCode](https://code.visualstudio.com/) as an IDE.
 
 ```
 uv pip install cspdk --upgrade
+```
+
+cspdk does not depend on [GDSFactory+](https://gdsfactory.com). To use it with GDSFactory+, install that separately (it ships Python 3.12 wheels only):
+
+```
+uv pip install gdsfactoryplus
 ```
 
 Then you need to restart Klayout to make sure the new technology installed appears.
@@ -69,6 +75,8 @@ cd cspdk
 uv venv --python 3.12
 uv sync --extra docs --extra dev
 ```
+
+`uv sync` also installs GDSFactory+ (the `dev` dependency group), which the `gfp test` CI jobs use.
 
 ## Documentation
 

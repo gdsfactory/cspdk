@@ -842,7 +842,6 @@ source = { editable = "." }
 dependencies = [
     { name = "circulax" },
     { name = "gdsfactory" },
-    { name = "gdsfactoryplus" },
     { name = "gplugins", extra = ["femwell", "sax", "tidy3d"] },
     { name = "klujax" },
 ]
@@ -869,12 +868,16 @@ docs = [
     { name = "zensical" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "gdsfactoryplus" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "circulax", specifier = ">=0.2.3" },
     { name = "doroutes", marker = "extra == 'dev'" },
     { name = "gdsfactory", specifier = "~=9.51.0" },
-    { name = "gdsfactoryplus" },
     { name = "gplugins", extras = ["sax", "femwell", "tidy3d"], specifier = "~=2.1.0" },
     { name = "jsondiff", marker = "extra == 'dev'" },
     { name = "jupyter", marker = "extra == 'docs'" },
@@ -894,6 +897,9 @@ requires-dist = [
     { name = "zensical", marker = "extra == 'docs'", specifier = ">=0.0.40,<0.1.0" },
 ]
 provides-extras = ["dev", "docs"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "gdsfactoryplus", specifier = ">=2.2" }]
 
 [[package]]
 name = "cssselect2"
