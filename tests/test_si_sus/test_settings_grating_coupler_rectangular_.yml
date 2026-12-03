@@ -2,7 +2,7 @@ info:
   fiber_angle: 19
   polarization: te
   wavelength: 3.8
-name: grating_coupler_rectangular_CSxs_sus_LI4p17_LT300_WG15__24b7d771
+name: grating_coupler_rectangular_CSxs_sus_LI4p17_LT300_WG15__404971c1
 ports:
   o1:
     center:
@@ -24,6 +24,7 @@ ports:
     width: 15
 settings:
   cross_section: xs_sus
+  fiber_angle: 19
   foundry_artifacts: true
   hole_offset: 4.574
   hole_period:
@@ -42,4 +43,5 @@ settings:
   slot_pitch: 0.55
   slot_width_grating: 2
   slot_width_taper: 3.5
+  wavelength: 3.8
   width_grating: 15

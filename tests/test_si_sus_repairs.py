@@ -201,12 +201,68 @@ def test_grating_coupler_parameters():
         {"width_grating": 17.0},
         {"n_holes": (25, 13)},
         {"n_holes": (20, 15)},
+        {"n_holes": (0, 13)},
+        {"n_holes": (20, 0)},
+        {"slot_pitch": 0.0},
+        {"slot_pitch": 0.0004},  # rounds to 0nm
+        {"slot_pitch": 0.4},  # 100nm tethers
+        {"slot_pitch": 0.3},  # slots touch
+        {"slot_length": 0.2},  # 200nm slots
+        {"slot_width_taper": 0.0},
+        {"hole_size": (1.15, 0.2)},  # 198nm holes with the 1nm artefacts
+        {"hole_period": (1.2, 1.1)},  # 50nm between hole columns
+        {"hole_period": (2.3, 0.5)},  # overlapping hole rows
+        {"hole_period": (2.3, 1.19)},  # outer rows 91nm from the grating slots
+        {"hole_size": (1.15, 0.545)},  # odd nm, 13 rows: no centered center row
+        {"width_grating": 14.0},  # outer holes 131nm from the grating slots
     ],
 )
 def test_grating_coupler_rejects_invalid(kwargs):
-    """Gratings wider than 16um or holes outside the grating core are rejected."""
+    """Out-of-core holes and (404, 0) rule violations are rejected up front."""
+    n_cells = gf.kcl.layout.cells()
     with pytest.raises(ValueError):
         cells.grating_coupler_rectangular(**kwargs)
+    assert gf.kcl.layout.cells() == n_cells  # no partial cell left behind
+
+
+def test_grating_coupler_hole_rows_symmetric():
+    """Odd-nm hole heights stay mirror-symmetric with an even number of rows."""
+    for artifacts in (True, False):
+        c = cells.grating_coupler_rectangular(
+            hole_size=(1.15, 0.545), n_holes=(20, 12), foundry_artifacts=artifacts
+        )
+        holes = set(_holes(c))
+        assert len(holes) == 20 * 12
+        assert holes == {(x0, -y1, x1, -y0) for x0, y0, x1, y1 in holes}
+    holes = _holes(cells.grating_coupler_rectangular())
+    assert set(holes) == {(x0, -y1, x1, -y0) for x0, y0, x1, y1 in holes}
+
+
+def _slots(c: gf.Component) -> set[tuple[int, int, int, int]]:
+    return {b for b in _boxes(_etch(c)) if b[2] - b[0] == 300}
+
+
+@pytest.mark.parametrize(
+    "kwargs,n_artifact_slots",
+    [
+        ({}, 4),  # the first taper pair and the foundry pair at x=136.95um
+        ({"length_taper": 290.0}, 2),  # only the first taper pair
+        ({"width_grating": 15.5}, 2),
+        ({"length_input": 4.72}, 2),
+    ],
+)
+def test_grating_coupler_slot_artifact_only_on_foundry_taper(kwargs, n_artifact_slots):
+    """The 1nm slot artefact at x=136.95um is not copied onto other tapers."""
+    real = _slots(cells.grating_coupler_rectangular(**kwargs))
+    ideal = _slots(cells.grating_coupler_rectangular(foundry_artifacts=False, **kwargs))
+    assert len(real - ideal) == len(ideal - real) == n_artifact_slots
+
+
+def test_grating_coupler_optical_targets():
+    """Wavelength and fiber_angle are recorded in info and leave geometry alone."""
+    c = cells.grating_coupler_rectangular(wavelength=3.5, fiber_angle=15.0)
+    assert c.info["wavelength"] == 3.5 and c.info["fiber_angle"] == 15.0
+    assert (_etch(c) ^ _etch(cells.grating_coupler_rectangular())).is_empty()
 
 
 @pytest.mark.parametrize(

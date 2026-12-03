@@ -381,9 +381,13 @@ def taper(
 
 # The foundry GDS has two slot artefacts that no single drawing rule produces
 # (foundry_artifacts=True reproduces them): the first slot pair starting
-# inside the taper keeps the input-waveguide edge, and taper slot pair 249
-# (x = 136.95um) sits 1nm closer to the axis than the taper rule gives.
-_GC_SLOT_ARTIFACT = 249
+# inside the taper keeps the input-waveguide edge, and the taper slot pair at
+# x = 136.95um sits 1nm closer to the axis than the taper rule gives. The
+# latter is keyed on (x, rule inner edge) in nm, so it only touches that one
+# foundry slot and never a slot of a modified taper.
+_GC_SLOT_ARTIFACT = (136950, 3738)
+
+Box = tuple[int, int, int, int]
 
 
 def _nm(value: float) -> int:
@@ -391,9 +395,7 @@ def _nm(value: float) -> int:
     return round(value * 1000)
 
 
-def _check_hole_array(
-    holes: list[tuple[int, int, int, int]], x_min: int, x_max: int, half: int
-) -> None:
+def _check_hole_array(holes: list[Box], x_min: int, x_max: int, half: int) -> None:
     """Raise ValueError unless every hole lies inside the wide grating core."""
     left = min(h[0] for h in holes)
     right = max(h[2] for h in holes)
@@ -403,6 +405,35 @@ def _check_hole_array(
             f"The hole array (x {left / 1000}..{right / 1000}um, |y| <= "
             f"{reach / 1000}um) does not fit inside the grating region "
             f"(x {x_min / 1000}..{x_max / 1000}um, |y| < {half / 1000}um)."
+        )
+
+
+def _check_etch_rules(boxes: list[Box]) -> None:
+    """Raise ValueError unless the (404, 0) boxes keep the MPW #7 rules.
+
+    The boxes must be separate (no overlaps or touching), every gap between
+    them >= TECH.min_gap_404 and every box >= TECH.min_feature_404 wide.
+    """
+    region = gf.kdb.Region()
+    for box in boxes:
+        region.insert(gf.kdb.Box(*box))
+    if region.merged().count() != len(boxes):
+        raise ValueError("Grating coupler etch shapes overlap or touch.")
+    euclid = gf.kdb.Metrics.Euclidian  # codespell:ignore
+    min_gap, min_feature = _nm(TECH.min_gap_404), _nm(TECH.min_feature_404)
+    gaps = [e.distance() for e in region.space_check(min_gap, False, euclid).each()]
+    if gaps:
+        raise ValueError(
+            f"Grating coupler (404, 0) gap {min(gaps) / 1000}um is below the "
+            f"{TECH.min_gap_404}um minimum."
+        )
+    widths = [
+        e.distance() for e in region.width_check(min_feature, False, euclid).each()
+    ]
+    if widths:
+        raise ValueError(
+            f"Grating coupler (404, 0) feature {min(widths) / 1000}um is below "
+            f"the {TECH.min_feature_404}um minimum."
         )
 
 
@@ -422,6 +453,8 @@ def grating_coupler_rectangular(
     slot_width_taper: float = TECH.width_etch_window,
     slot_width_grating: float = 2.0,
     foundry_artifacts: bool = True,
+    wavelength: float = 3.8,
+    fiber_angle: float = 19.0,
 ) -> gf.Component:
     """The foundry suspended-Si 3.8um TE grating coupler, drawn from parameters.
 
@@ -439,7 +472,12 @@ def grating_coupler_rectangular(
     taper end use slot_width_grating instead of slot_width_taper. o1 sits
     0.125um outside x=0 (on un-etched Si) so that, like every other cell, the
     first slot is 0.125um inside the port and abutting cells keep >= 0.25um
-    tethers. o2 is the fiber port at the center of the hole array.
+    tethers. o2 is the fiber port at the center of the hole array. The hole
+    rows are mirror-symmetric about the axis.
+
+    Every parameter set is checked before any geometry is created: the holes
+    must lie inside the grating core and all (404, 0) shapes must keep the
+    MPW #7 rules (>= 270nm features, >= 180nm gaps), else ValueError.
 
     Args:
         cross_section: cross-section of the waveguide port.
@@ -447,7 +485,9 @@ def grating_coupler_rectangular(
         length_taper: length of the linear taper.
         width_grating: core width at the taper end and in the grating region.
         length_grating: length of the grating region after the taper.
-        hole_size: (x, y) size of each etched hole.
+        hole_size: (x, y) size of each etched hole. With an odd number of rows
+            the y size must be a whole even number of nm, so the center row
+            stays centered on the 1nm grid.
         hole_period: (x, y) periods of the hole array.
         n_holes: (columns along x, rows across y) of the hole array.
         hole_offset: distance from the taper end to the first hole column.
@@ -458,54 +498,77 @@ def grating_coupler_rectangular(
         foundry_artifacts: reproduce the foundry GDS's 1nm drawing artefacts:
             each hole is 1nm short on its edge away from the axis (0.539um,
             0.538um for the center row), the first slot pair starting inside
-            the taper keeps the input-waveguide edge, and taper slot pair 249
-            sits 1nm closer to the axis. False draws the ideal geometry.
+            the taper keeps the input-waveguide edge, and the foundry taper
+            slot pair at x=136.95um sits 1nm closer to the axis (only when the
+            taper rule puts that slot where the foundry GDS has it). False
+            draws the ideal geometry.
+        wavelength: design center wavelength in um, stored in info. It does
+            not change the geometry; set it when changing the hole period.
+        fiber_angle: design fiber angle in degrees, stored in info. It does
+            not change the geometry.
     """
     if width_grating > TECH.max_suspended_width:
         raise ValueError(
             f"grating width {width_grating}um exceeds the "
             f"{TECH.max_suspended_width}um maximum suspended waveguide width."
         )
-    x = gf.get_cross_section(cross_section)
-    c = gf.Component()
-    shapes = c.shapes(c.kcl.layout.layer(*LAYER.WG))
-
     x_taper = _nm(length_input)
     x_grating = x_taper + _nm(length_taper)
     x_end = x_grating + _nm(length_grating)
     half_in, half_out = _nm(Tech.width_sus / 2), _nm(width_grating / 2)
     slot, pitch = _nm(slot_length), _nm(slot_pitch)
+    height_taper, height_grating = _nm(slot_width_taper), _nm(slot_width_grating)
+    (hole_x, hole_y), (period_x, period_y) = map(_nm, hole_size), map(_nm, hole_period)
+    columns, rows = n_holes
+    if min(slot, pitch, height_taper, height_grating, hole_x, hole_y) <= 0:
+        raise ValueError("Slot and hole sizes and the slot pitch must be at least 1nm.")
+    if columns < 1 or rows < 1:
+        raise ValueError(f"n_holes {n_holes} needs at least one column and row.")
+    if rows % 2 and hole_y % 2:
+        raise ValueError(
+            f"hole_size y {hole_y / 1000}um is an odd number of nm: the center "
+            f"row of an odd number of rows ({rows}) cannot be centered on the "
+            "1nm grid. Use an even number of nm."
+        )
+
+    slots: list[Box] = []
     for k in range((x_end - slot) // pitch + 1):
         x_slot = k * pitch
-        height = _nm(slot_width_taper)
+        height = height_taper
         if x_slot < x_taper or (foundry_artifacts and x_slot - pitch < x_taper):
             inner = half_in
         elif x_slot < x_grating:
             t = (x_slot - x_taper) / (x_grating - x_taper)
             inner = round(half_in + (half_out - half_in) * t)
-            if foundry_artifacts and k == _GC_SLOT_ARTIFACT:
+            if foundry_artifacts and (x_slot, inner) == _GC_SLOT_ARTIFACT:
                 inner -= 1
         else:
-            inner, height = half_out, _nm(slot_width_grating)
-        shapes.insert(gf.kdb.Box(x_slot, inner, x_slot + slot, inner + height))
-        shapes.insert(gf.kdb.Box(x_slot, -inner - height, x_slot + slot, -inner))
+            inner, height = half_out, height_grating
+        slots.append((x_slot, inner, x_slot + slot, inner + height))
+        slots.append((x_slot, -inner - height, x_slot + slot, -inner))
 
-    (hole_x, hole_y), (period_x, period_y) = map(_nm, hole_size), map(_nm, hole_period)
-    columns, rows = n_holes
-    holes = []
+    holes: list[Box] = []
     for j in range(columns):
         left = x_grating + _nm(hole_offset) + j * period_x
         for i in range(rows):
             y = round((i - (rows - 1) / 2) * period_y)
-            bottom = y - hole_y // 2
+            # draw the row at |y| and mirror it, so rows are symmetric
+            bottom = abs(y) - hole_y // 2
             top = bottom + hole_y
             if foundry_artifacts:  # 1nm short on the side away from the axis
-                top -= 1 if y >= 0 else 0
-                bottom += 1 if y <= 0 else 0
+                top -= 1
+                bottom += 1 if y == 0 else 0
+            if y < 0:
+                bottom, top = -top, -bottom
             holes.append((left, bottom, left + hole_x, top))
     _check_hole_array(holes, x_grating, x_end, half_out)
-    for hole in holes:
-        shapes.insert(gf.kdb.Box(*hole))
+    _check_etch_rules(slots + holes)
+
+    x = gf.get_cross_section(cross_section)
+    c = gf.Component()
+    shapes = c.shapes(c.kcl.layout.layer(*LAYER.WG))
+    for box in slots + holes:
+        shapes.insert(gf.kdb.Box(*box))
 
     w0, w1 = half_in / 1000, half_out / 1000
     core = [(-_SLOT_INSET, w0), (x_taper / 1000, w0)]
@@ -529,9 +592,9 @@ def grating_coupler_rectangular(
         layer=LAYER.WG_MARK,
         port_type="vertical_te",
     )
-    c.info["fiber_angle"] = 19.0
+    c.info["fiber_angle"] = fiber_angle
     c.info["polarization"] = "te"
-    c.info["wavelength"] = 3.8
+    c.info["wavelength"] = wavelength
     return c
 
 
