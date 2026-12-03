@@ -243,6 +243,36 @@ def test_with_gc_without_extension() -> None:
     assert _bbox(c, (3, 0)).top == 100 + 350 + 42
 
 
+@gf.cell
+def _grating_with_offset_fiber_port() -> gf.Component:
+    """The default grating with its fibre port 10 um nearer its waveguide port."""
+    c = gf.Component()
+    ref = c.add_ref(gf.get_component("grating_coupler_rectangular"))
+    c.add_port("o1", port=ref.ports["o1"])
+    fiber = ref.ports["o2"]
+    c.add_port(
+        "o2",
+        center=(fiber.center[0] - 10, fiber.center[1]),
+        width=fiber.width,
+        orientation=fiber.orientation,
+        layer=fiber.layer,
+        port_type="vertical_te",
+    )
+    return c
+
+
+def test_with_gc_uses_a_custom_grating_fiber_port() -> None:
+    """A grating whose fibre port is off its teeth centre keeps that port."""
+    default = cells.graphene_eam_with_gc()
+    custom = cells.graphene_eam_with_gc(
+        grating_coupler=_grating_with_offset_fiber_port()
+    )
+    # 100 (device) + 55 (extension) + 369.084 (the grating's own fibre port) - 10.
+    assert custom.ports["o1"].center == pytest.approx((0, 514.084))
+    assert custom.ports["o2"].center == pytest.approx((0, -514.084))
+    assert default.ports["o1"].center == pytest.approx((0, 524.085))
+
+
 ################
 # Design rules
 ################
@@ -269,6 +299,35 @@ def test_with_gc_without_extension() -> None:
             "contacts to reach the graphene",
         ),
         (cells.graphene_eam_with_gc, {"extension": -1}, "must not be negative"),
+        (cells.graphene_bolometer_no_gate, {"graphene_length": 2.9}, "3.0 um min"),
+        (cells.graphene_eam, {"graphene_length": 2.9}, "3.0 um minimum"),
+        (cells.graphene_pte_metallic, {"graphene_length": 2.9}, "3.0 um minimum"),
+        (cells.graphene_bolometer_no_gate, {"length": 65}, "65.4 um minimum"),
+        # The channel must sit inside its field with a rail of the layer minimum.
+        (cells.graphene_bolometer_no_gate, {"field_width": 11}, "around each"),
+        (cells.graphene_bolometer_no_gate, {"graphene_length": 296}, "around each"),
+        (cells.graphene_bolometer_no_gate, {"graphene_length": 400}, "around each"),
+        (cells.graphene_eam, {"length": -200}, "around each channel"),
+        (cells.graphene_eam, {"field_width": 5.6}, "161/2 field around each"),
+        (cells.graphene_pte_metallic, {"length": 55}, "161/2 field around each"),
+        (cells.graphene_pte_metallic, {"field_width": -200}, "around each channel"),
+        # Each contact must span the contact minimum from the channel to its pad.
+        (
+            cells.graphene_bolometer_no_gate,
+            {"graphene_width": 20, "contact_gap": 15},
+            "too wide for pad_gap",
+        ),
+        (
+            cells.graphene_eam,
+            {"graphene_width": 20, "contact_gap": 12},
+            "too wide for pad_gap",
+        ),
+        # This also keeps the gate leads short of the end of their arms.
+        (
+            cells.graphene_pte_metallic,
+            {"graphene_width": 20, "contact_gap": 15, "gate_gap": 12},
+            "too wide for pad_gap",
+        ),
     ],
 )
 def test_rule_violations_are_rejected(factory, kwargs: dict, match: str) -> None:
@@ -281,3 +340,8 @@ def test_minimums_pass() -> None:
     """Values at the Table 6 minimums are accepted."""
     cells.graphene_bolometer_no_gate(graphene_width=3, contact_gap=1.5, pad_gap=10)
     cells.graphene_pte_metallic(gate_gap=0.425, gate_width=0.425)
+    # Contacts 1.5 um wide; fields leaving a 3 um rail around the channel.
+    cells.graphene_bolometer_no_gate(graphene_width=20, contact_gap=11, pad_gap=10)
+    cells.graphene_eam(graphene_width=20, contact_gap=11, pad_gap=10)
+    cells.graphene_bolometer_no_gate(field_width=11.5, graphene_length=294)
+    cells.graphene_bolometer_no_gate(length=65.4, graphene_length=59.4)

@@ -33,7 +33,7 @@ import gdsfactory as gf
 import klayout.db as kdb
 from gdsfactory.typings import ComponentSpec, LayerSpec
 
-from cspdk._checks import check_min
+from cspdk._checks import _TOLERANCE, check_min
 from cspdk.si220.cells.fixed import _add_fiber_port, _add_optical_port, _add_pad_port
 from cspdk.si220.tech import LAYER, TECH
 
@@ -178,6 +178,51 @@ def _check_contacts_on_graphene(contact_gap: float, graphene_width: float) -> No
         )
 
 
+def _check_contacts_reach_pads(
+    contact_gap: float, pad_gap: float, minimum: float
+) -> None:
+    """Check that each contact trapezoid is at least ``minimum`` wide.
+
+    A contact runs from the channel edge, ``contact_gap / 2`` from the waveguide
+    axis, to 2 um onto its pad, ``pad_gap / 2 + 2`` from the axis.
+    """
+    span = pad_gap / 2 + _CONTACT_PAD_OVERLAP - contact_gap / 2
+    if span < minimum - _TOLERANCE:
+        raise ValueError(
+            f"contact_gap={contact_gap} um is too wide for pad_gap={pad_gap} um: "
+            f"each contact must span at least {minimum} um from the channel to "
+            f"{_CONTACT_PAD_OVERLAP} um onto its pad ({TECH.design_rules})"
+        )
+
+
+def _check_field(
+    layer: str,
+    length: float,
+    field_width: float,
+    channels: list[kdb.DBox],
+    minimum: float,
+) -> None:
+    """Check that the field on ``layer`` leaves ``minimum`` around every channel.
+
+    The field is drawn, so the rails between a channel and the field edge are
+    features of the layer; this also rejects channels outside the field and
+    non-positive ``length`` or ``field_width``.
+    """
+    for channel in channels:
+        margin = min(
+            channel.left + field_width / 2,
+            field_width / 2 - channel.right,
+            channel.bottom + length / 2,
+            length / 2 - channel.top,
+        )
+        if margin < minimum - _TOLERANCE:
+            raise ValueError(
+                f"length={length} um and field_width={field_width} um must leave at "
+                f"least {minimum} um of the {layer} field around each channel "
+                f"({TECH.design_rules})"
+            )
+
+
 ################
 # Devices
 ################
@@ -214,14 +259,26 @@ def graphene_bolometer_no_gate(
     """
     rules = TECH.design_rules
     check_min("graphene_width", graphene_width, TECH.graphene1_min, rules)
+    check_min("graphene_length", graphene_length, TECH.graphene1_min, rules)
     check_min("contact_gap", contact_gap, TECH.graphene_contact1_min, rules)
+    # The 2nd-graphene box (162/2) spans length - 75 + 10 um along the waveguide.
+    check_min(
+        "length",
+        length,
+        _NO_GATE_GRAPHENE2_BOTTOM_INSET
+        - _NO_GATE_GRAPHENE2_TOP_OVERHANG
+        + TECH.graphene2_min,
+        rules,
+    )
     _check_pads(pad_width, pad_height, pad_gap)
     _check_contacts_on_graphene(contact_gap, graphene_width)
+    _check_contacts_reach_pads(contact_gap, pad_gap, TECH.graphene_contact1_min)
+    y = graphene_length / 2
+    channel = _box(-graphene_width / 2, -y, graphene_width / 2, y)
+    _check_field("161/2", length, field_width, [channel], TECH.graphene1_min)
 
     c = gf.Component()
     _add_waveguide(c, length)
-    y = graphene_length / 2
-    channel = _box(-graphene_width / 2, -y, graphene_width / 2, y)
     _add_field(c, LAYER.GRAPHENE1, length, field_width, [channel])
     _add_box(
         c,
@@ -287,6 +344,7 @@ def graphene_eam(
     check_min(
         "(graphene_width + overlap_width) / 2", sheet_width, TECH.graphene1_min, rules
     )
+    check_min("graphene_length", graphene_length, TECH.graphene1_min, rules)
     _check_pads(pad_width, pad_height, pad_gap)
     _check_contacts_on_graphene(contact_gap, graphene_width)
     if not 0 < overlap_width < contact_gap:
@@ -294,14 +352,24 @@ def graphene_eam(
             f"overlap_width={overlap_width} um must be positive and smaller than "
             f"contact_gap={contact_gap} um"
         )
+    # Both contacts span the same width; the 163/2 (west) minimum is the larger.
+    _check_contacts_reach_pads(contact_gap, pad_gap, TECH.graphene_contact1_min)
+    y = graphene_length / 2
+    fields = []
+    for layer, name, minimum, side in (
+        (LAYER.GRAPHENE1, "161/2", TECH.graphene1_min, -1),
+        (LAYER.GRAPHENE2, "162/2", TECH.graphene2_min, 1),
+    ):
+        x_out = side * graphene_width / 2
+        x_in = -side * overlap_width / 2
+        channel = _box(x_in, -y, x_out, y)
+        _check_field(name, length, field_width, [channel], minimum)
+        fields.append((layer, channel))
 
     c = gf.Component()
     _add_waveguide(c, length)
-    y = graphene_length / 2
-    for layer, side in ((LAYER.GRAPHENE1, -1), (LAYER.GRAPHENE2, 1)):
-        x_out = side * graphene_width / 2
-        x_in = -side * overlap_width / 2
-        _add_field(c, layer, length, field_width, [_box(x_in, -y, x_out, y)])
+    for layer, channel in fields:
+        _add_field(c, layer, length, field_width, [channel])
     for layer, side in ((LAYER.GRAPHENE_CONTACT1, -1), (LAYER.GRAPHENE_CONTACT2, 1)):
         _add_contact(c, layer, side, contact_gap, graphene_length, pad_gap, pad_height)
     _add_pad(c, "e1", "GRAPHENE_PAD1", -1, 0, pad_gap, pad_width, pad_height)
@@ -393,6 +461,7 @@ def graphene_pte_metallic(
     """
     rules = TECH.design_rules
     check_min("graphene_width", graphene_width, TECH.graphene1_min, rules)
+    check_min("graphene_length", graphene_length, TECH.graphene1_min, rules)
     check_min("contact_gap", contact_gap, TECH.graphene_contact1_min, rules)
     gate_min = max(TECH.graphene2_min, TECH.graphene_contact2_min)
     check_min("gate_width", gate_width, gate_min, rules)
@@ -404,6 +473,9 @@ def graphene_pte_metallic(
             f"the gate strips (gate_gap={gate_gap}, gate_width={gate_width} um) must "
             f"fit between the contacts (contact_gap={contact_gap} um)"
         )
+    # This also keeps each gate lead (gate_gap / 2 + 4 um, as gate_gap < pad_gap + 1)
+    # short of the end of its arm on the gate pad (pad_gap / 2 + 5 um).
+    _check_contacts_reach_pads(contact_gap, pad_gap, TECH.graphene_contact1_min)
     gate_pad_y0 = pad_height / 2 + gate_pad_gap
     arm_top = gate_pad_y0 + _GATE_ARM_TOP
     arm_bottom = arm_top - _GATE_LEAD_WIDTH
@@ -416,25 +488,18 @@ def graphene_pte_metallic(
             f"and above the gate tapers (graphene_length={graphene_length})"
         )
 
-    c = gf.Component()
-    _add_waveguide(c, length)
     y = graphene_length / 2
-    _add_field(
-        c,
-        LAYER.GRAPHENE1,
-        length,
-        field_width,
-        [_box(-graphene_width / 2, -y, graphene_width / 2, y)],
-    )
+    channel = _box(-graphene_width / 2, -y, graphene_width / 2, y)
+    _check_field("161/2", length, field_width, [channel], TECH.graphene1_min)
     x_in = gate_gap / 2
     x_out = gate_gap / 2 + gate_width
-    _add_field(
-        c,
-        LAYER.GRAPHENE2,
-        length,
-        field_width,
-        [_box(-x_out, -y, -x_in, y), _box(x_in, -y, x_out, y)],
-    )
+    gate_channels = [_box(-x_out, -y, -x_in, y), _box(x_in, -y, x_out, y)]
+    _check_field("162/2", length, field_width, gate_channels, TECH.graphene2_min)
+
+    c = gf.Component()
+    _add_waveguide(c, length)
+    _add_field(c, LAYER.GRAPHENE1, length, field_width, [channel])
+    _add_field(c, LAYER.GRAPHENE2, length, field_width, gate_channels)
     for side in (-1, 1):
         _add_contact(
             c,
@@ -460,7 +525,27 @@ def graphene_pte_metallic(
 ################
 
 
-def _grating_centre(
+def _fiber_centre(gc: gf.ComponentReference) -> tuple[tuple[float, float], float]:
+    """The fibre port position of ``gc`` in um, and its orientation.
+
+    The template's fibre ports sit at the centre of the grating teeth (GRA),
+    rounded away from the device when the centre falls half-way between two grid
+    points; the grating's own vertical_te port may be 1 nm off it. When the port
+    is within 1 nm of the teeth centre the teeth centre is used, otherwise the
+    port's own position (a grating whose fibre port is elsewhere).
+    """
+    (fiber,) = gc.ports.filter(port_type="vertical_te")
+    angle = math.radians(fiber.orientation)
+    direction = (round(math.cos(angle)), round(math.sin(angle)))
+    x, y = fiber.center
+    teeth_x, teeth_y = _teeth_centre(gc, direction)
+    dbu = gc.kcl.dbu
+    if abs(teeth_x - x) <= dbu + _TOLERANCE and abs(teeth_y - y) <= dbu + _TOLERANCE:
+        return (teeth_x, teeth_y), fiber.orientation
+    return (x, y), fiber.orientation
+
+
+def _teeth_centre(
     gc: gf.ComponentReference, direction: tuple[int, int]
 ) -> tuple[float, float]:
     """The centre of the grating teeth (GRA) of ``gc``, in um.
@@ -507,10 +592,7 @@ def _with_grating_couplers(
             port = straight.ports["o2"]
         gc = c.add_ref(gf.get_component(grating_coupler), name=f"grating_{end}")
         gc.connect("o1", port)
-        (fiber,) = gc.ports.filter(port_type="vertical_te")
-        angle = math.radians(fiber.orientation)
-        direction = (round(math.cos(angle)), round(math.sin(angle)))
-        _add_fiber_port(c, name, _grating_centre(gc, direction), fiber.orientation)
+        _add_fiber_port(c, name, *_fiber_centre(gc))
     c.add_ports(ref.ports.filter(port_type="electrical"))
     return c
 
