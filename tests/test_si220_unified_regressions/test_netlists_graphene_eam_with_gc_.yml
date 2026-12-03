@@ -1,4 +1,122 @@
-instances: {}
-nets: []
-placements: {}
-ports: {}
+instances:
+  device:
+    component: graphene_eam
+    info: {}
+    settings:
+      contact_gap: 1.5
+      field_width: 200
+      graphene_length: 80
+      graphene_width: 5.5
+      length: 200
+      overlap_width: 0.55
+      pad_gap: 10
+      pad_height: 90
+      pad_width: 60
+  grating_bottom:
+    component: grating_coupler_rectangular
+    info:
+      fiber_angle: 10
+      n_periods: 60
+      period: 0.63
+      polarization: te
+      wavelength: 1.55
+    settings:
+      cross_section: strip_cband
+      fill_factor: 0.5
+      grating_offset: null
+      grating_overhang: 0.5
+      length_grating: 42
+      length_straight: null
+      length_taper: 350
+      n_periods: null
+      period: null
+      slab_taper_start: null
+      wavelength: null
+      width_grating: 10
+  grating_top:
+    component: grating_coupler_rectangular
+    info:
+      fiber_angle: 10
+      n_periods: 60
+      period: 0.63
+      polarization: te
+      wavelength: 1.55
+    settings:
+      cross_section: strip_cband
+      fill_factor: 0.5
+      grating_offset: null
+      grating_overhang: 0.5
+      length_grating: 42
+      length_straight: null
+      length_taper: 350
+      n_periods: null
+      period: null
+      slab_taper_start: null
+      wavelength: null
+      width_grating: 10
+  waveguide_bottom:
+    component: straight
+    info:
+      length: 55
+      route_info_length: 55
+      route_info_strip_cband_length: 55
+      route_info_type: strip_cband
+      route_info_weight: 55
+      width: 0.45
+    settings:
+      cross_section: strip_cband
+      length: 55
+      npoints: 2
+      width: null
+  waveguide_top:
+    component: straight
+    info:
+      length: 55
+      route_info_length: 55
+      route_info_strip_cband_length: 55
+      route_info_type: strip_cband
+      route_info_weight: 55
+      width: 0.45
+    settings:
+      cross_section: strip_cband
+      length: 55
+      npoints: 2
+      width: null
+nets:
+- p1: device,o1
+  p2: waveguide_top,o1
+- p1: device,o2
+  p2: waveguide_bottom,o1
+- p1: grating_bottom,o1
+  p2: waveguide_bottom,o2
+- p1: grating_top,o1
+  p2: waveguide_top,o2
+placements:
+  device:
+    mirror: false
+    rotation: 0
+    x: 0
+    y: 0
+  grating_bottom:
+    mirror: false
+    rotation: 270
+    x: 0
+    y: -155
+  grating_top:
+    mirror: false
+    rotation: 90
+    x: 0
+    y: 155
+  waveguide_bottom:
+    mirror: false
+    rotation: 270
+    x: 0
+    y: -100
+  waveguide_top:
+    mirror: false
+    rotation: 90
+    x: 0
+    y: 100
+ports:
+  e1: device,e1
+  e2: device,e2
