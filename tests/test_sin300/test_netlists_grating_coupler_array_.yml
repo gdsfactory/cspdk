@@ -7,10 +7,16 @@ instances:
       wavelength: 1.55
     settings:
       cross_section: xs_nc
+      fiber_angle: 20
+      fill_factor: 0.5
+      grating_offset: 0.342
+      length_grating: 43.455
       length_taper: 200
       n_periods: 30
       period: 1.32
+      teeth_overhang: 0.5
       wavelength: 1.55
+      width_grating: 10
   grating_coupler_rectangular2:
     component: grating_coupler_rectangular
     info:
@@ -19,10 +25,16 @@ instances:
       wavelength: 1.55
     settings:
       cross_section: xs_nc
+      fiber_angle: 20
+      fill_factor: 0.5
+      grating_offset: 0.342
+      length_grating: 43.455
       length_taper: 200
       n_periods: 30
       period: 1.32
+      teeth_overhang: 0.5
       wavelength: 1.55
+      width_grating: 10
   grating_coupler_rectangular3:
     component: grating_coupler_rectangular
     info:
@@ -31,10 +43,16 @@ instances:
       wavelength: 1.55
     settings:
       cross_section: xs_nc
+      fiber_angle: 20
+      fill_factor: 0.5
+      grating_offset: 0.342
+      length_grating: 43.455
       length_taper: 200
       n_periods: 30
       period: 1.32
+      teeth_overhang: 0.5
       wavelength: 1.55
+      width_grating: 10
   grating_coupler_rectangular4:
     component: grating_coupler_rectangular
     info:
@@ -43,10 +61,16 @@ instances:
       wavelength: 1.55
     settings:
       cross_section: xs_nc
+      fiber_angle: 20
+      fill_factor: 0.5
+      grating_offset: 0.342
+      length_grating: 43.455
       length_taper: 200
       n_periods: 30
       period: 1.32
+      teeth_overhang: 0.5
       wavelength: 1.55
+      width_grating: 10
   grating_coupler_rectangular5:
     component: grating_coupler_rectangular
     info:
@@ -55,10 +79,16 @@ instances:
       wavelength: 1.55
     settings:
       cross_section: xs_nc
+      fiber_angle: 20
+      fill_factor: 0.5
+      grating_offset: 0.342
+      length_grating: 43.455
       length_taper: 200
       n_periods: 30
       period: 1.32
+      teeth_overhang: 0.5
       wavelength: 1.55
+      width_grating: 10
   grating_coupler_rectangular6:
     component: grating_coupler_rectangular
     info:
@@ -67,10 +97,16 @@ instances:
       wavelength: 1.55
     settings:
       cross_section: xs_nc
+      fiber_angle: 20
+      fill_factor: 0.5
+      grating_offset: 0.342
+      length_grating: 43.455
       length_taper: 200
       n_periods: 30
       period: 1.32
+      teeth_overhang: 0.5
       wavelength: 1.55
+      width_grating: 10
 nets: []
 placements:
   grating_coupler_rectangular:

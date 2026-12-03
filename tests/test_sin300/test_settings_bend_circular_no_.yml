@@ -1,0 +1,27 @@
+info:
+  length: 94.248
+  radius: 60
+name: bend_circular_R60_A90_NNone_CSxs_no
+ports:
+  o1:
+    center:
+    - 0
+    - 0
+    layer: NITRIDE
+    name: o1
+    orientation: 180
+    port_type: optical
+    width: 0.95
+  o2:
+    center:
+    - 60
+    - 60
+    layer: NITRIDE
+    name: o2
+    orientation: 90
+    port_type: optical
+    width: 0.95
+settings:
+  angle: 90
+  cross_section: xs_no
+  radius: 60

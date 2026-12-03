@@ -1,3 +1,24 @@
+bend_circular:
+  angle: 90.0
+  cross_section: xs_nc
+  length: null
+  loss: 0.03
+  radius: 80.0
+  wl: 1.55
+bend_circular_nc:
+  angle: 90.0
+  cross_section: xs_nc
+  length: null
+  loss: 0.03
+  radius: 80.0
+  wl: 1.55
+bend_circular_no:
+  angle: 90.0
+  cross_section: xs_no
+  length: null
+  loss: 0.03
+  radius: 60.0
+  wl: 1.31
 bend_euler:
   angle: 90.0
   cross_section: xs_nc

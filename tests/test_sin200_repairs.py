@@ -110,6 +110,15 @@ def test_heater_matches_foundry():
         assert any(p.inside(point) for p in pads)
 
 
+def test_heater_parameters():
+    """The heater is parametric: length moves e2, width scales the filament."""
+    component = cells.heater(length=300, width=3.0)
+    assert component.ports["e2"].center[0] == pytest.approx(260)
+    assert component.ports["e1"].center[1] == pytest.approx(181.5)
+    with pytest.raises(ValueError):
+        cells.heater(width=0.5)
+
+
 def test_heater_cross_section_matches_foundry_filament():
     """The heater metal cross-section uses the 2 um foundry filament width."""
     assert gf.get_cross_section("heater_metal_sin200").width == 2.0

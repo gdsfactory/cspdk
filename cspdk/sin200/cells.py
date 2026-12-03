@@ -13,6 +13,7 @@ from gdsfactory.typings import (
     Size,
 )
 
+from cspdk._cells import _heater
 from cspdk._checks import check_min
 from cspdk.sin200._schematic import (
     bend_euler_schematic,
@@ -29,7 +30,6 @@ from cspdk.sin200._schematic import (
     taper_schematic,
     wire_corner_schematic,
 )
-from cspdk.sin200.config import PATH
 from cspdk.sin200.tech import LAYER, TECH
 
 ################
@@ -653,25 +653,44 @@ def pad() -> Component:
 
 
 @gf.cell(tags=["cells"])
-def heater() -> Component:
-    """The foundry heater (Heater.gds, Visible MPW #4 template).
+def heater(
+    length: float = 200.0,
+    width: float = 2.0,
+    lead_height: float = 50.0,
+    lead_width: float = 50.0,
+    taper_height: float = 30.0,
+    pad_size: float = 100.0,
+    pad_offset: float = 40.0,
+) -> Component:
+    """The foundry heater; defaults reproduce Heater.gds (Visible MPW #4 template).
 
-    The filament (GDS 39) is 2 um wide and runs along x from 0 to 200 um,
-    centred on y = 0, and fans out under two 100 um x 100 um contact pads
-    (GDS 41) at x = -10..90 and 110..210 um. Electrical ports ``e1`` (left)
-    and ``e2`` (right) sit on the top edge of each pad, at y = 181 um.
+    A ``width`` x ``length`` filament (GDS 39) along x, centred on y = 0, with a
+    lead at each end widening to ``lead_width`` and a contact pad (GDS 41) of
+    side ``pad_size`` above each lead. The defaults are the 2 um x 200 um
+    filament and 100 um pads at x = -10..90 and 110..210 um. Electrical ports
+    ``e1`` (left) and ``e2`` (right) sit on the top edge of each pad.
+
+    Args:
+        length: filament length in um.
+        width: filament width in um (2 um recommended, guidelines 6.2).
+        lead_height: height of the leads above the filament in um.
+        lead_width: width of the leads at the top in um.
+        taper_height: height of the pad taper above the leads in um.
+        pad_size: side of the square contact pads in um.
+        pad_offset: distance from each filament end to its pad centre in um.
     """
-    c = gf.import_gds(PATH.gds / "Heater.gds")
-    for name, x in (("e1", 40.0), ("e2", 160.0)):
-        c.add_port(
-            name,
-            center=(x, 181.0),
-            width=100.0,
-            orientation=90,
-            layer=LAYER.PAD,
-            port_type="electrical",
-        )
-    return c
+    check_min("width", width, TECH.heater_width_min, TECH.design_rules)
+    return _heater(
+        length=length,
+        width=width,
+        lead_height=lead_height,
+        lead_width=lead_width,
+        taper_height=taper_height,
+        pad_size=pad_size,
+        pad_offset=pad_offset,
+        layer_heater=LAYER.HEATER,
+        layer_pad=LAYER.PAD,
+    )
 
 
 @gf.cell(tags=["cells"])
