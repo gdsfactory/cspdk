@@ -379,3 +379,15 @@ def test_photodiode_layers_registered():
     ):
         assert gf.get_layer_tuple(getattr(LAYER, name)) == layer
         assert name in LAYER_VIEWS.layer_views
+
+
+def test_lyp_lists_every_layer_view():
+    """The KLayout layer properties (loaded by tech.lyt) match layers.yaml."""
+    from cspdk.sin300.tech import LAYER_VIEWS
+
+    lyp = (PATH.klayout / "layers.lyp").read_text()
+    for name, view in LAYER_VIEWS.layer_views.items():
+        layer, datatype = view.layer
+        assert f"<source>{layer}/{datatype}@1</source>" in lyp
+        label = f"{name} {layer}/{datatype}" if view.layer_in_name else name
+        assert f"<name>{label}</name>" in lyp
