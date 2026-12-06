@@ -2,7 +2,7 @@ info:
   fiber_angle: 20
   polarization: te
   wavelength: 1.55
-name: grating_coupler_rectangular_P1p32_NP30_LT200_W1p55_CSxs_nc
+name: grating_coupler_rectangular_P1p32_NP30_LT200_W1p55_CSxs_211dd53e
 ports:
   o1:
     center:
@@ -15,16 +15,22 @@ ports:
     width: 1.2
   o2:
     center:
-    - 219.305
+    - 219.812
     - 0
     layer: NITRIDE_ETCH
     name: o2
     orientation: 0
     port_type: vertical_te
-    width: 11
+    width: 10
 settings:
   cross_section: xs_nc
+  fiber_angle: 20
+  fill_factor: 0.5
+  grating_offset: 0.342
+  length_grating: 43.455
   length_taper: 200
   n_periods: 30
   period: 1.32
+  teeth_overhang: 0.5
   wavelength: 1.55
+  width_grating: 10

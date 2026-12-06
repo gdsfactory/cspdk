@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from functools import partial
 
@@ -188,6 +189,33 @@ def bend_euler(
 
 bend_euler_nc = partial(bend_euler, cross_section="xs_nc")
 bend_euler_no = partial(bend_euler, cross_section="xs_no", wl=1.31)
+
+
+def bend_circular(
+    *,
+    wl: Float = 1.55,
+    radius: float = 80.0,
+    angle: float = 90.0,
+    length: float | None = None,
+    loss: float = 0.03,
+    cross_section="xs_nc",
+) -> sax.SDict:
+    """Returns the S-matrix of a circular bend, modelled as a straight of its arc length.
+
+    Args:
+        wl: Wavelength of the simulation.
+        radius: Bend radius in um.
+        angle: Bend angle in degrees.
+        length: Path length in um (overrides ``radius`` and ``angle``).
+        loss: Propagation loss in dB/cm.
+        cross_section: Cross section of the bend.
+    """
+    path_length = length if length is not None else abs(radius * angle) * math.pi / 180
+    return straight(wl=wl, length=path_length, loss=loss, cross_section=cross_section)
+
+
+bend_circular_nc = partial(bend_circular, radius=80.0, cross_section="xs_nc")
+bend_circular_no = partial(bend_circular, radius=60.0, cross_section="xs_no", wl=1.31)
 
 
 ################

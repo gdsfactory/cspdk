@@ -63,26 +63,123 @@ def test_mmi_matches_foundry(name, wavelength, kind):
         ("grating_coupler_rectangular_no", 1310),
     ],
 )
-def test_grating_teeth_match_foundry(name, wavelength):
-    """Match tooth count, pitch, and width to the original 11 um foundry grating."""
+@pytest.mark.parametrize(
+    ("layer", "layer_name"), [(203, "NITRIDE"), (204, "NITRIDE_ETCH")]
+)
+def test_grating_matches_foundry(name, wavelength, layer, layer_name):
+    """Slab, taper and trenches are the MPW #14 template grating, in place."""
     reference, dbu = _foundry_region(
-        f"SiN300nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", 204
+        f"SiN300nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", layer
     )
     component = getattr(cells, name)()
-    actual = component.get_region("NITRIDE_ETCH").merged()
     assert component.kcl.dbu == dbu
-    boxes = [
-        sorted((p.bbox() for p in region.each()), key=lambda b: b.left)
-        for region in (actual, reference)
-    ]
-    assert len(boxes[0]) == len(boxes[1])
-    np.testing.assert_array_equal(
-        np.diff([b.left for b in boxes[0]]),
-        np.diff([b.left for b in boxes[1]]),
+    assert (component.get_region(layer_name).merged() ^ reference).is_empty()
+
+
+@pytest.mark.parametrize(
+    ("name", "wavelength"), [("bend_circular_nc", 1550), ("bend_circular_no", 1310)]
+)
+def test_circular_bend_matches_foundry(name, wavelength):
+    """The circular bends are the MPW #14 template 90 degree bends, in place."""
+    reference, _ = _foundry_region(
+        f"SiN300nm_{wavelength}nm_TE_STRIP_90_Degree_Bend.gds", 203
     )
-    np.testing.assert_array_equal(
-        [b.width() for b in boxes[0]], [b.width() for b in boxes[1]]
+    component = getattr(cells, name)()
+    assert (component.get_region("NITRIDE").merged() ^ reference).is_empty()
+    radius = component.info["radius"]
+    assert component.ports["o2"].center == pytest.approx((radius, radius))
+
+
+@pytest.mark.parametrize(("radius", "angle"), [(10.0, 1.0), (10.0, 0.5), (80.0, -1.0)])
+def test_small_circular_bend(radius, angle):
+    """Arcs too short for one 14.4 um/deg segment still get two points."""
+    component = cells.bend_circular(radius=radius, angle=angle)
+    assert component.get_region("NITRIDE").area() > 0
+    assert component.info["length"] == pytest.approx(abs(radius * angle) * np.pi / 180)
+
+
+def test_grating_legacy_positional_order():
+    """The first five positional arguments keep their pre-MPW #14 meaning."""
+    positional = cells.grating_coupler_rectangular(0.964, 30, 200.0, 1.31, "xs_no")
+    keyword = cells.grating_coupler_rectangular(
+        period=0.964,
+        n_periods=30,
+        length_taper=200.0,
+        wavelength=1.31,
+        cross_section="xs_no",
     )
+    assert positional is keyword
+
+
+def test_grating_rejects_narrow_ridge():
+    """The unetched ridge between trenches, period * (1 - fill_factor), is >= 0.25 um."""
+    cells.grating_coupler_rectangular(fill_factor=0.8)  # 0.264 um ridge
+    with pytest.raises(ValueError):
+        cells.grating_coupler_rectangular(fill_factor=0.85)  # 0.198 um ridge
+
+
+@pytest.mark.parametrize(
+    "name", ["bend_circular", "bend_circular_nc", "bend_circular_no"]
+)
+@pytest.mark.parametrize("kwargs", [{}, {"radius": 120.0, "angle": 45.0}])
+def test_circular_bend_model_length(name, kwargs):
+    """The bend model uses the drawn arc length."""
+    component = getattr(cells, name)(**kwargs)
+    wl = 1.31 if name.endswith("_no") else 1.55
+    model = PDK.models[name](wl=wl, **kwargs)["o1", "o2"]
+    xs = "xs_no" if name.endswith("_no") else "xs_nc"
+    reference = models.straight(
+        wl=wl, length=component.info["length"], loss=0.03, cross_section=xs
+    )
+    np.testing.assert_allclose(model, reference["o1", "o2"], rtol=1e-6)
+
+
+def test_heater_matches_foundry():
+    """The heater defaults are the MPW #14 template Heater cell, in place."""
+    component = cells.heater()
+    for layer, name in ((39, "HEATER"), (41, "PAD")):
+        reference, _ = _foundry_region("Heater.gds", layer)
+        assert (component.get_region(name).merged() ^ reference).is_empty()
+    pads = list(_foundry_region("Heater.gds", 41)[0].each())
+    for port in component.ports:
+        point = kdb.DPoint(port.center[0], port.center[1] - 1).to_itype(0.001)
+        assert any(p.inside(point) for p in pads)
+
+
+def test_heater_parameters():
+    """Length moves the right pad and width sets the filament itself."""
+    component = cells.heater(length=300, width=2.0)
+    assert component.ports["e2"].center[0] == pytest.approx(260)
+    assert _filament_width(component, 300) == pytest.approx(2.0)
+    assert _filament_width(cells.heater(), 200) == pytest.approx(0.9)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"width": 0.5},
+        {"lead_width": 0.5},
+        {"length": 100},  # the two pads would merge, shorting e1 and e2
+        {"length": 184},  # 4 um between the pads, below the 5 um GDS 41 gap
+    ],
+)
+def test_heater_rejects_rule_violations(kwargs):
+    """Filament and lead widths below 0.6 um and pads closer than 5 um raise."""
+    with pytest.raises(ValueError):
+        cells.heater(**kwargs)
+
+
+def test_heater_minimum_pad_gap():
+    """Pads exactly 5 um apart are allowed and stay separate."""
+    component = cells.heater(length=185)
+    assert len(list(component.get_region("PAD").merged().each())) == 2
+
+
+def _filament_width(component, length):
+    """Height of the HEATER layer in a 2 um slice at mid-filament, in um."""
+    x = round(length / 2 / 0.001)
+    middle = kdb.Region(kdb.Box(x - 1000, -100_000, x + 1000, 100_000))
+    return (component.get_region("HEATER") & middle).bbox().height() * 0.001
 
 
 @pytest.mark.parametrize("name", sorted(PDK.models))
