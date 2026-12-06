@@ -2,6 +2,39 @@
 
 <!-- towncrier release notes start -->
 
+## [2.1.1](https://github.com/gdsfactory/cspdk/releases/tag/v2.1.1) - 2026-12-06
+
+cspdk 2.1.1 updates sin300 and sin200 to the December 2026 CORNERSTONE calls (SiN300 MPW #14, SiN200 Visible MPW #4), draws more foundry cells from parameters, fixes bend lengths in the si220, si220 O-band and sin300 circuit models, and adds the event-only `cspdk.si220_ebeam_event` flavour.
+
+### Changes that affect existing designs
+
+- **sin300 and sin200 follow the December 2026 templates (#476).** Changed foundry cells come from the new GDS templates; grating couplers are mirrored so the waveguide port sits at x = 0.
+  - sin300: grating couplers have 30 periods at 1550 and 1310 nm; the 1550 nm 1x2 MMI output gap is 0.3 µm.
+  - sin200: the 638 nm and 520 nm grating couplers get a 200 µm taper (520 nm: 30 periods, 17° fibre angle); the 638 nm trench is 0.266 µm; the 780 nm MMIs have a 0.35 µm output gap; the 638 nm 2x2 MMI is 73.2 µm long (was 81.6).
+  - sin200 heater: new 100 µm pads, so ports `e1`/`e2` move.
+  - Grating-coupler insertion loss is now -8.34 dB at 638 nm (was -15.06) and -10.4 dB at 520 nm (was -13.25).
+- **Bend models use the bend's real length (#448).** The si220, si220 O-band and sin300 bend models assumed a 10 µm straight. They now derive the length from the geometry, as the other flavours already did. Circuit results change: the si220 `ring_single` FSR goes from 9.25 nm to 7.71 nm.
+- **More cells are drawn from parameters, and their GDS cell names now include their settings.** Defaults reproduce the foundry GDS exactly.
+  - `cspdk.si_sus.grating_coupler_rectangular` (#479). `foundry_artifacts=False` draws the ideal geometry without the foundry file's 1 nm artefacts.
+  - si220 `graphene_eam`, `graphene_pte_metallic`, `graphene_bolometer_no_gate` and their `_with_gc` variants (#480), with graphene width and gap checks against the Run 50 minimums. These cells drop the `"fixed"` tag.
+  - `cspdk.sin200.heater` (#478); its regression GDS is unchanged.
+
+### New
+
+- **`cspdk.si220_ebeam_event`, for the CORNERSTONE e-beam workshop (#424).** Event-only, with provisional rules. It has cells, SAX models, `post_process()` for the foundry's 4/0 merge, `check()` for the event rules, and `python -m cspdk.si220_ebeam_event.tapeout` to check GDS files. See its README.
+- **sin300 flip-chip photodiode cells (#477):** `photodiode` and `photodiode_integrated`, plus the information-only `PD_AREA`, `PD_ACTIVE` and `PD_EXCLUSION` layers.
+- **sin300 cells (#478):** a parametric `heater` (0.9 µm filament, as in the MPW #14 template), `bend_circular_nc` (R80) and `bend_circular_no` (R60), and `grating_coupler_rectangular` now matches the template gratings exactly. Routing still uses `bend_euler`, so existing designs don't move.
+- **December 2026 CORNERSTONE SiN references** in `references/december-2026/` (#474).
+- The layers YAML files reference gdsfactory's LayerViews JSON Schema, so editors autocomplete and validate them (#451).
+
+### Dependencies, build and CI
+
+- Locked to GDSFactory+ 2.x (#426); `circulax>=0.2.7` (#462); doroutes 1.6.1, kwasm 0.3.3, klujax 0.5.3 and other bumps.
+- Cleared Trivy findings in `uv.lock` (#452, #457, #481).
+- Packages are built with `uv build` (#435).
+- Sample projects ignore their own `uv.lock` (#465); the si220 sample's `samples` directory is a package (#468).
+- CI workflows synced with the upstream templates (#430, #456, #468, #481).
+
 ## [2.1.0](https://github.com/gdsfactory/cspdk/releases/tag/v2.1.0) - 2026-10-16
 
 cspdk 2.1.0 checks design rules in the cells and fixes the cells that broke CORNERSTONE's rules. It also lets each flavour's DRC use its own rules, adds a submission checker for MPW Run 50 (designs due 11 November 2026), and adds a sample project for every flavour.
