@@ -637,7 +637,7 @@ wheels = [
 
 [[package]]
 name = "circulax"
-version = "0.2.5"
+version = "0.2.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "diffrax" },
@@ -654,9 +654,9 @@ dependencies = [
     { name = "scipy" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d5/42/38f2fd6daff3313d77bb366599eabbe0c0b9055b8f787b87715a585fb062/circulax-0.2.5.tar.gz", hash = "sha256:d464169711d0129f13c4bdba52b2cbdf825f87cf6a3f9539ed8abc2feb4ed576", size = 4236482, upload-time = "2026-10-17T11:20:40.554Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/4b/0849b0029864c4facc19107ea26ff597d1ff0265ded857b3d77f2323eb5a/circulax-0.2.7.tar.gz", hash = "sha256:6cc598cab43e0f13477241de23dc0fa4500965e1e0581837c5e2487375b96fd7", size = 12580921, upload-time = "2026-11-06T16:19:41.376Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/89/4cd7d3760e4e462651702eee503c382044e90fb42f614d634f0f2fd8be5a/circulax-0.2.5-py3-none-any.whl", hash = "sha256:02e61dc3c85085a3b9f959cfe2fc307da23ee2c043e53ce9c33d1a642db887dd", size = 323740, upload-time = "2026-10-17T11:20:38.147Z" },
+    { url = "https://files.pythonhosted.org/packages/45/80/04d8ff4c92893a90821f1464a5bcffee96e41887d3c0cc5f94c7964ee2a1/circulax-0.2.7-py3-none-any.whl", hash = "sha256:2e57cfe4272e8e16cdf53291b91d0dc2702b1a936aa8dbef412f0219df349c2f", size = 356215, upload-time = "2026-11-06T16:19:38.985Z" },
 ]
 
 [[package]]
@@ -871,7 +871,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "circulax", specifier = ">=0.2.3" },
+    { name = "circulax", specifier = ">=0.2.7" },
     { name = "doroutes", marker = "extra == 'dev'" },
     { name = "gdsfactory", specifier = "~=9.51.0" },
     { name = "gdsfactoryplus" },
