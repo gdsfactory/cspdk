@@ -297,3 +297,97 @@ def test_layer_stack_nitride_minus_etch():
     expected = component.get_region("NITRIDE") - component.get_region("NITRIDE_ETCH")
     assert (nitride ^ expected).is_empty()
     assert nitride.area() < component.get_region("NITRIDE").area()
+
+
+################
+# Photodiodes (MPW #14 template)
+################
+
+TEMPLATE = (
+    PATH.module.parent.parent
+    / "references"
+    / "december-2026"
+    / "CORNERSTONE-Silicon-Nitride-MPW-14-GDS-Template.gds"
+)
+PHOTODIODES = {
+    "SiN300_PD_FCI300B1_Plain": "photodiode",
+    "SiN300_PD_FCI300B1_Integrated": "photodiode_integrated",
+}
+
+
+def _template_regions(cell_name):
+    layout = kdb.Layout()
+    layout.read(str(TEMPLATE))
+    cell = layout.cell(cell_name)
+    regions = {}
+    for index in layout.layer_indexes():
+        region = kdb.Region(cell.begin_shapes_rec(index)).merged()
+        if not region.is_empty():
+            info = layout.get_info(index)
+            regions[(info.layer, info.datatype)] = region
+    return regions
+
+
+@pytest.mark.parametrize("template_cell,name", sorted(PHOTODIODES.items()))
+def test_photodiode_matches_template(template_cell, name):
+    """Every layer of the cell is the MPW #14 template cell, in place."""
+    component = getattr(cells, name)()
+    expected = _template_regions(template_cell)
+    assert set(component.layers) == set(expected)
+    for (layer, datatype), region in expected.items():
+        actual = component.get_region((layer, datatype)).merged()
+        assert (actual ^ region).is_empty(), (layer, datatype)
+
+
+@pytest.mark.parametrize("template_cell,name", sorted(PHOTODIODES.items()))
+def test_photodiode_pad_ports(template_cell, name):
+    """e1 (cathode, top) and e2 (anode, bottom) span the outer edge of a pad."""
+    component = getattr(cells, name)()
+    pads = list(_template_regions(template_cell)[(41, 0)].each())
+    assert component.ports["e1"].center[1] > component.ports["e2"].center[1]
+    for port in component.ports.filter(port_type="electrical"):
+        assert port.layer == gf.get_layer("PAD")
+        x, y = port.center
+        dy = 1 if port.orientation == 90 else -1
+        inside = kdb.DPoint(x, y - dy).to_itype(0.001)
+        outside = kdb.DPoint(x, y + dy).to_itype(0.001)
+        (pad,) = (p for p in pads if p.inside(inside))
+        assert not pad.inside(outside)
+        assert pad.bbox().width() * 0.001 == pytest.approx(port.width)
+
+
+def test_photodiode_integrated_waveguide_port():
+    """o1 is the xs_nc waveguide end at the east edge of the exclusion zone."""
+    component = cells.photodiode_integrated()
+    o1 = component.ports["o1"]
+    assert o1.center == (537, 0)
+    assert o1.orientation == 0
+    assert o1.width == pytest.approx(gf.get_cross_section("xs_nc").width)
+    nitride = _template_regions("SiN300_PD_FCI300B1_Integrated")[(203, 0)]
+    end = nitride.edges().interacting(kdb.Region(kdb.Box(536_999, -1, 537_001, 1)))
+    assert [e.length() * 0.001 for e in end] == [pytest.approx(o1.width)]
+
+
+def test_photodiode_layers_registered():
+    """The PD information layers are in the layer map and the layer views."""
+    from cspdk.sin300.tech import LAYER, LAYER_VIEWS
+
+    for name, layer in (
+        ("PD_AREA", (140, 1)),
+        ("PD_ACTIVE", (147, 1)),
+        ("PD_EXCLUSION", (150, 1)),
+    ):
+        assert gf.get_layer_tuple(getattr(LAYER, name)) == layer
+        assert name in LAYER_VIEWS.layer_views
+
+
+def test_lyp_lists_every_layer_view():
+    """The KLayout layer properties (loaded by tech.lyt) match layers.yaml."""
+    from cspdk.sin300.tech import LAYER_VIEWS
+
+    lyp = (PATH.klayout / "layers.lyp").read_text()
+    for name, view in LAYER_VIEWS.layer_views.items():
+        layer, datatype = view.layer
+        assert f"<source>{layer}/{datatype}@1</source>" in lyp
+        label = f"{name} {layer}/{datatype}" if view.layer_in_name else name
+        assert f"<name>{label}</name>" in lyp

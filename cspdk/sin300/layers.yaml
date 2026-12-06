@@ -27,6 +27,23 @@ LayerViews:
     layer_in_name: true
     fill_color: "teal"
     hatch_pattern: coarsely dotted
+  PD_AREA:
+    layer: [140, 1]
+    layer_in_name: true
+    color: "#ff8c00"
+    hatch_pattern: hollow
+  PD_ACTIVE:
+    layer: [147, 1]
+    layer_in_name: true
+    color: "#ffa500"
+    hatch_pattern: lightly left-hatched
+    transparent: true
+  PD_EXCLUSION:
+    layer: [150, 1]
+    layer_in_name: true
+    color: "#ff7f50"
+    hatch_pattern: hollow
+    width: 2
   FLOORPLAN:
     layer: [99, 0]
     layer_in_name: true

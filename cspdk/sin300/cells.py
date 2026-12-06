@@ -28,6 +28,7 @@ from cspdk.sin300._schematic import (
     taper_schematic,
     wire_corner_schematic,
 )
+from cspdk.sin300.config import PATH
 from cspdk.sin300.tech import LAYER, TECH, Tech
 
 ################
@@ -544,6 +545,57 @@ mzi_no = partial(
 def pad() -> Component:
     """An electrical pad."""
     return gf.c.pad(layer=LAYER.PAD, size=(100.0, 100.0))
+
+
+################
+# Photodiodes
+################
+# Flip-chip InGaAs photodiode sites (OSI Optoelectronics FCI-InGaAs-300B1),
+# imported from the MPW #14 GDS template and centred on the PD active area. The
+# PD layers (140/1, 147/1, 150/1) are information only; the two contact pads on
+# GDS 41 are the routing the PD is bonded to (design guidelines 5.1). Cathode
+# above, anode below, as in the standard-components PDF.
+
+
+def _add_photodiode_pads(c: Component) -> None:
+    """Add the cathode (e1) and anode (e2) pad ports on the outer pad edges."""
+    for name, center, orientation, width in (
+        ("e1", (0, 325), 90, 202),
+        ("e2", (0, -315), 270, 300),
+    ):
+        c.add_port(
+            name,
+            center=center,
+            orientation=orientation,
+            width=width,
+            layer=LAYER.PAD,
+            port_type="electrical",
+        )
+
+
+@gf.cell(tags=["fixed", "photodiode", "detector"])
+def photodiode() -> Component:
+    """Flip-chip InGaAs photodiode site with its contact pads and no waveguide.
+
+    Cornerstone MPW #14 cell ``SiN300_PD_FCI300B1_Plain``.
+    """
+    c = gf.import_gds(PATH.gds / "SiN300_PD_FCI300B1_Plain.gds")
+    _add_photodiode_pads(c)
+    return c
+
+
+@gf.cell(tags=["fixed", "photodiode", "detector"])
+def photodiode_integrated() -> Component:
+    """Flip-chip InGaAs photodiode fed by a grating coupler under its active area.
+
+    Cornerstone MPW #14 cell ``SiN300_PD_FCI300B1_Integrated``: the 1550 nm
+    grating coupler is centred on the active area, and light enters through the
+    ``xs_nc`` strip waveguide port o1 at the east edge, (537, 0).
+    """
+    c = gf.import_gds(PATH.gds / "SiN300_PD_FCI300B1_Integrated.gds")
+    c.add_port("o1", center=(537, 0), orientation=0, cross_section="xs_nc")
+    _add_photodiode_pads(c)
+    return c
 
 
 @gf.cell(tags=["cells"])
