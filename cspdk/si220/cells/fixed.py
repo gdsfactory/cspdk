@@ -127,6 +127,9 @@ def grating_coupler_focusing_apodized() -> gf.Component:
 
 
 # Graphene (single-layer graphene, SLG) devices
+# The gated bolometers and the PTE detector stay imported: their gate leads (164/2)
+# are curves whose construction could not be recovered exactly. The other three
+# graphene devices are parametric cells in graphene.py.
 # A 450 nm strip waveguide runs along y through the device: o1 is its top end and
 # o2 its bottom end. In the _with_gc cells it ends in a grating coupler at each end
 # instead, so o1 and o2 are the fibre ports of the top and bottom gratings; the
@@ -142,25 +145,15 @@ def grating_coupler_focusing_apodized() -> gf.Component:
 # positions were measured on the template (tests/test_si220_run50_fixed.py).
 
 
-def _add_bolometer_pads(c: gf.Component, gate: bool = True) -> None:
-    """Add the S (e1), Gate (e2) and G (e3, or e2 without a gate) pad ports.
+def _add_bolometer_pads(c: gf.Component) -> None:
+    """Add the S (e1), Gate (e2) and G (e3) pad ports.
 
     The S and G pads (GRAPHENE_PAD1, 60 um x 90 um) contact the graphene channel
     either side of the waveguide; the Gate pad (GRAPHENE_PAD2) is above G.
     """
     _add_pad_port(c, "e1", (-65, 0), 180, 90, "GRAPHENE_PAD1")
-    if gate:
-        _add_pad_port(c, "e2", (65, 100), 0, 90, "GRAPHENE_PAD2")
-    _add_pad_port(c, "e3" if gate else "e2", (65, 0), 0, 90, "GRAPHENE_PAD1")
-
-
-def _add_eam_pads(c: gf.Component) -> None:
-    """Add the S (e1, 1st graphene) and G (e2, 2nd graphene) pad ports.
-
-    The two 60 um x 90 um pads contact the two graphene layers of the capacitor.
-    """
-    _add_pad_port(c, "e1", (-65, 0), 180, 90, "GRAPHENE_PAD1")
-    _add_pad_port(c, "e2", (65, 0), 0, 90, "GRAPHENE_PAD2")
+    _add_pad_port(c, "e2", (65, 100), 0, 90, "GRAPHENE_PAD2")
+    _add_pad_port(c, "e3", (65, 0), 0, 90, "GRAPHENE_PAD1")
 
 
 def _add_pte_pads(c: gf.Component) -> None:
@@ -228,58 +221,6 @@ def graphene_bolometer_metallic_with_gc() -> gf.Component:
 
 
 @gf.cell(tags=["fixed", "graphene", "detector"])
-def graphene_bolometer_no_gate() -> gf.Component:
-    """Graphene bolometric photodetector without a gate (310 um x 320 um).
-
-    Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_Bolometer_no_gate``.
-    """
-    c = _import_run50("SOI220_cband_TE_strip_SLG_Bolometer_no_gate")
-    _add_optical_port(c, "o1", (0, 150), 90)
-    _add_optical_port(c, "o2", (0, -150), 270)
-    _add_bolometer_pads(c, gate=False)
-    return c
-
-
-@gf.cell(tags=["fixed", "graphene", "detector"])
-def graphene_bolometer_no_gate_with_gc() -> gf.Component:
-    """Ungated graphene bolometer between two grating couplers.
-
-    Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_Bolometer_no_gate_with_GC``.
-    """
-    c = _import_run50("SOI220_cband_TE_strip_SLG_Bolometer_no_gate_with_GC")
-    _add_fiber_port(c, "o1", (0, 574.085), 90)
-    _add_fiber_port(c, "o2", (0, -574.085), 270)
-    _add_bolometer_pads(c, gate=False)
-    return c
-
-
-@gf.cell(tags=["fixed", "graphene", "modulator"])
-def graphene_eam() -> gf.Component:
-    """Double-layer graphene electro-absorption modulator (210 um x 210 um).
-
-    Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_EAM``.
-    """
-    c = _import_run50("SOI220_cband_TE_strip_SLG_EAM")
-    _add_optical_port(c, "o1", (0, 100), 90)
-    _add_optical_port(c, "o2", (0, -100), 270)
-    _add_eam_pads(c)
-    return c
-
-
-@gf.cell(tags=["fixed", "graphene", "modulator"])
-def graphene_eam_with_gc() -> gf.Component:
-    """Graphene electro-absorption modulator between two grating couplers.
-
-    Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_EAM_with_GC``.
-    """
-    c = _import_run50("SOI220_cband_TE_strip_SLG_EAM_with_GC")
-    _add_fiber_port(c, "o1", (0, 524.085), 90)
-    _add_fiber_port(c, "o2", (0, -524.085), 270)
-    _add_eam_pads(c)
-    return c
-
-
-@gf.cell(tags=["fixed", "graphene", "detector"])
 def graphene_pte() -> gf.Component:
     """Graphene photo-thermoelectric detector (210 um x 230 um).
 
@@ -299,32 +240,6 @@ def graphene_pte_with_gc() -> gf.Component:
     Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_PTE_with_GC``.
     """
     c = _import_run50("SOI220_cband_TE_strip_SLG_PTE_with_GC")
-    _add_fiber_port(c, "o1", (0, 534.085), 90)
-    _add_fiber_port(c, "o2", (0, -534.085), 270)
-    _add_pte_pads(c)
-    return c
-
-
-@gf.cell(tags=["fixed", "graphene", "detector"])
-def graphene_pte_metallic() -> gf.Component:
-    """Metallic-gate graphene photo-thermoelectric detector (210 um x 230 um).
-
-    Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_PTE_metallic``.
-    """
-    c = _import_run50("SOI220_cband_TE_strip_SLG_PTE_metallic")
-    _add_optical_port(c, "o1", (0, 110), 90)
-    _add_optical_port(c, "o2", (0, -110), 270)
-    _add_pte_pads(c)
-    return c
-
-
-@gf.cell(tags=["fixed", "graphene", "detector"])
-def graphene_pte_metallic_with_gc() -> gf.Component:
-    """Metallic-gate graphene photo-thermoelectric detector between two gratings.
-
-    Cornerstone Run 50 cell ``SOI220_cband_TE_strip_SLG_PTE_metallic_with_GC``.
-    """
-    c = _import_run50("SOI220_cband_TE_strip_SLG_PTE_metallic_with_GC")
     _add_fiber_port(c, "o1", (0, 534.085), 90)
     _add_fiber_port(c, "o2", (0, -534.085), 270)
     _add_pte_pads(c)

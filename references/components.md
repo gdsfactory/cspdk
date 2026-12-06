@@ -245,6 +245,13 @@ The `_with_GC` variants are `graphene_*_with_gc` in cspdk. The pad ports are on 
 graphene pad layers (165/2, 166/2), so a route on the same layer connects to them. There
 are no models.
 
+`graphene_bolometer_no_gate`, `graphene_eam` and `graphene_pte_metallic` are parametric
+(channel length and width, contact gap, pads, waveguide length; overlap width for the EAM,
+split-gate width and gap for the PTE). Their `_with_gc` variants compose the device, a
+straight at each end and two `grating_coupler_rectangular`. With default arguments all six
+match the template cells exactly. The gated bolometers and `graphene_pte` stay imported:
+their 164/2 gate leads are curves whose construction could not be recovered exactly.
+
 ### Die Templates
 
 - `die` (11470 x 4900 um) and `die_half` (5500 x 4900 um): the floorplan on layer 99,
