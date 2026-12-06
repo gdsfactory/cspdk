@@ -245,6 +245,13 @@ The `_with_GC` variants are `graphene_*_with_gc` in cspdk. The pad ports are on 
 graphene pad layers (165/2, 166/2), so a route on the same layer connects to them. There
 are no models.
 
+`graphene_bolometer_no_gate`, `graphene_eam` and `graphene_pte_metallic` are parametric
+(channel length and width, contact gap, pads, waveguide length; overlap width for the EAM,
+split-gate width and gap for the PTE). Their `_with_gc` variants compose the device, a
+straight at each end and two `grating_coupler_rectangular`. With default arguments all six
+match the template cells exactly. The gated bolometers and `graphene_pte` stay imported:
+their 164/2 gate leads are curves whose construction could not be recovered exactly.
+
 ### Die Templates
 
 - `die` (11470 x 4900 um) and `die_half` (5500 x 4900 um): the floorplan on layer 99,
@@ -441,7 +448,8 @@ layer 404 by 35 nm in every direction (etched features 70 nm narrower).
 ### cspdk.si_sus Implementation Notes
 
 - `xs_sus` draws the core on the abstract marker (404, 10) and the slots on (404, 0)
-- `straight(500)` reproduces the foundry waveguide GDS; `grating_coupler_rectangular` imports the foundry GDS
+- `straight(500)` reproduces the foundry waveguide GDS; `grating_coupler_rectangular` draws the grating
+  from parameters whose defaults reproduce the foundry GDS exactly (including its 1 nm artefacts)
 - `bend_circular` (default radius 40.75 um) uses the foundry wedges but 114 slot pairs per 90 degrees,
   so no wedge overhangs the port plane; `bend_s` (default 40 x 8 um) uses the foundry vertical slots
 - Every cell keeps its slots >= 0.125 um inside its ports, so abutting cells keep >= 0.25 um tethers
