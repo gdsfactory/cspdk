@@ -1,5 +1,5 @@
 info: {}
-name: mmi1x2_WNone_WM4p3_WT1p8_LT40_LM21p6_GM0p45_CSxs_n780
+name: mmi1x2_WNone_WM4p3_WT1p8_LT40_LM21p6_GM0p35_CSxs_n780
 ports:
   o1:
     center:
@@ -13,7 +13,7 @@ ports:
   o2:
     center:
     - 61.6
-    - 1.125
+    - 1.075
     layer: NITRIDE
     name: o2
     orientation: 0
@@ -22,7 +22,7 @@ ports:
   o3:
     center:
     - 61.6
-    - -1.125
+    - -1.075
     layer: NITRIDE
     name: o3
     orientation: 0
@@ -30,7 +30,7 @@ ports:
     width: 0.5
 settings:
   cross_section: xs_n780
-  gap_mmi: 0.45
+  gap_mmi: 0.35
   length_mmi: 21.6
   length_taper: 40
   width_mmi: 4.3

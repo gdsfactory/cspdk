@@ -176,7 +176,7 @@ instances:
     settings:
       cross_section: xs_n638
       gap_mmi: 0.35
-      length_mmi: 81.6
+      length_mmi: 73.2
       length_taper: 40
       width: null
       width_mmi: 3.5
@@ -335,7 +335,7 @@ placements:
   cp2:
     mirror: true
     rotation: 180
-    x: 340.1
+    x: 331.7
     y: 0
   sxb:
     mirror: false

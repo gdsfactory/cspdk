@@ -1,9 +1,9 @@
 info:
-  fiber_angle: 22
+  fiber_angle: 17
   period: 0.417
   polarization: te
   wavelength: 0.52
-name: grating_coupler_rectangular_P0p417_NP20_FF0p4988_LT150__b7f856ef
+name: grating_coupler_rectangular_P0p417_NP30_FF0p5012_LT200__b586a669
 ports:
   o1:
     center:
@@ -16,22 +16,22 @@ ports:
     width: 0.27
   o2:
     center:
-    - 159.101
+    - 211.186
     - 0
     layer: NITRIDE_ETCH
     name: o2
     orientation: 0
     port_type: vertical_te
-    width: 6.006
+    width: 6
 settings:
   cross_section: xs_n520
-  fiber_angle: 22
-  fill_factor: 0.499
+  fiber_angle: 17
+  fill_factor: 0.501
   length_end: 5
   length_start: 5.035
-  length_taper: 150
-  n_periods: 20
+  length_taper: 200
+  n_periods: 30
   period: 0.417
   wavelength: 0.52
-  width_grating: 6.006
+  width_grating: 6
   width_slab: 5

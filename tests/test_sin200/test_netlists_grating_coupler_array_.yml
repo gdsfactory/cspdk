@@ -10,7 +10,7 @@ instances:
       cross_section: xs_n780
       fiber_angle: 22
       fill_factor: 0.5
-      length_end: 9.988
+      length_end: 10
       length_start: 3.594
       length_taper: 200
       n_periods: 30
@@ -29,7 +29,7 @@ instances:
       cross_section: xs_n780
       fiber_angle: 22
       fill_factor: 0.5
-      length_end: 9.988
+      length_end: 10
       length_start: 3.594
       length_taper: 200
       n_periods: 30
@@ -48,7 +48,7 @@ instances:
       cross_section: xs_n780
       fiber_angle: 22
       fill_factor: 0.5
-      length_end: 9.988
+      length_end: 10
       length_start: 3.594
       length_taper: 200
       n_periods: 30
@@ -67,7 +67,7 @@ instances:
       cross_section: xs_n780
       fiber_angle: 22
       fill_factor: 0.5
-      length_end: 9.988
+      length_end: 10
       length_start: 3.594
       length_taper: 200
       n_periods: 30
@@ -86,7 +86,7 @@ instances:
       cross_section: xs_n780
       fiber_angle: 22
       fill_factor: 0.5
-      length_end: 9.988
+      length_end: 10
       length_start: 3.594
       length_taper: 200
       n_periods: 30
@@ -105,7 +105,7 @@ instances:
       cross_section: xs_n780
       fiber_angle: 22
       fill_factor: 0.5
-      length_end: 9.988
+      length_end: 10
       length_start: 3.594
       length_taper: 200
       n_periods: 30
