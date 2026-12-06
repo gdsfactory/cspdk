@@ -1,5 +1,5 @@
 info: {}
-name: graphene_bolometer_no_gate_with_gc
+name: graphene_bolometer_no_gate_with_gc_Dgraphene_bolometer__697f3d68
 ports:
   e1:
     center:
@@ -37,4 +37,7 @@ ports:
     orientation: 270
     port_type: vertical_te
     width: 10
-settings: {}
+settings:
+  device: graphene_bolometer_no_gate
+  extension: 55
+  grating_coupler: grating_coupler_rectangular

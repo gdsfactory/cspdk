@@ -193,6 +193,13 @@ class Tech:
     # the gap between waveguides, and the unetched ridge between grating trenches.
     gap_min = 0.2
     grating_gap_min = 0.25
+    # Graphene layers: each value is both the minimum width and the minimum gap.
+    graphene1_min = 3.0  # 161/2, 1st graphene channel
+    graphene2_min = 0.4  # 162/2, 2nd graphene channel
+    graphene_contact1_min = 1.5  # 163/2
+    graphene_contact2_min = 0.425  # 164/2
+    graphene_pad_min = 10.0  # 165/2 and 166/2
+    graphene_pad_max = 200.0  # 165/2 and 166/2, maximum feature length
     design_rules = "CORNERSTONE 50th-call guideline, Table 6"
 
 
