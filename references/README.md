@@ -36,7 +36,7 @@ The changed cells were copied into `cspdk/sin300/gds` and `cspdk/sin200/gds`, wi
 
 In `ge-on-si-mpw7/`:
 
-- **`CORNERSTONE-Ge-on-Si-MPW-7-GDSII-Template.gds`**: the Ge-on-Si MPW #7 GDSII template. It holds the two standard cells (`Ge_on_Si_3800nm_TE_RIB_Waveguide` and `Ge_on_Si_3800nm_TE_RIB_90_Degree_Bend`, the same as `cspdk/ge_on_si/gds/`), the layer designations and the `Cell0_Ge_on_Si_Institution_Name` outline: 11.47 x 15.45 mm with 35 um bleed strips on 98/0 along the east and west edges. The MPW #7 guideline and components PDFs are in the top level of this folder.
+- **`CORNERSTONE-Ge-on-Si-MPW-7-GDSII-Template.gds`**: the Ge-on-Si MPW #7 GDSII template. It holds the two standard cells (`Ge_on_Si_3800nm_TE_RIB_Waveguide` and `Ge_on_Si_3800nm_TE_RIB_90_Degree_Bend`, the same as `cspdk/ge_on_si/gds/`), the layer designations and the `Cell0_Ge_on_Si_Institution_Name` outline: 11.47 x 15.45 mm with 35 um bleed strips on 98/0 along the east and west edges. The MPW #7 guideline and components PDFs sit one level up: `../CORNERSTONE-GeonSi-MPW-7-Design-Guidelines.pdf` and `../CORNERSTONE-Ge-on-Si-7-Call-Standard-Components.pdf`.
 
 ## si220 cells from before Run 50
 

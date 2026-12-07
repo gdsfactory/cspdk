@@ -213,6 +213,38 @@ src = "pyproject.toml"
 [[tool.tbump.file]]
 src = "cspdk/__init__.py"
 
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.ge_on_si--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si220--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si220_ebeam_event--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si340--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si500--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si_sus--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.sin200--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.sin300--public--project/pyproject.toml"
+
 [tool.tbump.git]
 message_template = "Bump to {new_version}"
 tag_template = "v{new_version}"
