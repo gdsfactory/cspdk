@@ -306,5 +306,12 @@
     "revision": "SiN 200 nm Visible, MPW #4 (December 2026)",
     "added": "2026-12-03",
     "commit": "3219841"
+  },
+  "ge-on-si-mpw7/CORNERSTONE-Ge-on-Si-MPW-7-GDSII-Template.gds": {
+    "sha256": "395170d0b8cbc31616b71aa54905fcfe1b7ad23cdef5776f56ef244752be0276",
+    "bytes": 18370,
+    "revision": "Ge-on-Si MPW #7 (June 2026)",
+    "added": "2026-12-07",
+    "commit": "c35562f"
   }
 }
