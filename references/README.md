@@ -32,6 +32,12 @@ In `december-2026/`:
 
 The changed cells were copied into `cspdk/sin300/gds` and `cspdk/sin200/gds`, with grating couplers mirrored so the waveguide port is at x = 0. The SiN pre-DRC decks (SiN300 v4.1, SiN200 v2.1) and the refractive-index spreadsheet are Cornerstone-proprietary and stay out of this public repository.
 
+## Ge-on-Si MPW #7 template
+
+In `ge-on-si-mpw7/`:
+
+- **`CORNERSTONE-Ge-on-Si-MPW-7-GDSII-Template.gds`**: the Ge-on-Si MPW #7 GDSII template. It holds the two standard cells (`Ge_on_Si_3800nm_TE_RIB_Waveguide` and `Ge_on_Si_3800nm_TE_RIB_90_Degree_Bend`, the same as `cspdk/ge_on_si/gds/`), the layer designations and the `Cell0_Ge_on_Si_Institution_Name` outline: 11.47 x 15.45 mm with 35 um bleed strips on 98/0 along the east and west edges. The MPW #7 guideline and components PDFs are in the top level of this folder.
+
 ## si220 cells from before Run 50
 
 `si220-pre-run50/` keeps the old si220 GDS files that exist in no other reference (old MZIs, modulators, defect detector, EBL apodised grating, the older SOI 220 template). See its README.
