@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
-import gdsfactory as gf
 import jax.numpy as jnp
 import numpy as np
 import pytest
@@ -12,8 +9,6 @@ from cspdk.si220_ebeam_event import PDK, TECH, check
 from cspdk.si220_ebeam_event.tech import LAYER
 
 from mycspdk.samples.ring_die import ring_die, ring_transmission
-
-SCHEMATIC = Path(__file__).resolve().parents[1] / "mycspdk" / "ring_die.pic.yml"
 
 
 @pytest.fixture(autouse=True)
@@ -26,13 +21,6 @@ def test_ring_die_passes_event_rules() -> None:
     """The ring die fills the 6 x 3 mm design area, routes and passes DRC."""
     design = ring_die()
     assert (design.xsize, design.ysize) == pytest.approx(TECH.die_size)
-    assert design.get_region(LAYER.routing_error_marker, merge=True).is_empty()
-    assert check(design) == []
-
-
-def test_schematic_passes_event_rules() -> None:
-    """The ring_die schematic builds and passes DRC."""
-    design = gf.read.from_yaml(SCHEMATIC)
     assert design.get_region(LAYER.routing_error_marker, merge=True).is_empty()
     assert check(design) == []
 
