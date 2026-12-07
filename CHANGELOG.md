@@ -2,9 +2,9 @@
 
 <!-- towncrier release notes start -->
 
-## [2.1.1](https://github.com/gdsfactory/cspdk/releases/tag/v2.1.1) - 2026-12-06
+## [2.2.0](https://github.com/gdsfactory/cspdk/releases/tag/v2.2.0) - 2026-12-07
 
-cspdk 2.1.1 updates sin300 and sin200 to the December 2026 CORNERSTONE calls (SiN300 MPW #14, SiN200 Visible MPW #4), draws more foundry cells from parameters, fixes bend lengths in the si220, si220 O-band and sin300 circuit models, and adds the event-only `cspdk.si220_ebeam_event` flavour.
+cspdk 2.2.0 updates sin300 and sin200 to the December 2026 CORNERSTONE calls (SiN300 MPW #14, SiN200 Visible MPW #4), draws more foundry cells from parameters, fixes bend lengths in the si220, si220 O-band and sin300 circuit models, and adds the event-only `cspdk.si220_ebeam_event` flavour.
 
 ### Changes that affect existing designs
 
@@ -25,6 +25,7 @@ cspdk 2.1.1 updates sin300 and sin200 to the December 2026 CORNERSTONE calls (Si
 - **sin300 flip-chip photodiode cells (#477):** `photodiode` and `photodiode_integrated`, plus the information-only `PD_AREA`, `PD_ACTIVE` and `PD_EXCLUSION` layers.
 - **sin300 cells (#478):** a parametric `heater` (0.9 µm filament, as in the MPW #14 template), `bend_circular_nc` (R80) and `bend_circular_no` (R60), and `grating_coupler_rectangular` now matches the template gratings exactly. Routing still uses `bend_euler`, so existing designs don't move.
 - **December 2026 CORNERSTONE SiN references** in `references/december-2026/` (#474).
+- The Ge-on-Si MPW #7 GDSII template in `references/ge-on-si-mpw7/`. cspdk's two Ge-on-Si cells and die match it exactly.
 - The layers YAML files reference gdsfactory's LayerViews JSON Schema, so editors autocomplete and validate them (#451).
 
 ### Dependencies, build and CI
@@ -32,6 +33,7 @@ cspdk 2.1.1 updates sin300 and sin200 to the December 2026 CORNERSTONE calls (Si
 - Locked to GDSFactory+ 2.x (#426); `circulax>=0.2.7` (#462); doroutes 1.6.1, kwasm 0.3.3, klujax 0.5.3 and other bumps.
 - Cleared Trivy findings in `uv.lock` (#452, #457, #481).
 - Packages are built with `uv build` (#435).
+- Sample projects pin `cspdk==2.2.0`, so an exported project installs the release it was written for (#427).
 - Sample projects ignore their own `uv.lock` (#465); the si220 sample's `samples` directory is a package (#468).
 - CI workflows synced with the upstream templates (#430, #456, #468, #481).
 
