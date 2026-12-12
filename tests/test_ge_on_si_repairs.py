@@ -12,9 +12,11 @@ import klayout.db as kdb
 import numpy as np
 import pytest
 import sax
+from _foundry import FOUNDRY, foundry_region
 
 from cspdk.ge_on_si import PDK, cells, models, tech
-from cspdk.ge_on_si.config import PATH
+
+GDS = FOUNDRY / "ge_on_si"
 
 TEMPLATE = (
     pathlib.Path(__file__).parent.parent
@@ -29,21 +31,13 @@ def activate_pdk():
     PDK.activate()
 
 
-def _region(path, layer, cell=None):
-    layout = kdb.Layout()
-    layout.read(str(path))
-    top = layout.cell(cell) if cell else layout.top_cell()
-    region = kdb.Region(top.begin_shapes_rec(layout.find_layer(layer, 0))).merged()
-    return region, layout.dbu
-
-
 def _at_origin(region):
     return region.moved(-region.bbox().left, -region.bbox().bottom)
 
 
 def test_straight_matches_foundry():
     """The 200 um rib waveguide is identical to the foundry cell."""
-    reference, dbu = _region(PATH.gds / "Ge_on_Si_3800nm_TE_RIB_Waveguide.gds", 303)
+    reference, dbu = foundry_region(GDS / "Ge_on_Si_3800nm_TE_RIB_Waveguide.gds", 303)
     component = cells.straight(length=200)
     assert component.kcl.dbu == dbu
     actual = component.get_region("WG").merged()
@@ -57,8 +51,8 @@ def test_bend_circular_matches_foundry():
     XOR is a set of thin slivers; anything thicker than 30 nm would be a shape
     difference. The previous euler default left ~3000 um^2 of XOR.
     """
-    reference, dbu = _region(
-        PATH.gds / "Ge_on_Si_3800nm_TE_RIB_90_Degree_Bend.gds", 303
+    reference, dbu = foundry_region(
+        GDS / "Ge_on_Si_3800nm_TE_RIB_90_Degree_Bend.gds", 303
     )
     component = cells.bend_circular()
     assert component.kcl.dbu == dbu
@@ -75,7 +69,9 @@ def test_die_matches_template():
     """The die outline and bleed strips match the foundry Ge-on-Si template cell."""
     component = cells.die()
     for layer, name in [(99, "FLOORPLAN"), (98, "BLEED")]:
-        reference, _ = _region(TEMPLATE, layer, "Cell0_Ge_on_Si_Institution_Name")
+        reference, _ = foundry_region(
+            TEMPLATE, layer, "Cell0_Ge_on_Si_Institution_Name"
+        )
         assert not reference.is_empty()
         actual = component.get_region(name).merged()
         assert (actual ^ reference).is_empty(), name
@@ -142,7 +138,59 @@ def test_registered_models():
         "bend_circular",
         "bend_s",
         "taper",
+        "edge_coupler",
+        "ysplitter",
+        "coupler",
     }
+
+
+@pytest.mark.parametrize(
+    "width,overlap", [(10, 0.530734), (10.5, 0.532668), (11, 0.533247)]
+)
+def test_edge_coupler_through(width, overlap):
+    """Two experimental facets enclose a rib with no broken optical connections."""
+    c = gf.Component()
+    rib = c << cells.straight(length=2000)
+    for port in ("o1", "o2"):
+        edge = c << cells.edge_coupler(
+            taper_length=400, facet_width=width, facet_length=60
+        )
+        edge.connect("o1", rib.ports[port])
+        c.add_port(port, port=edge.ports["o2"])
+        assert c.ports[port].width == width
+    assert c.xsize == 2920
+    assert c.get_region("WG").merged().count() == 1
+    circuit, _ = sax.circuit(c.get_netlist(recursive=True), models=PDK.models)
+    transmission = circuit(wl=3.8)["o1", "o2"]
+    propagation = 10 ** (-models.LOSS_DB_CM * c.xsize * 1e-4 / 10)
+    assert float(abs(transmission) ** 2) == pytest.approx(overlap**2 * propagation)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"taper_length": 0}, {"facet_width": 11.1}, {"facet_length": 34}]
+)
+def test_edge_coupler_invalid_dimensions(kwargs):
+    """The layout and model both reject a tip outside the supported geometry."""
+    with pytest.raises(ValueError, match=next(iter(kwargs))):
+        cells.edge_coupler(**kwargs)
+    assert np.isnan(models.edge_coupler(**kwargs)["o1", "o2"])
+
+
+def test_edge_coupler_phase_and_overlap():
+    """The interpolated taper and facet indices apply over distinct lengths."""
+    taper_length = 400.0
+    lengths = np.array([34.0, 35.0, 60.0])
+    result = jax.jit(models.edge_coupler)(
+        facet_width=10.25, taper_length=taper_length, facet_length=lengths, loss=0
+    )
+    overlap = (0.530734 + 0.532668) / 2
+    taper_index = (3.977038 + 3.977622) / 2
+    facet_index = (3.985351 + 3.985740) / 2
+    path = taper_length * taper_index + lengths[1:] * facet_index
+    expected = np.sqrt(overlap) * np.exp(2j * np.pi * path / 3.8)
+    for transmission in result.values():
+        assert np.isnan(transmission[0])
+        np.testing.assert_allclose(transmission[1:], expected, atol=1e-9)
 
 
 @pytest.mark.parametrize("name", sorted(PDK.models))
@@ -150,15 +198,26 @@ def test_registered_models():
 def test_registered_models_evaluate(name, wl):
     """Every model supports scalar and swept wavelengths under JIT."""
     result = jax.jit(PDK.models[name])(wl=wl)
-    assert set(result) >= {("o1", "o2"), ("o2", "o1")}
-    for ports, value in result.items():
-        assert all(p in {"o1", "o2"} for p in ports)
+    assert all((b, a) in result for a, b in result)
+    expected = {p.name for p in PDK.cells[name]().ports}
+    assert {p for pair in result for p in pair} == expected
+    for value in result.values():
         assert np.shape(value) == np.shape(wl)
         assert np.isfinite(value).all()
 
 
+@pytest.mark.parametrize("model", [models.coupler, models.ysplitter])
+def test_splitter_spectral_limits(model):
+    """Reject extrapolation per wavelength without invalidating a whole sweep."""
+    wl = np.array([3.67, 3.68, 3.8, 3.92, 3.93])
+    for value in jax.jit(model)(wl=wl).values():
+        np.testing.assert_array_equal(
+            np.isnan(value), [True, False, False, False, True]
+        )
+
+
 def test_straight_phase_and_loss():
-    """Straight uses the solved index and the MPW loss bound at 3.8 um."""
+    """Straight uses the solved index and the assumed rib loss at 3.8 um."""
     length = 1234.0
     result = models.straight(wl=3.8, length=length)
     expected = 10 ** (-models.LOSS_DB_CM * length * 1e-4 / 20) * np.exp(
@@ -231,8 +290,10 @@ import sax.models as sm
 sax.set_port_naming_strategy({strategy!r})
 sm.straight(wl=np.array([3.8]))
 from cspdk.ge_on_si import PDK
+PDK.activate()
 for name, model in PDK.models.items():
     ports = {{p for pair in model(wl=np.array([3.8])) for p in pair}}
-    assert ports == {{'o1', 'o2'}}, (name, ports)
+    expected = {{p.name for p in PDK.cells[name]().ports}}
+    assert ports == expected, (name, ports)
 """
     subprocess.run([sys.executable, "-c", script], check=True, timeout=120)

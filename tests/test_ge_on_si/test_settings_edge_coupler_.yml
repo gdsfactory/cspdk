@@ -1,0 +1,27 @@
+info:
+  length: 550
+  verification: Simulated mode overlap only. Not foundry verified.
+name: edge_coupler_TL500_FW10p5_FL50
+ports:
+  o1:
+    center:
+    - 0
+    - 0
+    layer: WG
+    name: o1
+    orientation: 180
+    port_type: optical
+    width: 3.2
+  o2:
+    center:
+    - 550
+    - 0
+    layer: WG
+    name: o2
+    orientation: 0
+    port_type: optical
+    width: 10.5
+settings:
+  facet_length: 50
+  facet_width: 10.5
+  taper_length: 500
