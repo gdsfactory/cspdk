@@ -843,9 +843,12 @@ dependencies = [
     { name = "circulax" },
     { name = "gdsfactory" },
     { name = "gdsfactoryplus" },
-    { name = "gplugins", extra = ["femwell", "sax", "tidy3d"] },
+    { name = "gplugins", extra = ["sax"] },
+    { name = "h5netcdf" },
+    { name = "h5py" },
     { name = "klujax" },
     { name = "pdk-schema" },
+    { name = "xarray" },
 ]
 
 [package.optional-dependencies]
@@ -869,6 +872,12 @@ docs = [
     { name = "nbconvert" },
     { name = "zensical" },
 ]
+femwell = [
+    { name = "gplugins", extra = ["femwell"] },
+]
+tidy3d = [
+    { name = "gplugins", extra = ["tidy3d"] },
+]
 
 [package.metadata]
 requires-dist = [
@@ -876,7 +885,11 @@ requires-dist = [
     { name = "doroutes", marker = "extra == 'dev'" },
     { name = "gdsfactory", specifier = "~=9.51.0" },
     { name = "gdsfactoryplus" },
-    { name = "gplugins", extras = ["sax", "femwell", "tidy3d"], specifier = "~=2.1.0" },
+    { name = "gplugins", extras = ["femwell"], marker = "extra == 'femwell'", specifier = "~=2.1.0" },
+    { name = "gplugins", extras = ["sax"], specifier = "~=2.1.0" },
+    { name = "gplugins", extras = ["tidy3d"], marker = "extra == 'tidy3d'", specifier = "~=2.1.0" },
+    { name = "h5netcdf", specifier = ">=1.3" },
+    { name = "h5py", specifier = ">=3.10" },
     { name = "jsondiff", marker = "extra == 'dev'" },
     { name = "jupyter", marker = "extra == 'docs'" },
     { name = "klujax", specifier = ">=0.5.1" },
@@ -893,9 +906,10 @@ requires-dist = [
     { name = "pytest-regressions", marker = "extra == 'dev'" },
     { name = "tbump", marker = "extra == 'dev'" },
     { name = "towncrier", marker = "extra == 'dev'" },
+    { name = "xarray", specifier = ">=2024.1" },
     { name = "zensical", marker = "extra == 'docs'", specifier = ">=0.0.40,<0.1.0" },
 ]
-provides-extras = ["dev", "docs"]
+provides-extras = ["dev", "docs", "femwell", "tidy3d"]
 
 [[package]]
 name = "cssselect2"
