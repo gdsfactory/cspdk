@@ -30,6 +30,11 @@ Run 50. The [SiN300 MPW 14 flow](december-2026/CORNERSTONE-Silicon-Nitride-MPW-1
 on pp. 4–6 gives 2 µm of top cladding. Both stacks use flat contact planes
 and omit the local steps in the oxide.
 
+Si220, Si340 and SiN300 place the bottom of the pad at the top of the
+heater. Si500 and SiN200 reference both films to the oxide surface. Their
+flat layer volumes overlap at a contact. For extraction, account for the
+step over the heater before calculating the pad height.
+
 ![Heater and pad contact heights on Si220 and SiN300](../docs/images/heater-stacks.png)
 
 ## October 2026 (MPW Run 50, SOI 220 nm)

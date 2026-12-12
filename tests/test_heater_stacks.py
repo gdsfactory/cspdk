@@ -14,7 +14,12 @@ def test_heater_pad_contact(flavour):
     assert heater.thickness == pytest.approx(0.150)
     assert pad.material == "Al"
     assert pad.thickness == pytest.approx(0.220)
-    assert heater.zmin <= pad.zmin <= heater.zmin + heater.thickness
+    # The Si500 and visible SiN stacks reference both lift-offs to the oxide.
+    # The other three model the pad at the top of the filament at a contact.
+    if flavour in {"si500", "sin200"}:
+        assert pad.zmin == pytest.approx(heater.zmin)
+    else:
+        assert pad.zmin == pytest.approx(heater.zmin + heater.thickness)
 
 
 @pytest.mark.parametrize(
