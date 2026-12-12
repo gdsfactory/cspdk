@@ -43,7 +43,7 @@ sim.x.name = "wl"
 sim.x.num = 3000
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "notebooks"]
 
 [tool.ruff]
 lint.ignore = [
