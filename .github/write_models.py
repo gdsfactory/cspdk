@@ -7,6 +7,7 @@ import importlib
 import inspect
 import shutil
 import sys
+from functools import partial
 
 import jax.numpy as jnp
 import matplotlib
@@ -44,6 +45,9 @@ plot_dir.mkdir(parents=True)
 
 def _summary(model) -> str:
     """First paragraph of the docstring, on one line."""
+    # functools.partial shares a generic Python docstring across all band aliases.
+    if isinstance(model, partial):
+        return ""
     doc = inspect.getdoc(model) or ""
     return " ".join(doc.split("\n\n")[0].split())
 
@@ -85,8 +89,10 @@ def _plot(name: str, model) -> bool:
 lines = [
     f"# {TITLES[flavour]}\n",
     "SAX models registered in `PDK.models`, evaluated at their default parameters. "
-    "Plots show the transmission between optical ports over +-3 % of each model's "
-    "centre wavelength.\n",
+    "Band-specific names share the source of their model family. "
+    "Plots span ±3% around the default wavelength. Only the ranges stated "
+    "in the source notes have supporting data.\n",
+    (PATH.module / "model_sources.md").read_text(encoding="utf-8"),
 ]
 for name, model in sorted(pdk.models.items()):
     if isinstance(model, type):  # circulax-native (active) models
