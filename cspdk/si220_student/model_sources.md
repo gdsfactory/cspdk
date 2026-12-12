@@ -14,8 +14,9 @@ numbers refer to the [CORNERSTONE Standard Components Library (On SOI Platforms)
 
 The straight and bend models return NaN for widths other than 450 nm.
 The measured MMI losses apply only to the default body, gap, tapers and
-access lengths. Other dimensions also return NaN. These limits apply
-to simulations only, so alternative layouts can still be drawn.
+access lengths. The grating spectrum applies only to the MPW 9 template.
+Changing any grating setting or MMI dimension returns NaN in simulation.
+You can still draw alternative layouts.
 
 The MMI path losses already include the power split. The MMI and crossing
 models hold those losses constant across wavelength and omit delay inside the device.

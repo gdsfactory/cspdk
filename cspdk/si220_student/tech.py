@@ -1,6 +1,7 @@
 """Student SOI MPW 9. One 120 nm silicon etch on 220 nm SOI."""
 
 from functools import partial
+from typing import NamedTuple
 
 import gdsfactory as gf
 import klayout.db as kdb
@@ -31,6 +32,21 @@ LAYER_VIEWS = LayerViews(PATH.lyp_yaml)
 TRENCH = 5.0
 GRATING_PEAK = 1.565  # µm, midpoint of the MPW 9 centre wavelength range
 RULES = "Student MPW 9, Table 2"
+
+
+class _GratingTemplate(NamedTuple):
+    """MPW 9 geometry for the measured grating spectrum, in µm."""
+
+    period: float = 0.670
+    fill_factor: float = 0.5
+    n_periods: int = 60
+    length_taper: float = 350.0
+    width_grating: float = 10.0
+    length_end: float = 3.828
+    cross_section: str = "rib"
+
+
+GRATING_TEMPLATE = _GratingTemplate()
 
 
 def etch_region(component: gf.Component) -> kdb.Region:

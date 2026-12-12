@@ -6,7 +6,7 @@ from gdsfactory.typings import CrossSectionSpec
 from cspdk._cells import _crossing_outline, _mmi
 from cspdk._checks import check_min
 from cspdk._schematic import _CROSSING, _GRATING, Schematic, sax_model, sax_symbol
-from cspdk.si220_student.tech import GRATING_PEAK, LAYER, RULES
+from cspdk.si220_student.tech import GRATING_PEAK, GRATING_TEMPLATE, LAYER, RULES
 
 _MODELS = "cspdk.si220_student.models"
 _MMI_PARAMS = {
@@ -224,17 +224,24 @@ def crossing(length_straight: float = 0.0) -> gf.Component:
         "grating-coupler",
         ["grating-coupler", "rectangular"],
         _GRATING,
-        models=[sax_model("grating_coupler", _MODELS, ["o1", "o2"])],
+        models=[
+            sax_model(
+                "grating_coupler",
+                _MODELS,
+                ["o1", "o2"],
+                params={key: key for key in GRATING_TEMPLATE._fields},
+            )
+        ],
     ),
 )
 def grating_coupler(
-    period: float = 0.670,
-    fill_factor: float = 0.5,
-    n_periods: int = 60,
-    length_taper: float = 350.0,
-    width_grating: float = 10.0,
-    length_end: float = 3.828,
-    cross_section: CrossSectionSpec = "rib",
+    period: float = GRATING_TEMPLATE.period,
+    fill_factor: float = GRATING_TEMPLATE.fill_factor,
+    n_periods: int = GRATING_TEMPLATE.n_periods,
+    length_taper: float = GRATING_TEMPLATE.length_taper,
+    width_grating: float = GRATING_TEMPLATE.width_grating,
+    length_end: float = GRATING_TEMPLATE.length_end,
+    cross_section: CrossSectionSpec = GRATING_TEMPLATE.cross_section,
 ) -> gf.Component:
     """Draw protected teeth on WG with an etched gap before each tooth.
 

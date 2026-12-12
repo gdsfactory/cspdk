@@ -182,7 +182,8 @@ def test_insertion_loss():
             db
         )
     wl = np.array([1.5475, 1.565, 1.5825])
-    t = models.grating_coupler(wl=wl)["o1", "o2"]
+    settings = cells.grating_coupler().settings.model_dump()
+    t = models.grating_coupler(wl=wl, **settings)["o1", "o2"]
     np.testing.assert_allclose(-20 * np.log10(abs(t)), [7, 6, 7])
 
 
@@ -206,6 +207,13 @@ def test_crossing_leads():
         ("mmi2x2", {"length_straight": 5}),
         ("mmi1x2", {"length_taper": 22}),
         ("mmi2x2", {"width_taper": 1.4}),
+        ("grating_coupler", {"period": 0.68}),
+        ("grating_coupler", {"fill_factor": 0.55}),
+        ("grating_coupler", {"n_periods": 50}),
+        ("grating_coupler", {"length_taper": 300}),
+        ("grating_coupler", {"width_grating": 12}),
+        ("grating_coupler", {"length_end": 4}),
+        ("grating_coupler", {"cross_section": tech.rib(width=0.5)}),
     ],
 )
 def test_model_geometry_limits(name, settings):

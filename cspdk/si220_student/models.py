@@ -13,7 +13,7 @@ from cspdk._models import (
     _sdict_models,
     _straight_model,
 )
-from cspdk.si220_student.tech import GRATING_PEAK
+from cspdk.si220_student.tech import GRATING_PEAK, GRATING_TEMPLATE
 
 WL0 = 1.55
 
@@ -139,14 +139,34 @@ def crossing(
     return sax.reciprocal({("o1", "o3"): t, ("o2", "o4"): t})
 
 
-def grating_coupler(*, wl: sax.FloatArrayLike = WL0) -> sax.SDict:
-    """Approximate one grating by a Gaussian with 6 dB loss at 1565 nm."""
-    return _grating_model(
+def grating_coupler(
+    *,
+    wl: sax.FloatArrayLike = WL0,
+    period: float = GRATING_TEMPLATE.period,
+    fill_factor: float = GRATING_TEMPLATE.fill_factor,
+    n_periods: int = GRATING_TEMPLATE.n_periods,
+    length_taper: float = GRATING_TEMPLATE.length_taper,
+    width_grating: float = GRATING_TEMPLATE.width_grating,
+    length_end: float = GRATING_TEMPLATE.length_end,
+    cross_section: str = GRATING_TEMPLATE.cross_section,
+) -> sax.SDict:
+    """Use the 1565 nm Gaussian for the MPW 9 template. Other layouts return NaN."""
+    valid = (
+        (period == GRATING_TEMPLATE.period)
+        & (fill_factor == GRATING_TEMPLATE.fill_factor)
+        & (n_periods == GRATING_TEMPLATE.n_periods)
+        & (length_taper == GRATING_TEMPLATE.length_taper)
+        & (width_grating == GRATING_TEMPLATE.width_grating)
+        & (length_end == GRATING_TEMPLATE.length_end)
+        & (cross_section == GRATING_TEMPLATE.cross_section)
+    )
+    response = _grating_model(
         wl=jnp.asarray(wl),
         wl0=GRATING_PEAK,
         loss=6.0,
         bandwidth=0.035 / _ONE_DB_PER_FWHM,
     )
+    return {ports: jnp.where(valid, t, jnp.nan) for ports, t in response.items()}
 
 
 def get_models() -> dict[str, Callable[..., sax.SDict]]:

@@ -8,6 +8,13 @@ crossing:
   length_straight: 0.0
   wl: 1.55
 grating_coupler:
+  cross_section: rib
+  fill_factor: 0.5
+  length_end: 3.828
+  length_taper: 350.0
+  n_periods: 60
+  period: 0.67
+  width_grating: 10.0
   wl: 1.55
 mmi1x2:
   cross_section: rib
