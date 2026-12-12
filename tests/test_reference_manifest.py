@@ -10,7 +10,9 @@ import hashlib
 import json
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -54,7 +56,15 @@ def test_file_matches_manifest(path: str) -> None:
 
 
 @pytest.mark.parametrize("path", sorted(MANIFEST))
-def test_commit_is_a_hash(path: str) -> None:
-    """Each entry names the commit that added it, not a placeholder."""
-    commit = MANIFEST[path]["commit"]
-    assert re.fullmatch(r"[0-9a-f]{7,40}", commit), f"{path}: commit {commit!r}"
+def test_reference_provenance(path: str) -> None:
+    """Require revision and Git metadata, with explicit nulls for unknown sources."""
+    entry = MANIFEST[path]
+    assert entry["revision"].strip()
+    assert re.fullmatch(r"[0-9a-f]{7,40}", entry["commit"])
+    assert date.fromisoformat(entry["added"]).isoformat() == entry["added"]
+    if entry["retrieved"] is not None:
+        retrieved = date.fromisoformat(entry["retrieved"])
+        assert retrieved.isoformat() == entry["retrieved"]
+    if entry["source_url"] is not None:
+        url = urlsplit(entry["source_url"])
+        assert url.scheme in {"http", "https"} and url.hostname

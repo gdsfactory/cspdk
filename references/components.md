@@ -119,7 +119,9 @@ use the same data. cspdk cells: `grating_coupler_rectangular` (strip) and
 
 The template also has `SOI220_cband_TE_strip_apodized_GC_focusing_v1p0`, a C-band focusing
 grating used by the laser `_with_GC` / `_or_GC` variants. The SC has no page or data for it.
-cspdk imports it as `grating_coupler_focusing_apodized`, with no model.
+`grating_coupler_focusing_apodized` reproduces its 50 trenches from the radial
+widths and gaps measured on the template axis. The first inner radius is
+25 µm and the silicon fan opens through 28°. The cell has no optical model.
 
 ### MMIs (SC pp. 8, 9, 15, 16, 39, 40, 43, 44)
 
@@ -148,9 +150,10 @@ cross-section.
 - Cut-back loss per splitter through one output:
   - C band: 4.0123 dB (450 nm waveguides) and 3.7101 dB (400 nm);
   - O band: 4.5006 dB.
-- cspdk `ysplitter` (imported from the template, band from the cross-section). Its model
-  uses an excess loss of 1.002 dB in the C band and 1.490 dB in the O band, flat in
-  wavelength.
+- `ysplitter` uses two mirrored S-bends. The strip cross-section selects the
+  band. The defaults (`length=40`, `output_pitch=20`) match both Run 50 layouts
+  exactly. The model uses a constant excess loss of 1.002 dB in the C band
+  and 1.4903 dB in the O band. Only the default geometry was characterised.
 
 ### Waveguide Crossings (SC pp. 11, 19, 41, 47)
 
@@ -205,16 +208,22 @@ No O-band taper data; the O-band models use the C-band values.
 ### Integrated Laser (SC pp. 23-25, DG section 4.2)
 
 - Shijia Photons DC1550HP01, 1550 ± 3 nm, > 1 mW into the edge coupler
-- Laser footprint 1 x 0.25 mm, trench etch 2 x 1 mm, exclusion zone 2.5 x 2 mm
+- The Run 50 GDS has a 1 × 0.25 mm laser footprint, a 2 × 1.5 mm trench
+  and a 2.55361 × 2 mm exclusion zone.
 - Only usable as part of a full or half design template; up to 1 laser per die,
   2 across the delivered dies
 - Three variants:
   - `Integrated`: the laser feeds the circuit through an edge coupler.
   - `Integrated_with_GC`: a 2x1 MMI combines the laser with a focusing grating.
   - `Integrated_or_GC`: a focusing grating on the laser site feeds the circuit.
-- cspdk cells (imported, no model):
-  - `laser_full`, `laser_full_with_gc`, `laser_full_or_gc`;
-  - `laser_half`, `laser_half_with_gc`, `laser_half_or_gc`.
+- `laser_full` and `laser_half` draw the site on the west edge of the die.
+  The 220 nm tip extends `tip_length` (100 µm by default) into the trench.
+  The `_or_gc` variants place a test grating west of the tip. The `_with_gc`
+  variants route a second input from a grating at `grating_height` above
+  the centre line (800 µm by default).
+- The defaults match all six Run 50 layouts layer by layer. The 220 nm tip
+  triggers the standard waveguide width check. Confirm any changes with
+  CORNERSTONE before submission. The laser sites have no optical model.
 
 ### Integrated Photodiode (SC pp. 26-28, DG section 4.1)
 
@@ -225,6 +234,9 @@ No O-band taper data; the O-band models use the C-band values.
   - `Plain`: pads only. cspdk `photodiode`, 2 pad ports.
   - `Integrated`: the PD sits over a C-band strip grating coupler. cspdk
     `photodiode_integrated`, 1 waveguide port and 2 pad ports.
+- Both Si220 and SiN300 support optional `lead_length` and `lead_width` on the
+  cathode (e1) and anode (e2). Changing `length_taper` or `input_extension`
+  on the integrated site preserves the grating centre and bond alignment.
 - No models
 
 ### Graphene Components (SC pp. 29-35, DG section 4.3)
@@ -245,12 +257,14 @@ The `_with_GC` variants are `graphene_*_with_gc` in cspdk. The pad ports are on 
 graphene pad layers (165/2, 166/2), so a route on the same layer connects to them. There
 are no models.
 
-`graphene_bolometer_no_gate`, `graphene_eam` and `graphene_pte_metallic` are parametric
-(channel length and width, contact gap, pads, waveguide length; overlap width for the EAM,
-split-gate width and gap for the PTE). Their `_with_gc` variants compose the device, a
-straight at each end and two `grating_coupler_rectangular`. With default arguments all six
-match the template cells exactly. The gated bolometers and `graphene_pte` stay imported:
-their 164/2 gate leads are curves whose construction could not be recovered exactly.
+All twelve layouts are parametric. Set the channel dimensions, contact gap,
+pad dimensions and waveguide length on the bare device. The EAM also exposes
+overlap width, the gated bolometers expose gate width, and the PTEs expose
+split-gate width and gap. The curved gate leads on 164/2 use partial Euler
+bends. The `_with_gc` variants connect the device to two rectangular gratings.
+The upper lead of `graphene_bolometer_with_gc` is 10 µm longer to match the
+asymmetric template. The defaults match the Run 50 polygons on every layer.
+The quoted performance applies only to the standard components.
 
 ### Die Templates
 
@@ -379,7 +393,7 @@ their 164/2 gate leads are curves whose construction could not be recovered exac
 
 Sources: `CORNERSTONE-Suspended-Si-Standard-Components-Library-Feb-2022.pdf`,
 `CORNERSTONE_Suspended-Si_MPW_7-_Design_Guidelines1.pdf` and the library GDS in
-`cspdk/si_sus/gds/`. The library reports no measured data for any component
+`tests/fixtures/foundry/si_sus/`. The library reports no measured data for any component
 ("No data at the moment").
 
 ### Process Overview
