@@ -26,6 +26,16 @@ nav = [
     { "Changelog" = "changelog.md" }
   ] },
   { "Notebooks" = [
+    { "Si220 tutorials" = [
+      { "Inside the Si220 PDK" = "notebooks/00_inside_the_pdk.md" },
+      { "Layout and GDS export" = "notebooks/10_layout.md" },
+      { "Waveguide modes" = "notebooks/20_modesolver_fem.md" },
+      { "Heater temperature" = "notebooks/22_heater_fem.md" },
+      { "MZI spectra" = "notebooks/30_mzi.md" },
+      { "Ring resonances" = "notebooks/31_ring.md" },
+      { "Optimise an MZI" = "notebooks/4_circuit_optimization.md" },
+      { "Optimise a ring" = "notebooks/5_ring_optimization.md" }
+    ] },
     { "FDTD: directional coupler (Meep)" = "notebooks/meep_dc.md" },
     { "FDTD: MMI (Meep)" = "notebooks/meep_mmi.md" }
   ] }
