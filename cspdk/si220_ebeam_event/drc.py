@@ -5,7 +5,7 @@ Rules (see README.md):
 * ``WG.W``/``.S``, ``EXPOSURE.W``/``.S``, ``GRA.W``/``.S``: 200 nm minimum
   feature and gap on 3/0, 4/0 (as drawn) and 6/0;
 * ``MERGED.W``/``.S``: the same on the merged exposure (4/0);
-* ``EXPOSURE.A``: merged exposure at most 2,000,000 um^2;
+* ``EXPOSURE.A``: merged exposure at most 1,500,000 um^2;
 * ``DESIGN.SIZE``: the design fits in 6 mm (east-west) x 3 mm, and inside
   FLOORPLAN (99/0) when one is drawn;
 
@@ -160,7 +160,7 @@ def check(
             )
         )
 
-    # The exposure contains every core sized by 5 um, so its bbox is the design's.
+    # The outer edges of the trenches count towards the design size.
     width, height = TECH.die_size
     extent = exposure.bbox()
     floorplan = component.get_region(LAYER.FLOORPLAN, merge=True)
