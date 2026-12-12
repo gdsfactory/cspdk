@@ -68,6 +68,8 @@ def get_layer_stack(
         zmin_heater: bottom of the TiN heater in um, by default the cladding top.
         thickness_heater: TiN thickness in um.
         zmin_metal: bottom of the pad in um, by default the heater top.
+            To preserve an explicit height from v2.2.0, add thickness_metal
+            (0.22 um by default) to the previous zmin_metal value.
         thickness_metal: contact pad thickness in um.
         thickness_clad: oxide thickness above the waveguide in um.
     """
