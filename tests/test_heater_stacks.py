@@ -38,3 +38,22 @@ def test_contact_height(flavour, core, clad):
     explicit = stack(zmin_heater=2.1, zmin_metal=2.2).layers
     assert explicit["heater"].zmin == 2.1
     assert explicit["metal"].zmin == 2.2
+
+
+@pytest.mark.parametrize("flavour", ["si220", "si340", "si500", "sin200", "sin300"])
+def test_common_cladding_keyword(flavour):
+    """All metal platforms accept the same cladding override in µm."""
+    stack = import_module(f"cspdk.{flavour}.tech").get_layer_stack
+    a, b = (stack(thickness_clad=t).layers for t in (1.2, 1.6))
+    for film in ("metal", "heater"):
+        assert b[film].zmin - a[film].zmin == pytest.approx(0.4)
+
+
+def test_sin200_legacy_cladding():
+    """Preserve the original SiN200 calling convention and reject duplicate inputs."""
+    from cspdk.sin200.tech import get_layer_stack
+
+    for stack in (get_layer_stack(0.2, 1.5), get_layer_stack(thickness_cladding=1.5)):
+        assert stack.layers["heater"].zmin == pytest.approx(1.7)
+    with pytest.raises(ValueError, match="only one"):
+        get_layer_stack(thickness_clad=1.0, thickness_cladding=1.5)
