@@ -57,6 +57,17 @@ uv pip install cspdk --upgrade
 
 Then you need to restart Klayout to make sure the new technology installed appears.
 
+The base package supports layout and SAX circuit simulation. For mode
+solving, install the solver used by your example.
+
+```bash
+uv pip install 'cspdk[femwell]'  # Suspended Si and Ge-on-Si mode calculations
+uv pip install 'cspdk[tidy3d]'   # SOI and SiN mode examples
+```
+
+On Linux ARM64 use the base package. The optional FEM stack requires a
+compatible Gmsh distribution.
+
 ### Installation for contributors
 
 
