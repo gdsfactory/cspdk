@@ -11,7 +11,7 @@ classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.12"
 ]
-dependencies = ["cspdk==2.2.0", "gdsfactoryplus", "matplotlib"]
+dependencies = ["cspdk==2.2.0", "gdsfactoryplus", "matplotlib", "numpy"]
 description = "Cornerstone Ge-on-Si sample project"
 keywords = ["cornerstone", "cspdk", "eda", "photonics", "python"]
 license = { file = "LICENSE" }
@@ -25,10 +25,15 @@ ignore-words-list = "te, te/tm, te, ba, fpr, fpr_spacing, ro, nd, donot, schem"
 
 [tool.gdsfactoryplus]
 drc.timeout = 300
+livewire.default_bend = "bend_circular"
+livewire.default_bend_radius = 300.0
+livewire.default_cross_section = "xs_rib"
 pdk.name = "cspdk.ge_on_si"
-sim.wls.max = 3.9
-sim.wls.min = 3.7
-sim.wls.num = 3000
+pdk.options = ["cspdk.ge_on_si"]
+sim.x.max = 3.9
+sim.x.min = 3.7
+sim.x.name = "wl"
+sim.x.num = 3000
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -62,7 +67,7 @@ lint.select = [
 ]
 
 [tool.setuptools]
-package-data."*" = ["*.gds", "*.json", "*.nyancir", "*.yaml", "*.yml"]
+package-data."*" = ["*.gds", "*.gsch", "*.json", "*.nyancir", "*.yaml", "*.yml"]
 packages.find.include = ["mycspdk*"]
 packages.find.namespaces = false
 packages.find.where = ["."]

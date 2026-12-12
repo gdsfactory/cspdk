@@ -18,6 +18,17 @@ bend_s:
   - 100.0
   - 5.0
   wl: 3.8
+coupler:
+  gap: 1.0
+  length: 155.0
+  loss: 5.0
+  wl: 3.8
+edge_coupler:
+  facet_length: 50.0
+  facet_width: 10.5
+  loss: 5.0
+  taper_length: 500.0
+  wl: 3.8
 straight:
   cross_section: xs_rib
   length: 10.0
@@ -27,4 +38,9 @@ taper:
   cross_section: xs_rib
   length: 10.0
   loss: 5.0
+  wl: 3.8
+ysplitter:
+  gap: 0.8
+  loss: 5.0
+  taper_length: 40.0
   wl: 3.8

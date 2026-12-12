@@ -119,13 +119,22 @@ max = 1.6
 min = 1.5
 num = 1000
 
+[tool.hatch.build]
+# Keep local designs and generated masks out of both distribution formats.
+exclude = [
+  "cspdk/*/samples",
+  "*.gds",
+  "*.gdsii",
+  "*.gsch",
+  "*.gsch.svg",
+  "*.oas"
+]
+
 [tool.hatch.build.targets.sdist]
 # Package only (no tests, references or samples), as the flit-built sdists were.
-exclude = ["cspdk/*/samples"]
 include = ["/cspdk", "/CHANGELOG.md", "/LICENSE", "/README.md"]
 
 [tool.hatch.build.targets.wheel]
-exclude = ["cspdk/*/samples"]
 packages = ["cspdk"]
 
 [tool.mypy]

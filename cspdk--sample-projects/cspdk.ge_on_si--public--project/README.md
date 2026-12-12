@@ -1,25 +1,28 @@
-# Cornerstone Ge-on-Si Sample Project
+# CORNERSTONE Ge-on-Si at 3.8 µm
 
-Sample designs for the **Cornerstone germanium-on-silicon for the mid-infrared (3.8 um)** platform, built with
-[GDSFactory+](https://gdsfactory.com) and the open-source Cornerstone PDK
-(`cspdk.ge_on_si`, cross-section `xs_rib`).
+Use these Python examples to measure rib waveguide loss, compare edge
+couplers and characterise Y-splitters and directional couplers at 3.8 µm.
 
-⚠ **Notice:** This project requires an active **GDSFactory+** subscription.
-To learn more, visit **[GDSFactory.com](https://GDSFactory.com)**.
+## First run
 
-## What's inside
-
-A waveguide loop for cut-back loss measurement: a waveguide of a given length,
-folded into a U with bends.
-
-- **`mycspdk/samples/waveguide_loop.py`**: the loop in Python, plus
-  `loop_transmission()`, which simulates its transmission with SAX. Comparing
-  loops of different lengths gives the propagation loss.
-
-## Getting started
+From this project directory, with Python 3.12 and uv installed, run
 
 ```bash
-uv sync --all-extras
-uv run gfp test   # build every cell in the project
-uv run python mycspdk/samples/waveguide_loop.py   # show the layout and transmission
+uv sync
+uv run python -m mycspdk
+uv run pytest -q
 ```
+
+Open `build/waveguide_loop.gds` and `build/edge_coupler_die.gds`.
+The printed cut-back result should be **5 dB/cm**. This is the assumed
+rib loss in the model. Change the straight length in the
+[loop](mycspdk/samples/waveguide_loop.py) to see its effect on transmission.
+
+CSPDK 2.2.0 skips the splitter and directional coupler sweeps and three
+tests. The development PDK also exports both experimental dies, a facet
+measurement map and a 3.7–3.9 µm directional coupler sweep. The
+[measurement guide](MEASUREMENTS.md) compares rows 10 and 15 and explains
+how to run the development wheel.
+
+In GDSFactory+ v2, open the [waveguide loop](mycspdk/waveguide_loop.gsch)
+to edit the schematic.
