@@ -3,7 +3,7 @@ build-backend = "setuptools.build_meta"
 requires = ["setuptools>=68.0"]
 
 [dependency-groups]
-dev = ["pre-commit", "pytest", "ruff"]
+dev = ["elvis-lvs~=0.2.1", "pre-commit", "pytest", "ruff"]
 
 [project]
 authors = [{ name = "GDSFactory", email = "support@gdsfactory.com" }]
@@ -22,7 +22,7 @@ description = "Cornerstone Si220 sample project"
 keywords = ["cornerstone", "cspdk", "eda", "photonics", "python"]
 license = { file = "LICENSE" }
 name = "mycspdk"
-optional-dependencies.notebooks = ["ipywidgets", "scipy", "tqdm"]
+optional-dependencies.notebooks = ["femwell~=0.1.12", "ipywidgets", "scikit-fem>=12", "scipy"]
 readme = "README.md"
 requires-python = "~=3.12.0"
 version = "0.0.0"
@@ -32,10 +32,15 @@ ignore-words-list = "te, te/tm, te, ba, fpr, fpr_spacing, ro, nd, donot, schem"
 
 [tool.gdsfactoryplus]
 drc.timeout = 300
+livewire.default_bend = "bend_euler"
+livewire.default_bend_radius = 10.0
+livewire.default_cross_section = "strip_cband"
 pdk.name = "cspdk.si220"
-sim.wls.max = 1.6
-sim.wls.min = 1.5
-sim.wls.num = 3000
+pdk.options = ["cspdk.si220"]
+sim.x.max = 1.6
+sim.x.min = 1.5
+sim.x.name = "wl"
+sim.x.num = 3000
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -69,7 +74,7 @@ lint.select = [
 ]
 
 [tool.setuptools]
-package-data."*" = ["*.gds", "*.json", "*.nyancir", "*.yaml", "*.yml"]
+package-data."*" = ["*.gds", "*.gsch", "*.json", "*.nyancir", "*.yaml", "*.yml"]
 packages.find.include = ["mycspdk*"]
 packages.find.namespaces = false
 packages.find.where = ["."]
