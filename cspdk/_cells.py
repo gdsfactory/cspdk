@@ -177,8 +177,8 @@ def _heater(
         pads += region(shape) + region(mirrored(shape))
     c.shapes(gf.get_layer(layer_heater)).insert(filament.merged())
     c.shapes(gf.get_layer(layer_pad)).insert(pads.merged())
-    for name, x in (("e1", pad_offset), ("e2", length - pad_offset)):
-        c.add_port(
+    for pin, name, x in (("l", "e1", pad_offset), ("r", "e2", length - pad_offset)):
+        port = c.add_port(
             name,
             center=(x, y3),
             width=pad_size,
@@ -186,4 +186,5 @@ def _heater(
             layer=layer_pad,
             port_type="electrical",
         )
+        c.create_pin(name=pin, ports=[port])
     return c
