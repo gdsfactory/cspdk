@@ -80,7 +80,8 @@ class LayerMapCornerstone(LayerMap):
 
 LAYER = LayerMapCornerstone
 
-CONNECTIVITY: list[ConnectivitySpec] = [("HEATER", "HEATER", "PAD")]
+# Trace the pad metal only. The TiN filament is a resistor between two nets.
+CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
 
 
 def get_layer_stack(

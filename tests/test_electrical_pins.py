@@ -1,22 +1,23 @@
-"""Tests that logical electrical pins are registered on cells with electrical ports."""
+"""Check logical DC pins against the metal nets a layout extractor sees."""
 
-from __future__ import annotations
+import xml.etree.ElementTree as ET
 
+import klayout.db as kdb
 import pytest
 
-from cspdk.si220 import PDK as si220_PDK
-from cspdk.si340 import PDK as si340_PDK
-from cspdk.si500 import PDK as si500_PDK
-from cspdk.sin200 import PDK as sin200_PDK
-from cspdk.sin300 import PDK as sin300_PDK
+from cspdk import si220, si340, si500, sin200, sin300
 
-SI220_EXPECTED_PIN_NAMES: dict[str, set[str]] = {
+METAL_PLATFORMS = (si220, si340, si500, sin200, sin300)
+PAD_CELLS = {
+    "compass": {"pad"},
+    "pad": {"pad"},
+    "rectangle": {"pad"},
+    "wire_corner": {"e1", "e2"},
+}
+SI220_PINS = {
     "bend_metal": {"e1", "e2"},
     "bend_s_metal": {"e1", "e2"},
     "pad": {"pad"},
-    "spiral_racetrack_heater": {"top", "bot"},
-    "straight_heater_meander": {"l", "r"},
-    "straight_heater_metal": {"l", "r"},
     "straight_metal": {"e1", "e2"},
     "taper_metal": {"e1", "e2"},
     "via_stack_heater_mtop": {"pad"},
@@ -25,206 +26,66 @@ SI220_EXPECTED_PIN_NAMES: dict[str, set[str]] = {
     "wire_corner45_straight": {"e1", "e2"},
 }
 
-SI340_EXPECTED_PIN_NAMES: dict[str, set[str]] = {
-    "compass": {"pad"},
-    "pad": {"pad"},
-    "rectangle": {"pad"},
-    "wire_corner": {"e1", "e2"},
-}
 
-SIN200_EXPECTED_PIN_NAMES: dict[str, set[str]] = {
-    "compass": {"pad"},
-    "pad": {"pad"},
-    "rectangle": {"pad"},
-    "wire_corner": {"e1", "e2"},
-}
-
-SIN300_EXPECTED_PIN_NAMES: dict[str, set[str]] = {
-    "compass": {"pad"},
-    "pad": {"pad"},
-    "rectangle": {"pad"},
-    "wire_corner": {"e1", "e2"},
-}
-
-SI500_EXPECTED_PIN_NAMES: dict[str, set[str]] = {
-    "compass": {"pad"},
-    "pad": {"pad"},
-    "rectangle": {"pad"},
-    "wire_corner": {"e1", "e2"},
-}
-
-SI220_CELLS = [pytest.param(n, id=n) for n in SI220_EXPECTED_PIN_NAMES]
-SI340_CELLS = [pytest.param(n, id=n) for n in SI340_EXPECTED_PIN_NAMES]
-SIN200_CELLS = [pytest.param(n, id=n) for n in SIN200_EXPECTED_PIN_NAMES]
-SIN300_CELLS = [pytest.param(n, id=n) for n in SIN300_EXPECTED_PIN_NAMES]
-SI500_CELLS = [pytest.param(n, id=n) for n in SI500_EXPECTED_PIN_NAMES]
+@pytest.mark.parametrize("platform", METAL_PLATFORMS, ids=lambda p: p.__name__)
+def test_metal_pins(platform):
+    """Each metal cell exposes its contact or wire ends as DC pins."""
+    platform.PDK.activate()
+    for name, expected in (SI220_PINS if platform is si220 else PAD_CELLS).items():
+        cell = platform.PDK.cells[name]()
+        assert {pin.name for pin in cell.pins} == expected, name
+        assert all(pin.pin_type == "DC" for pin in cell.pins), name
 
 
-# ── si220 ────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("platform", METAL_PLATFORMS, ids=lambda p: p.__name__)
+def test_pad_connectivity(platform):
+    """The PDK and shipped KLayout technologies must trace only pad metal."""
+    assert platform.PDK.connectivity == platform.tech.CONNECTIVITY == [("PAD", "PAD")]
+    path = platform.PATH.klayout / "tech.lyt"
+    if path.exists():
+        connections = ET.parse(path).findall(".//connectivity//connection")
+        assert {conn.text for conn in connections} == {"PAD,,PAD"}
 
 
-@pytest.mark.parametrize("cell_name", SI220_CELLS)
-def test_si220_logical_pin_registered(cell_name: str) -> None:
-    """Si220 cell has logical pins."""
-    si220_PDK.activate()
-    c = si220_PDK.cells[cell_name]()
-    assert c.pins, f"{cell_name} should have logical pins"
+@pytest.mark.parametrize(
+    "platform,name,ports",
+    [
+        (si220, "heater", ("e1", "e2")),
+        (sin200, "heater", ("e1", "e2")),
+        (sin300, "heater", ("e1", "e2")),
+        (si220, "straight_heater_metal", ("l_e", "r_e")),
+        (si220, "straight_heater_meander", ("l_e", "r_e")),
+        (si220, "spiral_racetrack_heater", ("top_e", "bot_e")),
+    ],
+)
+def test_heater_terminals(platform, name, ports):
+    """Each heater has two DC pins, one per metal island, joined only by TiN."""
+    platform.PDK.activate()
+    cell = platform.PDK.cells[name]()
+    pins = {pin.name: pin for pin in cell.pins}
+    assert set(pins) == {"l", "r"}
+    # Extract the merged metal so repeated contact instances get distinct net IDs.
+    layout = kdb.LayoutToNetlist(cell.name, cell.kcl.dbu)
+    metal = cell.get_region("PAD", merge=True)
+    layout.register(metal, "PAD")
+    layout.connect(metal)
+    layout.extract_netlist()
+    heater = cell.get_region("HEATER", merge=True)
+    assert heater.count() == 1
+    assert metal.count() == 2
+    assert all(not (kdb.Region(pad) & heater).is_empty() for pad in metal.each())
 
-
-@pytest.mark.parametrize("cell_name", SI220_CELLS)
-def test_si220_pin_type_is_dc(cell_name: str) -> None:
-    """Si220 pin type is DC."""
-    si220_PDK.activate()
-    c = si220_PDK.cells[cell_name]()
-    for pin in c.pins:
-        assert pin.pin_type == "DC", (
-            f"{cell_name} pin {pin.name!r}: expected pin_type='DC', got {pin.pin_type!r}"
-        )
-
-
-@pytest.mark.parametrize("cell_name", SI220_CELLS)
-def test_si220_expected_pin_names(cell_name: str) -> None:
-    """Si220 cell has expected pin names."""
-    si220_PDK.activate()
-    c = si220_PDK.cells[cell_name]()
-    expected = SI220_EXPECTED_PIN_NAMES[cell_name]
-    actual = {pin.name for pin in c.pins}
-    assert expected.issubset(actual), (
-        f"{cell_name}: expected pins {expected} ⊄ actual {actual}"
-    )
-
-
-# ── si340 ─────────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("cell_name", SI340_CELLS)
-def test_si340_logical_pin_registered(cell_name: str) -> None:
-    """Si340 cell has logical pins."""
-    si340_PDK.activate()
-    c = si340_PDK.cells[cell_name]()
-    assert c.pins, f"{cell_name} should have logical pins"
-
-
-@pytest.mark.parametrize("cell_name", SI340_CELLS)
-def test_si340_pin_type_is_dc(cell_name: str) -> None:
-    """Si340 pin type is DC."""
-    si340_PDK.activate()
-    c = si340_PDK.cells[cell_name]()
-    for pin in c.pins:
-        assert pin.pin_type == "DC", (
-            f"{cell_name} pin {pin.name!r}: expected pin_type='DC', got {pin.pin_type!r}"
-        )
-
-
-@pytest.mark.parametrize("cell_name", SI340_CELLS)
-def test_si340_expected_pin_names(cell_name: str) -> None:
-    """Si340 cell has expected pin names."""
-    si340_PDK.activate()
-    c = si340_PDK.cells[cell_name]()
-    expected = SI340_EXPECTED_PIN_NAMES[cell_name]
-    actual = {pin.name for pin in c.pins}
-    assert expected.issubset(actual), (
-        f"{cell_name}: expected pins {expected} ⊄ actual {actual}"
-    )
-
-
-# ── sin200 ────────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("cell_name", SIN200_CELLS)
-def test_sin200_logical_pin_registered(cell_name: str) -> None:
-    """SiN200 cell has logical pins."""
-    sin200_PDK.activate()
-    c = sin200_PDK.cells[cell_name]()
-    assert c.pins, f"{cell_name} should have logical pins"
-
-
-@pytest.mark.parametrize("cell_name", SIN200_CELLS)
-def test_sin200_pin_type_is_dc(cell_name: str) -> None:
-    """SiN200 pin type is DC."""
-    sin200_PDK.activate()
-    c = sin200_PDK.cells[cell_name]()
-    for pin in c.pins:
-        assert pin.pin_type == "DC", (
-            f"{cell_name} pin {pin.name!r}: expected pin_type='DC', got {pin.pin_type!r}"
-        )
-
-
-@pytest.mark.parametrize("cell_name", SIN200_CELLS)
-def test_sin200_expected_pin_names(cell_name: str) -> None:
-    """SiN200 cell has expected pin names."""
-    sin200_PDK.activate()
-    c = sin200_PDK.cells[cell_name]()
-    expected = SIN200_EXPECTED_PIN_NAMES[cell_name]
-    actual = {pin.name for pin in c.pins}
-    assert expected.issubset(actual), (
-        f"{cell_name}: expected pins {expected} ⊄ actual {actual}"
-    )
-
-
-# ── sin300 ────────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("cell_name", SIN300_CELLS)
-def test_sin300_logical_pin_registered(cell_name: str) -> None:
-    """SiN300 cell has logical pins."""
-    sin300_PDK.activate()
-    c = sin300_PDK.cells[cell_name]()
-    assert c.pins, f"{cell_name} should have logical pins"
-
-
-@pytest.mark.parametrize("cell_name", SIN300_CELLS)
-def test_sin300_pin_type_is_dc(cell_name: str) -> None:
-    """SiN300 pin type is DC."""
-    sin300_PDK.activate()
-    c = sin300_PDK.cells[cell_name]()
-    for pin in c.pins:
-        assert pin.pin_type == "DC", (
-            f"{cell_name} pin {pin.name!r}: expected pin_type='DC', got {pin.pin_type!r}"
-        )
-
-
-@pytest.mark.parametrize("cell_name", SIN300_CELLS)
-def test_sin300_expected_pin_names(cell_name: str) -> None:
-    """SiN300 cell has expected pin names."""
-    sin300_PDK.activate()
-    c = sin300_PDK.cells[cell_name]()
-    expected = SIN300_EXPECTED_PIN_NAMES[cell_name]
-    actual = {pin.name for pin in c.pins}
-    assert expected.issubset(actual), (
-        f"{cell_name}: expected pins {expected} ⊄ actual {actual}"
-    )
-
-
-# ── si500 ─────────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("cell_name", SI500_CELLS)
-def test_si500_logical_pin_registered(cell_name: str) -> None:
-    """Si500 cell has logical pins."""
-    si500_PDK.activate()
-    c = si500_PDK.cells[cell_name]()
-    assert c.pins, f"{cell_name} should have logical pins"
-
-
-@pytest.mark.parametrize("cell_name", SI500_CELLS)
-def test_si500_pin_type_is_dc(cell_name: str) -> None:
-    """Si500 pin type is DC."""
-    si500_PDK.activate()
-    c = si500_PDK.cells[cell_name]()
-    for pin in c.pins:
-        assert pin.pin_type == "DC", (
-            f"{cell_name} pin {pin.name!r}: expected pin_type='DC', got {pin.pin_type!r}"
-        )
-
-
-@pytest.mark.parametrize("cell_name", SI500_CELLS)
-def test_si500_expected_pin_names(cell_name: str) -> None:
-    """Si500 cell has expected pin names."""
-    si500_PDK.activate()
-    c = si500_PDK.cells[cell_name]()
-    expected = SI500_EXPECTED_PIN_NAMES[cell_name]
-    actual = {pin.name for pin in c.pins}
-    assert expected.issubset(actual), (
-        f"{cell_name}: expected pins {expected} ⊄ actual {actual}"
-    )
+    nets = set()
+    for terminal, prefix in zip(("l", "r"), ports, strict=True):
+        pin = pins[terminal]
+        assert pin.pin_type == "DC"
+        assert {p.name for p in pin.ports} == {
+            p.name for p in cell.ports if p.name.startswith(prefix)
+        }
+        ids = {
+            layout.probe_net(metal, kdb.DPoint(*p.dcenter)).cluster_id
+            for p in pin.ports
+        }
+        assert len(ids) == 1
+        nets.update(ids)
+    assert len(nets) == 2
