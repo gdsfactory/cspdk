@@ -1,30 +1,19 @@
-"""Reusable schematic factory for cspdk cells, linked to SAX models.
+"""Share SAX and Circulax bindings between KFactory and GDSFactory+ v2.
 
-Mirrors gdsfactory's ``gpdk/_schematic.py`` port-pattern approach and
-IHP's ``s.info["models"]`` SPICE-link pattern, but carries SAX model
-references instead of SPICE.
-
-Each entry in ``s.info["models"]`` has the shape::
-
-    {
-        "language": "sax",
-        "name": "mmi1x2",                       # PDK.models key
-        "module": "cspdk.si220.models",         # python dotted path
-        "qualname": "mmi1x2",                   # attribute in module
-        "port_order": ["o1", "o2", "o3"],       # SAX SDict port key order
-        "params": {"length": "length", ...},    # component-arg -> model-arg
-    }
-
-Some cspdk SAX models dispatch on a ``cross_section`` kwarg (e.g. ``mmi1x2``
-routes to ``mmi1x2_strip`` or ``mmi1x2_rib``). Consumers that want the
-dispatched variant should pass the component's ``settings["cross_section"]``
-into the SAX call; the link here targets the dispatcher name.
+KFactory reads model metadata directly from the cell factory. The v2
+schematic also exposes those bindings through ``s.info["models"]``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from copy import deepcopy
+from dataclasses import dataclass
+from functools import partial
+from types import ModuleType
 
+import kfactory as kf
+from gdsfactory.get_factories import get_cells
 from kfactory.schematic import DSchematic
 
 # ---------------------------------------------------------------------------
@@ -215,7 +204,7 @@ def _make_schematic(
     s.info["symbol"] = symbol
     s.info["tags"] = list(tags)
     s.info["ports"] = [dict(p) for p in ports]
-    s.info["models"] = [dict(m) for m in models or []]
+    s.info["models"] = deepcopy(models or [])
 
     side_counts: dict[str, int] = {}
     for port in ports:
@@ -253,23 +242,42 @@ def _make_schematic(
     return s
 
 
-def schematic(
-    symbol: str,
-    tags: list[str],
-    ports: list[dict] | Callable[..., list[dict]],
-    models: list[dict] | None = None,
-):
-    """Return a ``schematic_function`` closure for use with ``@gf.cell``.
+@dataclass(frozen=True, eq=False)
+class Schematic:
+    """One model declaration shared by the v2 symbol and KFactory metadata."""
 
-    ``ports`` may be a static list or a callable receiving the component's
-    kwargs, for parameter-dependent port sets.
-    """
+    symbol: str
+    tags: list[str]
+    ports: list[dict] | Callable[..., list[dict]]
+    models: list[dict] | None = None
 
-    def _schematic_fn(**kwargs) -> DSchematic:
-        resolved_ports = ports(**kwargs) if callable(ports) else ports
-        return _make_schematic(symbol, tags, resolved_ports, models)
+    def __call__(self, **settings: object) -> DSchematic:
+        ports = self.ports(**settings) if callable(self.ports) else self.ports
+        return _make_schematic(self.symbol, self.tags, ports, self.models)
 
-    return _schematic_fn
+    def model_entries(self) -> list[dict]:
+        """Resolve the model bindings without building a symbol or layout."""
+        return deepcopy(self.models or [])
+
+
+def get_cells_with_models(module: ModuleType) -> dict[str, Callable]:
+    """Register model metadata once per factory, including its band aliases."""
+    cells = get_cells(module)
+    for cell in cells.values():
+        if isinstance(cell, partial):
+            continue  # Aliases use the same factory with different settings.
+        # Short names like straight are shared by multiple platforms.
+        name = f"{cell.__module__}.{cell.__name__}"
+        factory = kf.kcl.factories.get_by_qualified_name(name)
+        symbol = getattr(factory, "_f_schematic", None)
+        if not isinstance(symbol, Schematic) or not symbol.models:
+            continue
+        # Re-importing a PDK in a notebook can reuse the existing cell modules.
+        if not any(
+            p.provider == symbol.model_entries for p in factory.metadata_providers()
+        ):
+            kf.kcl.model_for(factory, symbol.model_entries)
+    return cells
 
 
 def sax_model(
@@ -288,6 +296,44 @@ def sax_model(
         "port_order": port_order,
         "params": params or {},
     }
+
+
+# The symbol geometry and terminal order are common to these model families.
+# Each platform explicitly selects the symbols it supports and its own module.
+_SAX_SYMBOLS = {
+    "straight": ("straight", ["waveguide"], _LEFT_RIGHT),
+    "bend_euler": ("bend", ["bend", "euler"], _LEFT_TOP),
+    "bend_circular": ("bend", ["bend", "circular"], _LEFT_TOP),
+    "bend_s": ("sbend", ["bend", "s"], _LEFT_RIGHT),
+    "wire_corner": ("wire-corner", ["wire", "corner"], _WIRE_BEND),
+    "taper": ("taper", ["taper"], _LEFT_RIGHT),
+    "mmi1x2": ("mmi-1x2", ["mmi", "1x2"], _1X2),
+    "mmi2x2": ("mmi-2x2", ["mmi", "2x2"], _2X2),
+    "coupler": ("coupler", ["coupler"], _2X2),
+    "coupler_ring": ("coupler-ring", ["coupler", "ring"], _RING_COUPLER),
+    "grating_coupler_rectangular": (
+        "grating-coupler",
+        ["grating-coupler", "rectangular"],
+        _GRATING,
+    ),
+    "grating_coupler_elliptical": (
+        "grating-coupler",
+        ["grating-coupler", "elliptical"],
+        _GRATING,
+    ),
+}
+
+
+def sax_symbol(
+    module: str, name: str, *, params: dict[str, str] | None = None
+) -> Schematic:
+    """Link a standard symbol to the model with the same name on this platform."""
+    symbol, tags, ports = _SAX_SYMBOLS[name]
+    # The grating models select their spectral band from the input waveguide.
+    if symbol == "grating-coupler" and params is None:
+        params = {"cross_section": "cross_section"}
+    model = sax_model(name, module, [p["name"] for p in ports], params=params)
+    return Schematic(symbol, tags, ports, models=[model])
 
 
 def circulax_model(

@@ -1,4 +1,4 @@
-"""Schematic closures for cspdk.si220 cells, linked to SAX models."""
+"""Schematic symbols for cspdk.si220 cells, linked to SAX models."""
 
 from __future__ import annotations
 
@@ -8,20 +8,18 @@ from cspdk._schematic import (
     _1X2,
     _2X2,
     _CROSSING,
-    _GRATING,
     _HEATER_FULL,
     _HEATER_TOP,
     _LEFT_RIGHT,
-    _LEFT_TOP,
     _PAD,
-    _RING_COUPLER,
     _RING_DOUBLE,
     _WIRE_BEND,
     _WIRE_STRAIGHT,
+    Schematic,
     _die_ports,
     circulax_model,
     sax_model,
-    schematic,
+    sax_symbol,
 )
 from cspdk.si220.tech import get_band
 
@@ -37,13 +35,8 @@ def _heater_ports(
 
 
 # Waveguides
-straight_schematic = schematic(
-    "straight",
-    ["waveguide"],
-    _LEFT_RIGHT,
-    models=[sax_model("straight", _MODULE, ["o1", "o2"], params={"length": "length"})],
-)
-straight_strip_schematic = schematic(
+straight_schematic = sax_symbol(_MODULE, "straight", params={"length": "length"})
+straight_strip_schematic = Schematic(
     "straight",
     ["waveguide", "strip"],
     _LEFT_RIGHT,
@@ -51,7 +44,7 @@ straight_strip_schematic = schematic(
         sax_model("straight_strip", _MODULE, ["o1", "o2"], params={"length": "length"})
     ],
 )
-straight_rib_schematic = schematic(
+straight_rib_schematic = Schematic(
     "straight",
     ["waveguide", "rib"],
     _LEFT_RIGHT,
@@ -59,56 +52,36 @@ straight_rib_schematic = schematic(
         sax_model("straight_rib", _MODULE, ["o1", "o2"], params={"length": "length"})
     ],
 )
-bend_euler_schematic = schematic(
-    "bend",
-    ["bend", "euler"],
-    _LEFT_TOP,
-    models=[sax_model("bend_euler", _MODULE, ["o1", "o2"])],
-)
-bend_circular_schematic = schematic(
-    "bend",
-    ["bend", "circular"],
-    _LEFT_TOP,
-    models=[sax_model("bend_circular", _MODULE, ["o1", "o2"])],
-)
-bend_s_schematic = schematic(
-    "sbend",
-    ["bend", "s"],
-    _LEFT_RIGHT,
-    models=[sax_model("bend_s", _MODULE, ["o1", "o2"])],
-)
+bend_euler_schematic = sax_symbol(_MODULE, "bend_euler")
+bend_circular_schematic = sax_symbol(_MODULE, "bend_circular")
+bend_s_schematic = sax_symbol(_MODULE, "bend_s")
 
-# Electrical wires (no SAX models for routing metal)
-wire_corner_schematic = schematic("wire-corner", ["wire", "corner"], _WIRE_BEND)
-wire_corner45_schematic = schematic("wire-corner", ["wire", "corner"], _WIRE_BEND)
-wire_corner45_straight_schematic = schematic(
+# Only the 90-degree wire corner has a SAX binding for routing metal.
+wire_corner_schematic = sax_symbol(_MODULE, "wire_corner")
+wire_corner45_schematic = Schematic("wire-corner", ["wire", "corner"], _WIRE_BEND)
+wire_corner45_straight_schematic = Schematic(
     "wire-corner", ["wire", "corner"], _WIRE_BEND
 )
-straight_metal_schematic = schematic("wire", ["wire", "straight"], _WIRE_STRAIGHT)
-bend_metal_schematic = schematic("wire-bend", ["wire", "bend"], _WIRE_BEND)
-bend_s_metal_schematic = schematic("wire-sbend", ["wire", "sbend"], _WIRE_STRAIGHT)
+straight_metal_schematic = Schematic("wire", ["wire", "straight"], _WIRE_STRAIGHT)
+bend_metal_schematic = Schematic("wire-bend", ["wire", "bend"], _WIRE_BEND)
+bend_s_metal_schematic = Schematic("wire-sbend", ["wire", "sbend"], _WIRE_STRAIGHT)
 
 # Tapers
-taper_schematic = schematic(
-    "taper",
-    ["taper"],
-    _LEFT_RIGHT,
-    models=[sax_model("taper", _MODULE, ["o1", "o2"])],
-)
-taper_metal_schematic = schematic("taper", ["taper", "metal"], _WIRE_STRAIGHT)
-transition_schematic = schematic(
+taper_schematic = sax_symbol(_MODULE, "taper")
+taper_metal_schematic = Schematic("taper", ["taper", "metal"], _WIRE_STRAIGHT)
+transition_schematic = Schematic(
     "taper",
     ["taper", "transition"],
     _LEFT_RIGHT,
     models=[sax_model("taper_strip_to_ridge", _MODULE, ["o1", "o2"])],
 )
-taper_mm2sm_schematic = schematic(
+taper_mm2sm_schematic = Schematic(
     "taper",
     ["taper", "mm2sm"],
     _LEFT_RIGHT,
     models=[sax_model("taper_mm2sm", _MODULE, ["o1", "o2"])],
 )
-taper_rib_to_strip_schematic = schematic(
+taper_rib_to_strip_schematic = Schematic(
     "taper",
     ["taper", "transition"],
     _LEFT_RIGHT,
@@ -116,39 +89,19 @@ taper_rib_to_strip_schematic = schematic(
 )
 
 # MMIs
-mmi1x2_schematic = schematic(
-    "mmi-1x2",
-    ["mmi", "1x2"],
-    _1X2,
-    models=[sax_model("mmi1x2", _MODULE, ["o1", "o2", "o3"])],
-)
-mmi2x2_schematic = schematic(
-    "mmi-2x2",
-    ["mmi", "2x2"],
-    _2X2,
-    models=[sax_model("mmi2x2", _MODULE, ["o1", "o2", "o3", "o4"])],
-)
+mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2")
+mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2")
 
 # Couplers
-coupler_schematic = schematic(
-    "coupler",
-    ["coupler"],
-    _2X2,
-    models=[sax_model("coupler", _MODULE, ["o1", "o2", "o3", "o4"])],
-)
-coupler_ring_schematic = schematic(
-    "coupler-ring",
-    ["coupler", "ring"],
-    _RING_COUPLER,
-    models=[sax_model("coupler_ring", _MODULE, ["o1", "o2", "o3", "o4"])],
-)
+coupler_schematic = sax_symbol(_MODULE, "coupler")
+coupler_ring_schematic = sax_symbol(_MODULE, "coupler_ring")
 
 # Rings (no top-level SAX model; composites)
-ring_single_schematic = schematic("ring-single", ["ring", "single"], _LEFT_RIGHT)
-ring_double_schematic = schematic("ring-double", ["ring", "double"], _RING_DOUBLE)
+ring_single_schematic = Schematic("ring-single", ["ring", "single"], _LEFT_RIGHT)
+ring_double_schematic = Schematic("ring-double", ["ring", "double"], _RING_DOUBLE)
 
 # MZI (composite; cband mzi uses 2x2 splitter so 4 ports)
-mzi_schematic = schematic("mzi-2x2", ["mzi"], _2X2)
+mzi_schematic = Schematic("mzi-2x2", ["mzi"], _2X2)
 
 # Foundry MZI: the input faces east, the two outputs west, the heater pads north.
 _MZI_HEATER_LOOP = [
@@ -159,7 +112,7 @@ _MZI_HEATER_LOOP = [
     {"name": "e2", "side": "top", "type": "electric"},
 ]
 _MZI_HEATER_LOOP_PORTS = ["o1", "o2", "o3", "e1", "e2"]
-mzi_heater_loop_schematic = schematic(
+mzi_heater_loop_schematic = Schematic(
     "ckt",
     ["mzi", "heater"],
     _MZI_HEATER_LOOP,
@@ -167,7 +120,7 @@ mzi_heater_loop_schematic = schematic(
 )
 
 # Spirals (composite)
-spiral_schematic = schematic("spiral", ["spiral"], _LEFT_RIGHT)
+spiral_schematic = Schematic("spiral", ["spiral"], _LEFT_RIGHT)
 
 # Heaters
 # Rendered as a generic model-driven box ("ckt") so all heater ports show.
@@ -183,10 +136,10 @@ _HEATER_MODELS = [
         params={"length": "length"},
     )
 ]
-straight_heater_metal_schematic = schematic(
+straight_heater_metal_schematic = Schematic(
     "ckt", ["heater", "modulator"], _heater_ports, models=_HEATER_MODELS
 )
-straight_heater_meander_schematic = schematic(
+straight_heater_meander_schematic = Schematic(
     "ckt", ["heater", "modulator", "meander"], _heater_ports, models=_HEATER_MODELS
 )
 # Heater filament with two pads (no optical ports); placed over a waveguide.
@@ -194,7 +147,7 @@ _HEATER_PADS = [
     {"name": "e1", "side": "top", "type": "electric"},
     {"name": "e2", "side": "top", "type": "electric"},
 ]
-heater_schematic = schematic(
+heater_schematic = Schematic(
     "ckt",
     ["heater"],
     _HEATER_PADS,
@@ -202,35 +155,27 @@ heater_schematic = schematic(
 )
 
 # Grating couplers
-grating_coupler_rectangular_schematic = schematic(
-    "grating-coupler",
-    ["grating-coupler", "rectangular"],
-    _GRATING,
-    models=[sax_model("grating_coupler_rectangular", _MODULE, ["o1", "o2"])],
+grating_coupler_rectangular_schematic = sax_symbol(
+    _MODULE, "grating_coupler_rectangular"
 )
-grating_coupler_elliptical_schematic = schematic(
-    "grating-coupler",
-    ["grating-coupler", "elliptical"],
-    _GRATING,
-    models=[sax_model("grating_coupler_elliptical", _MODULE, ["o1", "o2"])],
-)
+grating_coupler_elliptical_schematic = sax_symbol(_MODULE, "grating_coupler_elliptical")
 
 # Crossings
-crossing_schematic = schematic(
+crossing_schematic = Schematic(
     "crossing",
     ["crossing"],
     _CROSSING,
     models=[sax_model("crossing", _MODULE, ["o1", "o2", "o3", "o4"])],
 )
-crossing_rib_schematic = schematic(
+crossing_rib_schematic = Schematic(
     "crossing",
     ["crossing", "rib"],
     _CROSSING,
     models=[sax_model("crossing_rib", _MODULE, ["o1", "o2", "o3", "o4"])],
 )
 
-# Run 50 fixed Y-splitter (o1 in, o2 top and o3 bottom out, like mmi1x2)
-ysplitter_schematic = schematic(
+# Run 50 Y-splitter (o1 in, o2 top and o3 bottom out, like mmi1x2)
+ysplitter_schematic = Schematic(
     "mmi-1x2",
     ["splitter", "1x2", "y-branch"],
     _1X2,
@@ -238,10 +183,10 @@ ysplitter_schematic = schematic(
 )
 
 # Pads / via stacks
-pad_schematic = schematic("pad", ["pad"], _PAD)
-via_stack_schematic = schematic("pad", ["via", "stack"], _PAD)
+pad_schematic = Schematic("pad", ["pad"], _PAD)
+via_stack_schematic = Schematic("pad", ["via", "stack"], _PAD)
 
 # Die: symbol "die" makes editors render it as a die (no background box).
 # Ports are derived from the factory kwargs and follow the GDS orientations; the
 # default of 16 gratings per side is the Run-50 packaging template's.
-die_schematic = schematic("die", ["die"], partial(_die_ports, ngratings=16))
+die_schematic = Schematic("die", ["die"], partial(_die_ports, ngratings=16))

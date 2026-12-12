@@ -71,3 +71,28 @@ def test_heater_schematics_use_thermal_phase_shifter(cell: str) -> None:
     assert [e["qualname"] for e in entries if e["language"] == "circulax"] == [
         "ThermalPhaseShifter"
     ]
+
+
+def test_metadata_isolation() -> None:
+    """Repeated discovery and edits to a returned binding must leave the PDK intact."""
+    from cspdk._schematic import get_cells_with_models
+    from cspdk.si220 import cells
+
+    get_cells_with_models(cells)
+    factory = dict(schematic_driven_cells(PDK))["straight"]
+    (entry,) = factory.get_metadata().models
+    entry["params"].clear()
+    factory.get_schematic().info["models"][0]["port_order"].reverse()
+    (fresh,) = factory.get_metadata().models
+    assert fresh["params"] == {"length": "length"}
+    assert fresh["port_order"] == ["o1", "o2"]
+
+
+def test_schematic_identity():
+    """Identical symbol declarations remain distinct, hashable factory callbacks."""
+    from dataclasses import replace
+
+    from cspdk.si220._schematic import straight_schematic
+
+    other = replace(straight_schematic)
+    assert len({straight_schematic, other}) == 2
