@@ -1,0 +1,21 @@
+LayerViews:
+  WG:
+    layer: [3, 0]
+    color: "#3684dc"
+    hatch_pattern: coarsely dotted
+  ETCH:
+    layer: [4, 0]
+    color: "#ee8247"
+    hatch_pattern: dotted
+  FLOORPLAN:
+    layer: [99, 0]
+    color: "#39ba87"
+    hatch_pattern: hollow
+  LBL:
+    layer: [100, 0]
+    color: "#ca86ec"
+    hatch_pattern: solid
+  routing_error_marker:
+    layer: [1000, 0]
+    color: "#ff0000"
+    hatch_pattern: solid

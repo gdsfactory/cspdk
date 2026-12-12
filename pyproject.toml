@@ -108,7 +108,8 @@ options = [
   "cspdk.si_sus",
   "cspdk.sin200",
   "cspdk.ge_on_si",
-  "cspdk.si220_ebeam_event"
+  "cspdk.si220_ebeam_event",
+  "cspdk.si220_student"
 ]
 
 [tool.gdsfactoryplus.project]
@@ -224,6 +225,10 @@ src = "cspdk--sample-projects/cspdk.si220--public--project/pyproject.toml"
 [[tool.tbump.file]]
 search = "cspdk=={current_version}"
 src = "cspdk--sample-projects/cspdk.si220_ebeam_event--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si220_student--public--project/pyproject.toml"
 
 [[tool.tbump.file]]
 search = "cspdk=={current_version}"
