@@ -1,0 +1,29 @@
+# SiN200 visible waveguide measurements
+
+## Measure waveguide loss
+
+Use a pair of fibres at 250 µm pitch on the west side of the MPW #4 die.
+Each group has five U-shaped paths. From south to north the labelled distances
+to the turn are 1, 3, 5, 7 and 9 mm. The first pair is the reference.
+For example, inject at `n638_0_in` and collect at `n638_0_out`.
+
+| Group | Wavelength | Grating angle | Test width |
+| --- | --- | --- | --- |
+| South | 520 nm | 17° | 360 nm |
+| Centre | 638 nm | 18° | 360 nm |
+| North | 780 nm | 22° | 500 nm |
+
+The 520 nm gratings have 270 nm ports. A 10 µm taper widens each to 360 nm
+because MPW #4 limits long, narrow runs on layer 203. This group measures the
+wider guide. The PDK's standard 270 nm model does not describe its loss.
+
+Within one group, each step adds 4 mm of straight waveguide and keeps the
+same two bends and gratings. Record positive insertion loss in dB and fit
+each group separately. This example uses synthetic measurements.
+
+```python
+from mycspdk.samples.visible_cutback import propagation_loss_db_cm
+
+loss = propagation_loss_db_cm((1, 3, 5, 7, 9), (18, 19.2, 20.4, 21.6, 22.8))
+print(f"{loss:.2f} dB/cm")  # 3.00 dB/cm
+```

@@ -1,22 +1,25 @@
-# Cornerstone SiN300 Sample Project
+# CORNERSTONE SiN300 sample project
 
-Sample designs for the **Cornerstone 300 nm silicon nitride** platform, built with
-[GDSFactory+](https://gdsfactory.com) and the open-source Cornerstone PDK
-(`cspdk.sin300`). Every cell comes in a C-band (`_nc`, cross-section `xs_nc`) and
-an O-band (`_no`, cross-section `xs_no`) variant.
-
-⚠ **Notice:** This project requires an active **GDSFactory+** subscription.
-To learn more, visit **[GDSFactory.com](https://GDSFactory.com)**.
-
-## What's inside
-
-- **`mycspdk/samples/mzi_with_gratings.py`**: the same circuit in Python for
-  either band, plus `mzi_spectrum()`, which simulates both outputs with SAX.
-
-## Getting started
+Compare two heater widths with passive references on 18 C-band and
+O-band Mach–Zehnder interferometers (MZIs). Run from this directory.
 
 ```bash
-uv sync --all-extras
-uv run gfp test   # build every cell in the project
-uv run python mycspdk/samples/mzi_with_gratings.py   # show the layout and spectra
+uv sync
+uv run python -m mycspdk
+uv run pytest -q
 ```
+
+Open `build/heater_die.gds` and use `build/heater_die.csv` to locate 54
+fibre ports (`vertical_te`) and 24 probe centres (`pad`) in µm from the
+die centre. Start with `C200_W0` and compare it with `C200_W2000`. The
+example includes no calibrated heater drive limits.
+
+Add `--spectra` to `uv run python -m mycspdk` to export the simulated
+power split of the two passive references. The [measurement guide](MEASUREMENTS.md)
+covers fringe spacing, probe pitches and institution naming.
+
+The optional `uv run gfp test` command requires an active
+[GDSFactory+](https://gdsfactory.com) subscription.
+
+In GDSFactory+ v2, open the [MZI with three gratings](mycspdk/mzi_gratings_nc.gsch)
+to edit the schematic.
