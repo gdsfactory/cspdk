@@ -16,6 +16,7 @@ from __future__ import annotations
 import dataclasses
 import importlib
 import inspect
+import re
 
 import jax
 import jax.numpy as jnp
@@ -35,6 +36,7 @@ FLAVOURS = [
     "si_sus",
     "ge_on_si",
     "si220_ebeam_event",
+    "si220_student",
 ]
 
 # None means "take it from the cross-section or band" (bend radius, band loss and
@@ -86,6 +88,33 @@ def _band_aliases():
 
 def _wl0(model) -> float:
     return inspect.signature(model).parameters["wl"].default
+
+
+@pytest.mark.parametrize("flavour", FLAVOURS)
+def test_model_sources(flavour: str) -> None:
+    """Each public model must have an evidence row, possibly shared with its band aliases."""
+    module = importlib.import_module(f"cspdk.{flavour}")
+    sources = (module.config.PATH.module / "model_sources.md").read_text(
+        encoding="utf-8"
+    )
+    table = next(
+        block for block in sources.split("\n\n") if block.startswith("| Model ")
+    )
+    families = {
+        name
+        for row in table.splitlines()
+        if row.startswith("| `")
+        for name in re.findall(r"`(\w+)`", row.split("|")[1])
+    }
+    suffixes = set(BAND_CENTRES.get(flavour, {}))
+    if flavour == "si220":
+        suffixes.update({"strip", "rib"})
+    models = set(module.PDK.models)
+    for family in families - models:
+        assert any(f"{family}_{suffix}" in models for suffix in suffixes), family
+    for name in models:
+        base, _, suffix = name.rpartition("_")
+        assert name in families or (suffix in suffixes and base in families), name
 
 
 @pytest.mark.parametrize("model", _sax_models())
