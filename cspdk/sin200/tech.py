@@ -62,8 +62,7 @@ def get_layer_stack(
     shapes are etched through the SiN, e.g. grating trenches), so the nitride
     level is NITRIDE minus NITRIDE_ETCH.
 
-    The heater and pad metal materials and thicknesses are not published by
-    the foundry; the values here are placeholders.
+    The TiN and Al thicknesses use the nominal SiN200 process overview values.
 
     Args:
         thickness_nitride: nitride core thickness in um.

@@ -10,6 +10,28 @@ Process documentation for Cornerstone, migrated from [`doplaydo/pdk-reference-fi
 - **`CORNERSTONE-Suspended-Si-Standard-Components-Library-Feb-2022.pdf`** — Suspended Si standard components library.
 - **`components.md`** — Component notes.
 
+## Heater and pad thicknesses
+
+The published process overviews for
+[SOI220P](https://github.com/cornerstone-uos/cornerstone-pdk/blob/5ec39c6d679509a47766c0d3b75c3df68e52ded8/SOI220P/process_overview.yaml),
+[SOI340](https://github.com/cornerstone-uos/cornerstone-pdk/blob/5ec39c6d679509a47766c0d3b75c3df68e52ded8/SOI340/process_overview.yaml),
+[SOI500](https://github.com/cornerstone-uos/cornerstone-pdk/blob/5ec39c6d679509a47766c0d3b75c3df68e52ded8/SOI500/process_overview.yaml),
+[SiN200](https://github.com/cornerstone-uos/cornerstone-pdk/blob/5ec39c6d679509a47766c0d3b75c3df68e52ded8/SiN200/process_overview.yaml) and
+[SiN300](https://github.com/cornerstone-uos/cornerstone-pdk/blob/5ec39c6d679509a47766c0d3b75c3df68e52ded8/SiN300/process_overview.yaml)
+specify 150 ± 10 nm TiN filaments and 220 ± 10 nm Al contacts. The PDKs use
+the nominal thicknesses. Electrical extraction still needs sheet and contact
+resistances for the actual films.
+
+Use the call-specific oxide thicknesses for the die being modelled. For example,
+the SOI220P overview gives 3 µm buried oxide and 2 µm top cladding. The
+[Run 50 process flow](october-2026/CORNERSTONE-50th-Call-Design-Guideline.pdf)
+on pp. 5–9 gives 2 µm and 1 µm respectively. The Si220 layer stack follows
+Run 50. The [SiN300 MPW 14 flow](december-2026/CORNERSTONE-Silicon-Nitride-MPW-14-Design-Guidelines.pdf)
+on pp. 4–6 gives 2 µm of top cladding. Both stacks use flat contact planes
+and omit the local steps in the oxide.
+
+![Heater and pad contact heights on Si220 and SiN300](../docs/images/heater-stacks.png)
+
 ## October 2026 (MPW Run 50, SOI 220 nm)
 
 In `october-2026/`:

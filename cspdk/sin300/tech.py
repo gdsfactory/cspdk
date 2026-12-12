@@ -51,22 +51,30 @@ CONNECTIVITY: list[ConnectivitySpec] = [("HEATER", "HEATER", "PAD")]
 
 def get_layer_stack(
     thickness_nitride: float = 300 * nm,
-    zmin_heater: float = 1.1,
+    zmin_heater: float | None = None,
     thickness_heater: float = 150 * nm,
-    zmin_metal: float = 1.1,
+    zmin_metal: float | None = None,
     thickness_metal: float = 220 * nm,
+    *,
+    thickness_clad: float = 2.0,
 ) -> LayerStack:
-    """Returns LayerStack.
+    """Approximate the MPW 14 (pp. 4–6) stack above the buried oxide.
 
-    based on paper https://www.degruyter.com/document/doi/10.1515/nanoph-2013-0034/html
+    The heater sits on the top cladding. The pad is a flat layer at the
+    heater contact height, ignoring steps in the oxide away from the contact.
 
     Args:
         thickness_nitride: nitride thickness in um.
-        zmin_heater: TiN heater.
-        thickness_heater: TiN thickness.
-        zmin_metal: metal thickness in um.
-        thickness_metal: metal2 thickness.
+        zmin_heater: bottom of the TiN heater in um, by default the cladding top.
+        thickness_heater: TiN thickness in um.
+        zmin_metal: bottom of the pad in um, by default the heater top.
+        thickness_metal: contact pad thickness in um.
+        thickness_clad: oxide thickness above the waveguide in um.
     """
+    if zmin_heater is None:
+        zmin_heater = thickness_nitride + thickness_clad
+    if zmin_metal is None:
+        zmin_metal = zmin_heater + thickness_heater
     return LayerStack(
         layers=dict(
             # GDS 204 is dark field: drawn shapes are etched through the SiN.
@@ -91,7 +99,7 @@ def get_layer_stack(
             metal=LayerLevel(
                 layer=LogicalLayer(layer=LAYER.PAD),
                 thickness=thickness_metal,
-                zmin=zmin_metal + thickness_metal,
+                zmin=zmin_metal,
                 material="Al",
                 info={"mesh_order": 2},
             ),

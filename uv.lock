@@ -845,6 +845,7 @@ dependencies = [
     { name = "gdsfactoryplus" },
     { name = "gplugins", extra = ["femwell", "sax", "tidy3d"] },
     { name = "klujax" },
+    { name = "pdk-schema" },
 ]
 
 [package.optional-dependencies]
@@ -884,6 +885,7 @@ requires-dist = [
     { name = "mkdocs-with-pdf", marker = "extra == 'docs'" },
     { name = "mkdocstrings", extras = ["python"], marker = "extra == 'docs'", specifier = ">=0.27.0" },
     { name = "nbconvert", marker = "extra == 'docs'" },
+    { name = "pdk-schema", specifier = "~=0.3.0" },
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pytest-cov", marker = "extra == 'dev'" },

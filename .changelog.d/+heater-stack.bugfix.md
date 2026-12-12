@@ -1,0 +1,1 @@
+The Si220 and SiN300 layer stacks now place heaters on the call-specific cladding and pads at the heater contact height. Explicit `zmin_metal` values set the bottom of the pad directly. This removes a 70 nm gap in the 3D model without changing any GDS layers.
