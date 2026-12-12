@@ -1,8 +1,14 @@
 FLAVOURS = si220 si340 si500 sin200 sin300 si_sus ge_on_si si220_ebeam_event si220_student
 
+# Gmsh has no Linux ARM64 wheel. Keep the base contributor install usable there.
+SOLVER_EXTRAS = --extra femwell --extra tidy3d
+ifeq ($(shell uname -sm),Linux aarch64)
+SOLVER_EXTRAS =
+endif
+
 install:
 	uv venv --python 3.12
-	uv sync --extra docs --extra dev
+	uv sync --extra docs --extra dev $(SOLVER_EXTRAS)
 
 dev: install
 	curl -sf https://raw.githubusercontent.com/doplaydo/pdk-ci-workflow-public/main/templates/.pre-commit-config.yaml -o .pre-commit-config.yaml

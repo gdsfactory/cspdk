@@ -77,8 +77,7 @@ def get_layer_stack(
 
     The heater filaments (GDS layer 39) and contact pads (GDS layer 41) sit
     on top of the 2 um top cladding, so both start 2.5 um above the BOX. The
-    heater and pad thicknesses and materials are not given in the design
-    guidelines and are placeholders.
+    TiN and Al thicknesses use the nominal SOI500 process overview values.
 
     Args:
         thickness_wg: waveguide thickness in um.
