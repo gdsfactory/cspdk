@@ -1,4 +1,4 @@
-"""Rings."""
+"""Spirals and heated racetracks."""
 
 import gdsfactory as gf
 from gdsfactory.typings import (
@@ -76,16 +76,31 @@ def spiral_racetrack(
     )
 
 
-@gf.cell(tags=["spirals"], schematic_function=spiral_schematic)
+def _heater_pins(c: gf.Component) -> None:
+    """Use the same logical terminals as the straight heaters, keeping all ports."""
+    names = {pin.name for pin in c.pins}
+    if names != {"top", "bot"}:
+        raise ValueError(
+            f"Expected top and bot pins on the GDSFactory spiral heater, got {names}."
+        )
+    c.pins["top"].name = "l"
+    c.pins["bot"].name = "r"
+
+
+@gf.cell(
+    tags=["spirals"],
+    schematic_function=spiral_schematic,
+    post_process=(_heater_pins,),
+)
 def spiral_racetrack_heater(
     spacing: float = 4.0,
     num: int = 8,
     straight_length: float = 100,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> gf.Component:
-    """Returns spiral racetrack with a heater above.
+    """Return a heated spiral racetrack based on https://doi.org/10.1364/OL.400230.
 
-    based on https://doi.org/10.1364/OL.400230 .
+    Logical terminals ``l`` and ``r`` group the top_* and bot_* ports respectively.
 
     Args:
         spacing: center to center spacing between the waveguides.

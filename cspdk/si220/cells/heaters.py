@@ -60,7 +60,7 @@ def heater(
         [(0, -y_stub), (0, y_stub), (length, y_stub), (length, -y_stub)],
         layer=layer_heater,
     )
-    for sign, x_end, name in ((1, 0.0, "e1"), (-1, length, "e2")):
+    for sign, x_end, pin, name in ((1, 0.0, "l", "e1"), (-1, length, "r", "e2")):
         x_lead = x_end + sign * width / 2
         x_pad = length / 2 - sign * pad_pitch / 2
         lead = [
@@ -99,7 +99,7 @@ def heater(
             ],
             layer=layer_pad,
         )
-        c.add_port(
+        port = c.add_port(
             name,
             center=(x_pad, y_pad + pad_height),
             orientation=90,
@@ -107,6 +107,7 @@ def heater(
             layer=layer_pad,
             port_type="electrical",
         )
+        c.create_pin(name=pin, ports=[port])
     c.info["length"] = length
     return c
 
