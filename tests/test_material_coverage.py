@@ -1,45 +1,57 @@
-"""Pilot coverage test: cspdk material names resolve against pdk-spec.
+"""Check every layer of every CSPDK flavour against the material registry."""
 
-pdk-spec is a local/unpublished package, so this test is guarded by
-``pytest.importorskip`` and skips cleanly wherever it is not installed
-(e.g. in CI). It runs once someone installs pdk-spec editable into the
-cspdk venv.
-"""
+from importlib import import_module
+from pathlib import Path
 
 import pytest
 
-from cspdk.ge_on_si.tech import LAYER_STACK as LAYER_STACK_GE_ON_SI
-from cspdk.si220.tech import LAYER_STACK as LAYER_STACK_SI220
-from cspdk.si220_ebeam_event.tech import LAYER_STACK as LAYER_STACK_SI220_EBEAM_EVENT
-from cspdk.si340.tech import LAYER_STACK as LAYER_STACK_SI340
-from cspdk.si500.tech import LAYER_STACK as LAYER_STACK_SI500
-from cspdk.si_sus.tech import LAYER_STACK as LAYER_STACK_SI_SUS
-from cspdk.sin200.tech import LAYER_STACK as LAYER_STACK_SIN200
-from cspdk.sin300.tech import LAYER_STACK as LAYER_STACK_SIN300
+import cspdk
+from cspdk.materials import MATERIAL_CARDS
 
-# local-only for now; skips in CI (and anywhere pdk-spec is not installed)
-pdk_spec = pytest.importorskip("pdk_spec")
-
-LAYER_STACKS = {
-    "si220": LAYER_STACK_SI220,
-    "si340": LAYER_STACK_SI340,
-    "si500": LAYER_STACK_SI500,
-    "si_sus": LAYER_STACK_SI_SUS,
-    "sin200": LAYER_STACK_SIN200,
-    "sin300": LAYER_STACK_SIN300,
-    "ge_on_si": LAYER_STACK_GE_ON_SI,
-    "si220_ebeam_event": LAYER_STACK_SI220_EBEAM_EVENT,
-}
+FLAVOURS = sorted(
+    path.parent.name for path in Path(cspdk.__file__).parent.glob("*/tech.py")
+)
 
 
-def test_all_materials_resolve():
-    """Assert every sub-PDK's LAYER_STACK has no dangling material names."""
-    from pdk_spec import check_material_coverage
+@pytest.mark.parametrize("flavour", FLAVOURS)
+def test_all_materials_resolve(flavour: str) -> None:
+    """Resolve each layer by its exact, case-sensitive material name."""
+    stack = import_module(f"cspdk.{flavour}.tech").LAYER_STACK
+    assert stack.layers
+    for name, layer in stack.layers.items():
+        card = MATERIAL_CARDS.get(layer.material)
+        assert card is not None, (
+            f"{flavour}.{name}: unknown material {layer.material!r}"
+        )
+        assert card.name == layer.material
 
-    material_cards = {**pdk_spec.material_cards}
-    dangling = {}
-    for name, stack in LAYER_STACKS.items():
-        missing = check_material_coverage(stack, material_cards)
-        if missing:
-            dangling[name] = missing
-    assert dangling == {}, f"unresolved material names: {dangling}"
+
+@pytest.mark.parametrize(
+    ("material", "wavelengths"),
+    [
+        ("Si", (1.31, 1.55, 3.8)),
+        ("SiN", (0.52, 0.638, 0.78, 1.31, 1.55)),
+        ("Ge", (3.8,)),
+    ],
+)
+def test_optical_materials_cover_design_wavelengths(
+    material: str, wavelengths: tuple[float, ...]
+) -> None:
+    """Do not extrapolate the optical data to a platform's design wavelength."""
+    optical = MATERIAL_CARDS[material].optical
+    assert optical.provenance.citations
+    validity = optical.permittivity.validity
+    band = validity.over["wavelength"]
+    assert band.unit == "um"
+    assert all(band.min <= wl <= band.max for wl in wavelengths)
+    assert validity.on_out_of_range == "raise"
+
+
+@pytest.mark.parametrize("material", ["Al", "TiN"])
+def test_provisional_conductors(material: str) -> None:
+    """Keep uncalibrated metal estimates separate from optical properties."""
+    card = MATERIAL_CARDS[material]
+    assert card.optical is None
+    assert card.rf.provenance.maturity == "toy_model"
+    assert card.rf.conductivity.unit == "S/m"
+    assert card.rf.conductivity.value > 0
