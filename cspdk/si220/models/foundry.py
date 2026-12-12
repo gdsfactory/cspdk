@@ -17,8 +17,8 @@ from collections.abc import Callable
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 
+from cspdk._models import _mmi1x2_model, _mmi2x2_model
 from cspdk.si220.tech import TECH
 
 from . import oband, waveguides
@@ -96,7 +96,7 @@ def _mmi2x2_asymmetric(*, wl, wl0, fwhm, loss_dB_thru, loss_dB_cross) -> sax.SDi
 
     ``sax.models.mmi2x2`` cannot take them itself under ``jax.jit``.
     """
-    s = sm.mmi2x2(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=0.0)
+    s = _mmi2x2_model(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=0.0)
     thru = _amplitude(loss_dB_thru)
     cross = _amplitude(loss_dB_cross)
     return {
@@ -128,7 +128,7 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
         """1x2 MMI with the foundry's measured excess loss unless ``loss_dB`` is set."""
         if loss_dB is None:
             loss_dB = MMI1X2_EXCESS_DB[band, cross_section]
-        return sm.mmi1x2(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=loss_dB)
+        return _mmi1x2_model(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=loss_dB)
 
     def _mmi2x2(
         *,

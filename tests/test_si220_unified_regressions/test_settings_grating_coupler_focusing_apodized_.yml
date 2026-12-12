@@ -1,7 +1,7 @@
 info:
   polarization: te
   wavelength: 1.55
-name: grating_coupler_focusing_apodized
+name: grating_coupler_focusing_apodized_R25_TA28_WNone_GNone__97b75ea0
 ports:
   o1:
     center:
@@ -21,4 +21,7 @@ ports:
     orientation: 180
     port_type: vertical_te
     width: 10
-settings: {}
+settings:
+  cross_section: strip_cband
+  radius: 25
+  taper_angle: 28

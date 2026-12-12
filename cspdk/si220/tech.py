@@ -190,9 +190,9 @@ class Tech:
     dy_coupler_rib = 3.5
 
     # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
-    # the gap between waveguides, and the unetched ridge between grating trenches.
-    gap_min = 0.2
-    grating_gap_min = 0.25
+    gap_min = 0.2  # waveguide gap
+    grating_trench_min = 0.2  # etch width on GDS 6
+    grating_gap_min = 0.25  # unetched ridge between trenches
     # Graphene layers: each value is both the minimum width and the minimum gap.
     graphene1_min = 3.0  # 161/2, 1st graphene channel
     graphene2_min = 0.4  # 162/2, 2nd graphene channel

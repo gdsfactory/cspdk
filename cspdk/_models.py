@@ -14,6 +14,7 @@ from typing import Any
 import jax.numpy as jnp
 import numpy as np
 import sax
+import sax.models as sm
 
 # 32-point Gauss-Legendre rule for the Fresnel integrals of the Euler bend.
 _GL_NODES, _GL_WEIGHTS = np.polynomial.legendre.leggauss(32)
@@ -44,6 +45,17 @@ def _optical_model(model: Callable, inputs: int, outputs: int) -> Callable:
         }
 
     return optical
+
+
+# All flavours use the same optical port order. Each PDK supplies its own
+# wavelength, loss and waveguide parameters when calling these models.
+_straight_model = _optical_model(sm.straight, 1, 1)
+_grating_model = _optical_model(sm.grating_coupler, 1, 1)
+_mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
+_mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
+
+# Foundry grating data give the 1 dB full width. SAX takes the power FWHM.
+_ONE_DB_PER_FWHM = float(np.sqrt(np.log(10**0.1) / np.log(2)))
 
 
 def _euler_length(radius: Any, angle: Any, p: Any) -> Any:

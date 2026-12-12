@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import gdsfactory as gf
 import jax
 import jax.numpy as jnp
@@ -12,6 +15,38 @@ import sax
 import cspdk.si220 as si220
 
 MODELS = si220.PDK.models
+
+
+def test_cached_sax_port_names() -> None:
+    """Warm SAX before importing Si220 so its cached ports use in/out names."""
+    script = """
+import numpy as np
+import sax
+import sax.models as sm
+
+sax.set_port_naming_strategy("inout")
+wl = np.array([1.55])
+sm.grating_coupler(wl=wl, wl0=1.565, loss=6.0, bandwidth=0.0607)
+sm.straight(wl=wl, wl0=1.55, neff=2.38, ng=4.3, length=10.0, loss_dB_cm=3.0)
+sm.mmi1x2(wl=wl, wl0=1.55, fwhm=0.2, loss_dB=0.3)
+sm.mmi2x2(wl=wl, wl0=1.55, fwhm=0.2, loss_dB=0.0)
+
+from cspdk.si220 import PDK
+
+assert sax.get_port_naming_strategy() == "inout"
+for strategy in ("inout", "optical"):
+    sax.set_port_naming_strategy(strategy)
+    for band in ("strip_cband", "strip_oband"):
+        for name in ("grating_coupler_rectangular", "straight", "mmi1x2"):
+            s = PDK.models[name](wl=wl, cross_section=band)
+            assert ("o1", "o2") in s, (name, band, s.keys())
+    mmi = PDK.models["mmi2x2"](wl=wl)
+    bar, cross = mmi["o1", "o4"], mmi["o1", "o3"]
+    loss = -20 * np.log10(np.abs([bar[0], cross[0]]))
+    np.testing.assert_allclose(loss, [3.3673, 3.3073], atol=1e-5)
+    assert sax.get_port_naming_strategy() == strategy
+"""
+    subprocess.run([sys.executable, "-c", script], check=True, timeout=120)
 
 
 @pytest.mark.parametrize("name", ["coupler", "coupler_ring"])
