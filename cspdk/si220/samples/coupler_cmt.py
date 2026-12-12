@@ -12,6 +12,7 @@ Usage:
     python coupler_cmt.py --from-cache      # rebuild every table from cached splittings
 """
 
+import hashlib
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -148,6 +149,29 @@ def _write_atomic(path: Path, write) -> None:
     tmp.replace(path)
 
 
+def table_metadata(band: str, kind: str, raw: dict) -> dict:
+    """Record the simulated points separately from the wider fitted gap grid."""
+    wavelengths = [float(w) for w in raw["dn"]]
+    data = json.dumps(raw, sort_keys=True, separators=(",", ":")).encode()
+    return {
+        "description": f"{band} {kind} coupling amplitude from coupled-mode theory "
+        "(samples/coupler_cmt.py). Not validated by the foundry.",
+        "source": "simulation",
+        "method": "Tidy3D TE supermode splitting, exponential gap fit, coupled-mode theory",
+        "generator": "cspdk/si220/samples/coupler_cmt.py",
+        "input_file": CACHE.name,
+        "input_key": f"{band},{kind}",
+        "input_sha256": hashlib.sha256(data).hexdigest(),
+        "core_width_um": CONFIGS[band, kind]["width"],
+        "core_thickness_um": 0.22,
+        "slab_thickness_um": SLAB if kind == "rib" else 0.0,
+        "wavelength_min_um": min(wavelengths),
+        "wavelength_max_um": max(wavelengths),
+        "solved_gap_min_um": min(raw["gaps"]),
+        "solved_gap_max_um": max(raw["gaps"]),
+    }
+
+
 def write_tables(band: str, kind: str, raw: dict) -> None:
     """Write ring and directional coupler tables for one band and cross-section."""
     params = fit(raw)
@@ -156,16 +180,15 @@ def write_tables(band: str, kind: str, raw: dict) -> None:
         f"max log residual {params['max_log_residual']:.3f}"
     )
     suffix = "" if band == "cband" else f"_{band}"
-    wls = [float(w) for w in raw["dn"]]
-    attrs = {
-        "description": f"{band} {kind} coupling amplitude from coupled-mode theory "
-        "(samples/coupler_cmt.py). Not validated by the foundry.",
-    }
+    attrs = table_metadata(band, kind, raw)
+    wavelengths = np.linspace(
+        attrs["wavelength_min_um"], attrs["wavelength_max_um"], 21
+    )
     for name, func in [
         ("coupler_racetrack", ring_kappa),
         ("directional_coupler", dc_kappa),
     ]:
-        coords = {"wavelength": np.linspace(min(wls), max(wls), 21), **GRIDS[name]}
+        coords = {"wavelength": wavelengths, **GRIDS[name]}
         grids = np.meshgrid(*coords.values(), indexing="ij")
         kappa = np.vectorize(func, excluded={0})(params, *grids)
         table = xr.DataArray(kappa, coords=coords, dims=list(coords), attrs=attrs)
