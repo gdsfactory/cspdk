@@ -1,27 +1,52 @@
-# Cornerstone SOI 220 e-beam Sample Project
+# CORNERSTONE 220 nm SOI e-beam workshop
 
-> **Event-only:** uses `cspdk.si220_ebeam_event`, the provisional PDK for the
-> CORNERSTONE e-beam workshop. Not for regular MPW submissions.
+**Event only.** This example uses the provisional `cspdk.si220_ebeam_event`
+process. Use `cspdk.si220` for regular MPW designs.
 
-A template for one submission, built with [GDSFactory+](https://gdsfactory.com)
-and the open-source Cornerstone PDK.
+## First run
 
-⚠ **Notice:** This project requires an active **GDSFactory+** subscription.
-To learn more, visit **[GDSFactory.com](https://GDSFactory.com)**.
-
-## What's inside
-
-The 6 x 3 mm design area with a ring on the bottom I/O row and a loopback on
-the next, for normalising the grating response.
-
-- **`mycspdk/samples/ring_die.py`**: the design in Python, plus
-  `ring_transmission()`, which simulates the ring with SAX.
-
-## Getting started
+For the December dry run, use the PDK from this repository. The standalone
+project still pins CSPDK 2.2.0, which has the October rules. From this
+project directory inside the repository, use Python 3.12 and uv to run
 
 ```bash
-uv sync --all-extras
-uv run gfp test   # build every cell in the project
-uv run python mycspdk/samples/ring_die.py   # check, show the exposure, plot the ring
-uv run python -m cspdk.si220_ebeam_event.tapeout my_design.gds -o out/   # before submitting
+uv run --project ../.. python -m mycspdk
+uv run --project ../.. --extra dev python -m pytest -q
 ```
+
+The `--project ../..` option selects the repository's environment while
+keeping the sample directory as the working directory.
+
+The local checks and simulation run without a viewer. Only the optional
+`uv run gfp test` command requires a [GDSFactory+](https://gdsfactory.com)
+subscription.
+
+## Read the outputs
+
+- `build/ring_die.gds` contains the drawn 6 × 3 mm design. Measure the ring
+  on the bottom I/O row and the loopback one row above. Divide the ring
+  power by the loopback power at each wavelength to normalise the grating response.
+- `build/ring_transmission.csv` gives wavelength in nm and the simulated
+  through-port power fraction of the ring alone. The SAX sweep uses a
+  placeholder coupling fraction. Use the resonance spacing to explore the
+  group index assumption of 3.85. The dip depth needs calibration.
+
+## Check the event rules
+
+The exporter requires the 11 December 2026 settings of 3 µm bias and
+1.5 mm² maximum merged exposure on 4/0. It stops before writing files
+if the installed settings differ or the design fails a check.
+
+Confirm the designated PDK release with the workshop organisers before
+submission. To check the written GDS and inspect the exposure separately, run
+
+```bash
+uv run --project ../.. python -m cspdk.si220_ebeam_event.tapeout build/ring_die.gds -o build/
+```
+
+Keep `ring_die_exposure.gds` for inspection. Use the original drawn design
+as the input to the event checks. See [ring_die.py](mycspdk/samples/ring_die.py)
+for the layout and SAX sweep.
+
+In GDSFactory+ v2, open the [ring and loopback](mycspdk/ring_die.gsch)
+to edit the schematic.

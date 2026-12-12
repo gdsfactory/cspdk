@@ -1,0 +1,15 @@
+## Sources and limits
+
+These models describe the **1550 nm TE rib** for the e-beam event. The
+[event notes](https://github.com/gdsfactory/cspdk/blob/main/cspdk/si220_ebeam_event/README.md#models)
+summarise the values supplied by CORNERSTONE and the remaining assumptions.
+
+| Model family | Evidence and assumptions |
+| --- | --- |
+| `straight`, `bend_circular`, `bend_euler`, `bend_s` | The event specification supplies a group index of 3.85 and a propagation loss of 2.5 dB/cm. The effective index of 2.54 is a placeholder from a Si220 rib mode solve. Bends use their path length and omit radiation loss. |
+| `coupler`, `coupler_ring` | The `coupling` parameter sets the fraction of power transferred, initially 0.5 for a directional coupler and 0.1 for a ring coupler. Both are placeholders. Changing the directional coupler gap changes the S-bend path length but leaves the power split fixed. The ring model omits the bus extensions. |
+| `grating_coupler` | The student MPW 9 Standard Components library, p. 4, reports 5.5–6.5 dB loss, a 1550–1580 nm centre and a 1 dB bandwidth above 35 nm. The event model uses a Gaussian centred at 1565 nm with 6 dB peak loss. Taking 35 nm as the 1 dB width gives about 61 nm at half power. |
+
+Use measured data to calibrate coupling and grating response before predicting
+a gap or grating geometry from a spectrum. Period and fill-factor sweeps
+change the layout while the default grating spectrum stays fixed.
