@@ -15,7 +15,10 @@ classifiers = [
 dependencies = [
   "gdsfactory~=9.51.0",
   "gdsfactoryplus",
-  "gplugins[sax,femwell,tidy3d]~=2.1.0",
+  "gplugins[sax]~=2.1.0",
+  "h5netcdf>=1.3",
+  "h5py>=3.10",
+  "xarray>=2024.1",
   "circulax>=0.2.7",
   "klujax>=0.5.1",
   "pdk-schema~=0.3.0"
@@ -49,6 +52,8 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.1.0"
 ]
+femwell = ["gplugins[femwell]~=2.1.0"]
+tidy3d = ["gplugins[tidy3d]~=2.1.0"]
 
 [tool.codespell]
 ignore-words-list = "te, te/tm, te, ba, fpr, fpr_spacing, ro, nd, donot, schem, euclidian"
