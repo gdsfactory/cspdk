@@ -9,8 +9,19 @@ from cspdk.ge_on_si._schematic import (
     bend_circular_schematic,
     bend_euler_schematic,
     bend_s_schematic,
+    coupler_schematic,
+    edge_coupler_schematic,
     straight_schematic,
     taper_schematic,
+    ysplitter_schematic,
+)
+from cspdk.ge_on_si._ysplitter import (
+    ARM_SPAN,
+    COUPLER_LENGTHS,
+    GAPS,
+    OUTPUT_PITCH,
+    TAPER_LENGTHS,
+    arm_center,
 )
 from cspdk.ge_on_si.tech import LAYER, Tech
 
@@ -139,6 +150,133 @@ def taper(
         port=port,
         cross_section=cross_section,
     )
+
+
+@gf.cell(tags=["cells", "experimental"], schematic_function=edge_coupler_schematic)
+def edge_coupler(
+    taper_length: float = 500.0,
+    facet_width: float = 10.5,
+    facet_length: float = 50.0,
+) -> gf.Component:
+    """Experimental TE edge coupler at 3.8 um. Not foundry verified.
+
+    Connect o1 to a 3.2 um rib and place o2 at the east or west die edge.
+    The constant-width section spans the full 35 um dicing strip. The SAX
+    estimate assumes adiabatic conversion into the fundamental facet mode.
+
+    Args:
+        taper_length: linear taper length in um, excluding the facet section.
+        facet_width: facet width in um within the simulated 10 to 11 um sweep.
+        facet_length: constant-width section in um, including the bleed.
+    """
+    if taper_length <= 0:
+        raise ValueError("taper_length must be positive")
+    if not 10 <= facet_width <= 11:
+        raise ValueError("facet_width must be within the simulated 10 to 11 um range")
+    if facet_length < 35:
+        raise ValueError("facet_length must span the 35 um bleed")
+
+    c = gf.Component()
+    transition = c << taper(length=taper_length, width2=facet_width)
+    facet = c << straight(length=facet_length, width=facet_width)
+    facet.connect("o1", transition.ports["o2"])
+    c.add_port("o1", port=transition.ports["o1"])
+    c.add_port("o2", port=facet.ports["o2"])
+    c.info["length"] = taper_length + facet_length
+    c.info["verification"] = "Simulated mode overlap only. Not foundry verified."
+    c.flatten()
+    return c
+
+
+def _fanout(gap: float) -> tuple[list[tuple[float, float]], float]:
+    """Upper rib centreline at 1 um intervals and minimum cubic bend radius."""
+    if not GAPS[0] <= gap <= GAPS[-1]:
+        raise ValueError("gap must be within the simulated 0.7 to 1.0 um range")
+    # The largest curvature is at the ends of the cubic, where the slope is zero.
+    rise = OUTPUT_PITCH / 2 - arm_center(0, gap)
+    radius = ARM_SPAN**2 / (6 * rise)
+    gf.get_cross_section("xs_rib").validate_radius(radius)
+    return [
+        (i, arm_center(i / ARM_SPAN, gap)) for i in range(int(ARM_SPAN) + 1)
+    ], radius
+
+
+@gf.cell(
+    basename="coupler_ge_on_si",
+    tags=["cells", "experimental"],
+    schematic_function=coupler_schematic,
+)
+def coupler(length: float = 155.0, gap: float = 1.0) -> gf.Component:
+    """Experimental 3.8 um TE directional coupler on two 3.2 um ribs.
+
+    Ports o1 and o2 are the lower and upper inputs. For launch at o1, o4
+    is through and o3 is cross. The cubic approaches add 120 um at each end.
+    As in the beam propagation model, the 3.2 um width is measured in y
+    at fixed x. The width normal to the cubic drops to about 3.19 um.
+    Scalar beam propagation predicts a near-even split for the defaults.
+    This geometry awaits foundry validation.
+
+    Args:
+        length: straight interaction length in um, from 60 to 210.
+        gap: edge-to-edge gap in um, from 0.7 to 1.
+    """
+    if not COUPLER_LENGTHS[0] <= length <= COUPLER_LENGTHS[1]:
+        raise ValueError("length must be within the simulated 60 to 210 um range")
+    fan, radius = _fanout(gap)
+    xs = gf.get_cross_section("xs_rib")
+    half = xs.width / 2
+    arm = [(ARM_SPAN - x, y) for x, y in reversed(fan)]
+    arm.extend((ARM_SPAN + length + x, y) for x, y in fan)
+    upper = [(x, y + half) for x, y in arm]
+    upper.extend((x, y - half) for x, y in reversed(arm))
+
+    c = gf.Component()
+    c.add_polygon(upper, layer=xs.layer)
+    c.add_polygon([(x, -y) for x, y in upper], layer=xs.layer)
+    end, y = arm[-1]
+    for name, center, angle in (
+        ("o1", (0, -y), 180),
+        ("o2", (0, y), 180),
+        ("o3", (end, y), 0),
+        ("o4", (end, -y), 0),
+    ):
+        c.add_port(name, center=center, orientation=angle, cross_section=xs)
+    c.info["min_bend_radius"] = radius
+    c.info["verification"] = "Scalar beam propagation only. Not foundry verified."
+    return c
+
+
+@gf.cell(tags=["cells", "experimental"], schematic_function=ysplitter_schematic)
+def ysplitter(taper_length: float = 40.0, gap: float = 0.8) -> gf.Component:
+    """Experimental 3.8 um TE splitter. Scalar simulation only, not foundry verified.
+
+    The input flare meets two 3.2 um ribs at a flat-ended notch. Mirrored
+    cubic arms open to a 16 um pitch, with zero slope at both ends.
+    The model and mask hold the width constant in y, giving a minimum
+    width of about 3.19 um normal to each arm.
+
+    Args:
+        taper_length: input flare length in um, from 30 to 50.
+        gap: notch width in um, from the MPW #7 minimum of 0.7 up to 1.
+    """
+    if not TAPER_LENGTHS[0] <= taper_length <= TAPER_LENGTHS[-1]:
+        raise ValueError("taper_length must be within the simulated 30 to 50 um range")
+    fan, radius = _fanout(gap)
+    xs = gf.get_cross_section("xs_rib")
+    half = xs.width / 2
+    arm = [(taper_length + x, y) for x, y in fan]
+    upper = [(0, half)]
+    upper.extend((x, y + half) for x, y in arm)
+    upper.extend((x, y - half) for x, y in reversed(arm))
+    c = gf.Component()
+    c.add_polygon(upper + [(x, -y) for x, y in reversed(upper)], layer=xs.layer)
+    c.add_port("o1", center=(0, 0), orientation=180, cross_section=xs)
+    x, y = arm[-1]
+    c.add_port("o2", center=(x, y), orientation=0, cross_section=xs)
+    c.add_port("o3", center=(x, -y), orientation=0, cross_section=xs)
+    c.info["min_bend_radius"] = radius
+    c.info["verification"] = "Scalar beam propagation only. Not foundry verified."
+    return c
 
 
 @gf.cell(tags=["cells"])

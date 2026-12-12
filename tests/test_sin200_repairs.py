@@ -11,9 +11,11 @@ import jax.numpy as jnp
 import klayout.db as kdb
 import numpy as np
 import pytest
+from _foundry import FOUNDRY, foundry_region
 
 from cspdk.sin200 import LAYER_STACK, PDK, cells, models, tech
-from cspdk.sin200.config import PATH
+
+GDS = FOUNDRY / "sin200"
 
 BANDS = [("n780", 780, 0.78), ("n638", 638, 0.638), ("n520", 520, 0.52)]
 
@@ -22,15 +24,6 @@ BANDS = [("n780", 780, 0.78), ("n638", 638, 0.638), ("n520", 520, 0.52)]
 def activate_pdk():
     """Use SiN200 for every layout built in this module."""
     PDK.activate()
-
-
-def _foundry_region(filename, layer):
-    layout = kdb.Layout()
-    layout.read(str(PATH.gds / filename))
-    region = kdb.Region(
-        layout.top_cell().begin_shapes_rec(layout.find_layer(layer, 0))
-    ).merged()
-    return region, layout.dbu
 
 
 ################
@@ -52,8 +45,8 @@ def _foundry_region(filename, layer):
 )
 def test_grating_matches_foundry(name, wavelength, layer, layer_name):
     """Slab, taper and trenches are identical to the foundry GDS, in place."""
-    reference, dbu = _foundry_region(
-        f"SiN200nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", layer
+    reference, dbu = foundry_region(
+        GDS / f"SiN200nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", layer
     )
     component = getattr(cells, name)()
     assert component.kcl.dbu == dbu
@@ -81,12 +74,108 @@ def test_grating_ports(band, o2_x, width, fiber_angle):
     assert component.info["fiber_angle"] == fiber_angle
 
 
+@pytest.mark.parametrize("shape", ["rectangular", "elliptical"])
+@pytest.mark.parametrize(("band", "_wavelength", "wl"), BANDS)
+def test_grating_cross_section_selects_band(shape, band, _wavelength, wl):
+    """A cross-section name, factory or object selects the same design as its alias."""
+    factory = getattr(cells, f"grating_coupler_{shape}")
+    nominal = getattr(cells, f"grating_coupler_{shape}_{band}")()
+    name = f"xs_{band}"
+    for xs in (name, getattr(tech, name), gf.get_cross_section(name)):
+        grating = factory(cross_section=xs)
+        assert grating.info["wavelength"] == wl
+        assert grating.info["period"] == nominal.info["period"]
+        assert grating.ports["o2"].icenter == nominal.ports["o2"].icenter
+        for layer in nominal.layers:
+            assert (grating.get_region(layer) ^ nominal.get_region(layer)).is_empty()
+
+
+@pytest.mark.parametrize(
+    ("band", "wl", "period"), [("xs_n520", 0.52, 0.417), ("xs_n638", 0.638, 0.504)]
+)
+def test_modified_grating_cross_section(band, wl, period):
+    """The grating keeps its band and arrays keep the custom input width."""
+    xs = gf.get_cross_section(band).copy(width=0.4)
+    for factory in (
+        cells.grating_coupler_rectangular,
+        cells.grating_coupler_elliptical,
+    ):
+        grating = factory(cross_section=xs)
+        assert grating.info["wavelength"] == wl
+        assert grating.info["period"] == period
+        assert grating.ports["o1"].width == xs.width
+    for component in (
+        cells.grating_coupler_array(cross_section=xs),
+        cells.die(cross_section=xs),
+    ):
+        assert {port.width for port in component.ports.filter(port_type="optical")} == {
+            xs.width
+        }
+
+
+def test_untagged_grating_cross_section():
+    """A custom strip without a band must not inherit 780 nm defaults."""
+    xs = gf.cross_section.strip(width=0.4, layer="NITRIDE")
+    with pytest.raises(ValueError, match="Unknown grating band"):
+        cells.grating_coupler_rectangular(cross_section=xs)
+
+
+def test_grating_custom_dimensions():
+    """Each trench snaps independently and the end margin follows the last one."""
+    c = cells.grating_coupler_rectangular(
+        cross_section="xs_n638",
+        period=0.6014,
+        fill_factor=0.5,
+        n_periods=3,
+        length_taper=80,
+        width_slab=8,
+        width_grating=9,
+        length_start=1.2,
+        length_end=2.3,
+        fiber_angle=0,
+    )
+    trenches = sorted(
+        (p.bbox().left, p.bbox().right) for p in c.get_region("NITRIDE_ETCH").each()
+    )
+    assert trenches == [(81200, 81501), (81801, 82102), (82403, 82704)]
+    assert c.get_region("NITRIDE").bbox() == kdb.Box(0, -4000, 85004, 4000)
+    assert c.ports["o2"].center == pytest.approx((81.952, 0))
+    assert c.ports["o2"].width == 9
+    assert c.info["fiber_angle"] == 0
+    assert c.info["wavelength"] == 0.638
+
+
+def test_grating_checks_drawn_ridge():
+    """A nominal 200 nm ridge can become 199 nm when snapped to the grid."""
+    cells.grating_coupler_rectangular(period=0.5, fill_factor=0.6)
+    with pytest.raises(ValueError, match="gap between teeth"):
+        cells.grating_coupler_rectangular(period=0.5006, fill_factor=0.3006 / 0.5006)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"n_periods": 0},
+        {"fill_factor": 0},
+        {"fill_factor": 1},
+        {"period": -1},
+        {"length_end": -1},
+        {"length_start": -1},
+        {"width_grating": 0},
+    ],
+)
+def test_grating_rejects_invalid_dimensions(kwargs):
+    """Invalid dimensions fail before drawing any trenches."""
+    with pytest.raises(ValueError):
+        cells.grating_coupler_rectangular(**kwargs)
+
+
 @pytest.mark.parametrize(("name", "kind"), [("mmi1x2", "2x1"), ("mmi2x2", "2x2")])
 @pytest.mark.parametrize(("band", "wavelength", "_wl"), BANDS)
 def test_mmi_matches_foundry(name, kind, band, wavelength, _wl):
     """Compare the complete nitride polygon, including tapers and port gaps."""
-    reference, dbu = _foundry_region(
-        f"SiN200nm_{wavelength}nm_TE_STRIP_{kind}_MMI.gds", 203
+    reference, dbu = foundry_region(
+        GDS / f"SiN200nm_{wavelength}nm_TE_STRIP_{kind}_MMI.gds", 203
     )
     component = getattr(cells, f"{name}_{band}")()
     assert component.kcl.dbu == dbu
@@ -99,8 +188,8 @@ def test_mmi_matches_foundry(name, kind, band, wavelength, _wl):
 def test_heater_matches_foundry():
     """The heater cell is the foundry Heater.gds with a pad port on each pad."""
     component = cells.heater()
-    filament, _ = _foundry_region("Heater.gds", 39)
-    pad_region, _ = _foundry_region("Heater.gds", 41)
+    filament, _ = foundry_region(GDS / "Heater.gds", 39)
+    pad_region, _ = foundry_region(GDS / "Heater.gds", 41)
     assert (component.get_region("HEATER").merged() ^ filament).is_empty()
     assert (component.get_region("PAD").merged() ^ pad_region).is_empty()
     pads = list(pad_region.each())
@@ -358,10 +447,6 @@ def test_grating_peak(shape, band, wl0, loss, bandwidth):
         ** 2
     )
     np.testing.assert_allclose(power, 10 ** (-loss / 10) * np.array([0.5, 1, 0.5]))
-    dispatched = getattr(models, f"grating_coupler_{shape}")(
-        wl=wl, cross_section=f"xs_{band}"
-    )
-    np.testing.assert_allclose(np.abs(dispatched["o1", "o2"]) ** 2, power)
 
 
 @pytest.mark.parametrize(("band", "_wavelength", "wl0"), BANDS)

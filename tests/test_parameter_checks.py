@@ -53,6 +53,24 @@ def test_below_minimum_is_rejected(flavour: str, cell: str, parameter: str) -> N
         gf.get_component(cell, **{parameter: round(minimum - 0.001, 3)})
 
 
+@pytest.mark.parametrize("flavour", ["si220", "si220_student"])
+@pytest.mark.parametrize(
+    "cell,kwargs",
+    [
+        ("mmi1x2", {"length_straight": -1}),
+        ("mmi2x2", {"length_taper": 0}),
+        ("mmi1x2", {"width_mmi": 2}),
+        ("mmi2x2", {"width_taper": 0.2, "gap_mmi": 0.2}),
+    ],
+)
+def test_invalid_mmi_geometry(flavour, cell, kwargs):
+    """Both 220 nm platforms use the same body and access geometry."""
+    module = importlib.import_module(f"cspdk.{flavour}")
+    module.PDK.activate()
+    with pytest.raises(ValueError, match="MMI|length_straight|width_mmi"):
+        gf.get_component(cell, **kwargs)
+
+
 def test_minimum_itself_passes() -> None:
     """Equality passes, as in the design-rule tables; None (cell default) is not checked."""
     check_min("gap", 0.2, 0.2, "table")

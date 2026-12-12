@@ -262,14 +262,15 @@ def grating_coupler(
     """
     tooth = gf.snap.snap_to_grid(period * fill_factor)
     check_min("tooth width", tooth, TECH.min_width, TECH.design_rules)
-    check_min("gap between teeth", period - tooth, TECH.min_space, TECH.design_rules)
     return _grating_coupler_rectangular(
+        gap_min=TECH.min_space,
+        design_rules=TECH.design_rules,
         period=period,
         n_periods=n_periods,
         fill_factor=fill_factor,
         length_taper=length_taper,
         width_grating=width_grating,
-        length_grating=(n_periods - 1) * period + tooth + length_end,
+        length_end=length_end,
         grating_offset=0.0,
         teeth_overhang=0.0,
         wavelength=1.55,

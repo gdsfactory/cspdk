@@ -1,4 +1,4 @@
-FLAVOURS = si220 si340 si500 sin200 sin300 si_sus ge_on_si si220_ebeam_event
+FLAVOURS = si220 si340 si500 sin200 sin300 si_sus ge_on_si si220_ebeam_event si220_student
 
 # Gmsh has no Linux ARM64 wheel. Keep the base contributor install usable there.
 SOLVER_EXTRAS = --extra femwell --extra tidy3d

@@ -89,3 +89,25 @@ def test_heater_terminals(platform, name, ports):
         assert len(ids) == 1
         nets.update(ids)
     assert len(nets) == 2
+
+
+@pytest.mark.parametrize("platform", METAL_PLATFORMS, ids=lambda p: p.__name__)
+def test_rectangular_pad(platform):
+    """The probe stays centred as the four bonding edges move independently."""
+    platform.PDK.activate()
+    pad = platform.cells.pad(size=(120, 80))
+    assert pad.get_region(platform.LAYER.PAD).bbox() == kdb.DBox(
+        -60, -40, 60, 40
+    ).to_itype(pad.kcl.dbu)
+    assert {pin.name for pin in pad.pins} == {"pad"}
+    for name, center, width in (
+        ("e1", (-60, 0), 80),
+        ("e2", (0, 40), 120),
+        ("e3", (60, 0), 80),
+        ("e4", (0, -40), 120),
+        ("pad", (0, 0), 80),
+    ):
+        port = pad.ports[name]
+        assert tuple(port.center) == center
+        assert port.width == width
+        assert port.layer == platform.LAYER.PAD

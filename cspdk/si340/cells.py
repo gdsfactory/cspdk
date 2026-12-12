@@ -1,7 +1,8 @@
 """This module contains the building blocks of the cspdk.si340 library.
 
 Foundry-matched defaults follow the CORNERSTONE 340 nm SOI standard
-components (49th call) and the reference GDS files in ``cspdk/si340/gds``.
+components (49th call) and the reference GDS files in
+``tests/fixtures/foundry/si340``.
 The foundry library has strip (``_sc``/``_so``) MMIs, gratings and bends,
 and only a rib (``_rc``) waveguide, 90 degree bend and rib-to-strip
 transition. The rib MMI, grating and coupler variants reuse the strip C-band
@@ -11,7 +12,6 @@ geometry on the 800 nm rib and have no foundry basis.
 from functools import partial
 
 import gdsfactory as gf
-from gdsfactory.cross_section import CrossSection
 from gdsfactory.typings import (
     CrossSectionSpec,
     Ints,
@@ -19,7 +19,12 @@ from gdsfactory.typings import (
     Size,
 )
 
-from cspdk._cells import _grating_coupler_rectangular
+from cspdk._cells import (
+    _band_grating_coupler,
+    _grating_band,
+    _grating_coupler_elliptical,
+    _grating_coupler_rectangular,
+)
 from cspdk._checks import check_min
 from cspdk.si340._schematic import (
     bend_circular_schematic,
@@ -453,25 +458,50 @@ coupler_rc = partial(coupler, dx=30.0, cross_section="xs_rc340")
 ##############################
 
 
-@gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
+# Straight-tooth gratings in the SOI 340 nm standard components template.
+_GRATING_PRESETS = {
+    "xs_sc340": "grating_coupler_rectangular_sc",
+    "xs_so340": "grating_coupler_rectangular_so",
+    "xs_rc340": "grating_coupler_rectangular_rc",
+}
+
+_GRATING_SC = dict(
+    period=0.59, fill_factor=0.5508, grating_offset=2.697, wavelength=1.55
+)
+_GRATING_SO = dict(period=0.47, fill_factor=0.468, grating_offset=9.83, wavelength=1.31)
+
+
+def _protect_grating(c: gf.Component) -> None:
+    """Include the 49th-call rib protection on submission (pp. 12 and 16)."""
+    # The January strip templates omit GDS5. Draw exactly what mask prep
+    # merges into it, preserving the full etch along the input strip.
+    protection = c.get_region(LAYER.GRA).sized(round(0.2 / c.kcl.dbu)).merged()
+    if not (protection - c.get_region(LAYER.SLAB)).is_empty():
+        c.shapes(LAYER.SLAB).insert(protection)
+
+
+@gf.cell(
+    tags=["cells"],
+    schematic_function=grating_coupler_rectangular_schematic,
+    post_process=(_protect_grating,),
+)
 def grating_coupler_rectangular(
-    period: float = 0.59,
+    period: float | None = None,
     n_periods: int = 60,
-    fill_factor: float = 0.5508,
+    fill_factor: float | None = None,
     length_taper: float = 350.0,
     width_grating: float = 10.0,
     length_grating: float = 42.0,
-    grating_offset: float = 2.697,
+    grating_offset: float | None = None,
     teeth_overhang: float = 0.5,
-    wavelength: float = 1.55,
+    wavelength: float | None = None,
     cross_section: CrossSectionSpec = "xs_sc340",
 ) -> gf.Component:
     """A grating coupler with straight and parallel teeth.
 
-    Defaults reproduce SOI340nm_1550nm_TE_STRIP_Grating_Coupler: a 350 um
-    linear taper from the waveguide to a 10 um wide, 42 um long grating
-    section with 60 teeth, each 0.325 um etched (GDS layer 6, 140 nm deep) at
-    a 0.59 um period and 11 um tall, the first 2.697 um after the taper.
+    The O-band strip selects the 470 nm period template. The C-band strip
+    and rib use the 590 nm period template. Explicit dimensions override
+    individual template values. All three add 200 nm of rib protection.
 
     Args:
         period: the period of the grating.
@@ -485,41 +515,36 @@ def grating_coupler_rectangular(
         wavelength: the center wavelength for which the grating is designed.
         cross_section: a cross section or its name or a function generating a cross section.
     """
+    is_oband = _grating_band(cross_section, _GRATING_PRESETS) == "xs_so340"
+    defaults = _GRATING_SO if is_oband else _GRATING_SC
     return _grating_coupler_rectangular(
-        period=period,
+        gap_min=TECH.grating_gap_min,
+        design_rules=TECH.design_rules,
+        period=defaults["period"] if period is None else period,
         n_periods=n_periods,
-        fill_factor=fill_factor,
+        fill_factor=defaults["fill_factor"] if fill_factor is None else fill_factor,
         length_taper=length_taper,
         width_grating=width_grating,
         length_grating=length_grating,
-        grating_offset=grating_offset,
+        grating_offset=defaults["grating_offset"]
+        if grating_offset is None
+        else grating_offset,
         teeth_overhang=teeth_overhang,
-        wavelength=wavelength,
+        wavelength=defaults["wavelength"] if wavelength is None else wavelength,
         cross_section=cross_section,
         layer_grating=LAYER.GRA,
     )
 
 
-# dimensions from the Cornerstone SOI 340nm standard components reference GDS
 grating_coupler_rectangular_sc = partial(
-    grating_coupler_rectangular,
-    cross_section="xs_sc340",
+    grating_coupler_rectangular, cross_section="xs_sc340", **_GRATING_SC
 )
-
 grating_coupler_rectangular_so = partial(
-    grating_coupler_rectangular,
-    period=0.47,
-    fill_factor=0.468,
-    grating_offset=9.83,
-    wavelength=1.31,
-    cross_section="xs_so340",
+    grating_coupler_rectangular, cross_section="xs_so340", **_GRATING_SO
 )
-
-# no foundry reference exists for a rib grating; this is the strip C-band
-# grating fed by the 800 nm rib
+# The rib feeds the same C-band teeth. There is no separate rib template.
 grating_coupler_rectangular_rc = partial(
-    grating_coupler_rectangular,
-    cross_section="xs_rc340",
+    grating_coupler_rectangular, cross_section="xs_rc340", **_GRATING_SC
 )
 
 
@@ -528,32 +553,31 @@ grating_coupler_rectangular_rc = partial(
 ##############################
 
 
-@gf.cell(tags=["cells"], schematic_function=grating_coupler_elliptical_schematic)
+@gf.cell(
+    tags=["cells"],
+    schematic_function=grating_coupler_elliptical_schematic,
+    post_process=(_protect_grating,),
+)
 def grating_coupler_elliptical(
     wavelength: float = 1.55,
     grating_line_width: float = 0.35,
     cross_section="xs_sc340",
     trenches_extra_angle: float = 9.0,
 ) -> gf.Component:
-    """A grating coupler with curved but parallel teeth.
+    """TE grating with elliptical trenches and a 30 degree fan.
 
-    ``grating_line_width`` is the width of the unetched ridge between two
-    trenches (GDS 6). The CORNERSTONE SOI pre-DRC deck limits GDS 6 gaps narrower
-    than 350 nm to 20 um length, and the ridges here are longer arcs, so they are
-    350 nm wide (as for si220). The optics are not re-optimised for the wider
-    ridge: the period still follows ``wavelength`` with the same ``neff``, so the
-    centre wavelength and coupling efficiency shift somewhat (most at O-band,
-    where the ridge fill factor rises from about 43% to 60%); simulate the
-    grating before relying on its passband.
+    The 350 nm default ridge width accounts for the SOI pre-DRC rule on
+    narrow gaps longer than 20 µm. Changing the ridge width leaves the
+    period fixed at a given wavelength. Simulate the passband before use,
+    especially in the O-band.
 
     Args:
-        wavelength: the center wavelength for which the grating is designed.
-        grating_line_width: width of the unetched ridge between trenches, in um.
-            Keep it at 0.35 or more to pass the CORNERSTONE deck.
-        cross_section: a cross section or its name or a function generating a cross section.
-        trenches_extra_angle: how far the trenches extend past the grating region,
-            in degrees. Each trench must reach 200 nm beyond GDS 3; at O-band the
-            9 deg default falls short for the first trenches, so ``_so`` uses 11.
+        wavelength: Design wavelength in µm.
+        grating_line_width: Unetched ridge width between trenches in µm.
+        cross_section: Input waveguide cross-section.
+        trenches_extra_angle: Additional trench angle in degrees. The O-band
+            strip uses 11 degrees to extend the trenches 200 nm beyond the
+            waveguide. Other variants use 9 degrees.
     """
     check_min(
         "grating_line_width",
@@ -561,20 +585,11 @@ def grating_coupler_elliptical(
         TECH.grating_gap_min,
         TECH.design_rules,
     )
-    return gf.c.grating_coupler_elliptical_trenches(
-        polarization="te",
+    return _grating_coupler_elliptical(
         wavelength=wavelength,
         grating_line_width=grating_line_width,
-        taper_length=16.6,
-        taper_angle=30.0,
         trenches_extra_angle=trenches_extra_angle,
-        fiber_angle=15.0,
-        neff=2.638,
-        ncladding=1.443,
         layer_trench=LAYER.GRA,
-        p_start=26,
-        n_periods=30,
-        end_straight_length=0.2,
         cross_section=cross_section,
     )
 
@@ -690,9 +705,13 @@ mzi_rc = partial(
 
 
 @gf.cell(tags=["cells"], schematic_function=pad_schematic)
-def pad() -> gf.Component:
-    """An electrical pad."""
-    return gf.c.pad(layer=LAYER.PAD, size=(100.0, 100.0))
+def pad(size: Size = (100.0, 100.0)) -> gf.Component:
+    """A rectangular bond pad with four edge ports and a central probe pin.
+
+    Args:
+        size: Pad width and height in µm.
+    """
+    return gf.c.pad(layer=LAYER.PAD, size=size)
 
 
 @gf.cell(tags=["cells"])
@@ -763,21 +782,7 @@ def grating_coupler_array(
         radius: optional radius for routing the loopback.
     """
     if grating_coupler is None:
-        if isinstance(cross_section, str):
-            xs = cross_section
-        elif callable(cross_section):
-            xs = cross_section().name
-        elif isinstance(cross_section, CrossSection):
-            xs = cross_section.name
-        else:
-            xs = ""
-        gcs = {
-            "xs_sc340": "grating_coupler_rectangular_sc",
-            "xs_so340": "grating_coupler_rectangular_so",
-            "xs_rc340": "grating_coupler_rectangular_rc",
-        }
-        grating_coupler = gcs.get(xs, "grating_coupler_rectangular")
-    assert grating_coupler is not None
+        grating_coupler = _band_grating_coupler(cross_section, _GRATING_PRESETS)
     return gf.c.grating_coupler_array(
         grating_coupler=grating_coupler,
         pitch=pitch,
@@ -799,20 +804,7 @@ def die(cross_section="xs_sc340") -> gf.Component:
     Args:
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    if isinstance(cross_section, str):
-        xs = cross_section
-    elif callable(cross_section):
-        xs = cross_section().name
-    elif isinstance(cross_section, CrossSection):
-        xs = cross_section.name
-    else:
-        xs = ""
-    gcs = {
-        "xs_sc340": "grating_coupler_rectangular_sc",
-        "xs_so340": "grating_coupler_rectangular_so",
-        "xs_rc340": "grating_coupler_rectangular_rc",
-    }
-    grating_coupler = gcs.get(xs, "grating_coupler_rectangular")
+    grating_coupler = _band_grating_coupler(cross_section, _GRATING_PRESETS)
     return gf.c.die_frame_with_pads(
         die_frame=partial(
             gf.c.die_frame, size=(11470.0, 4900.0), layer_floorplan=LAYER.FLOORPLAN
