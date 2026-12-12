@@ -1,5 +1,5 @@
 info: {}
-name: laser_full
+name: laser_full_TL100
 ports:
   o1:
     center:
@@ -10,4 +10,5 @@ ports:
     orientation: 0
     port_type: optical
     width: 0.45
-settings: {}
+settings:
+  tip_length: 100

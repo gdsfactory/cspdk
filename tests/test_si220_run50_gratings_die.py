@@ -1,8 +1,8 @@
 """Run-50 grating couplers and dies against the Cornerstone template and rules.
 
-The template cells have their waveguide port at the origin facing east; the cspdk
-gratings face west (gdsfactory convention), so the template grating cells are
-rotated by 180 degrees about the origin before the XOR. The dies are compared as is.
+The rectangular gratings face west in cspdk and east in the template, so we
+rotate the template cells by 180 degrees before the XOR. The focusing grating
+keeps its east-facing input and is compared directly in test_si220_run50_fixed.
 """
 
 from __future__ import annotations
@@ -66,6 +66,48 @@ def test_rib_partial_is_the_cband_rib_grating() -> None:
     assert component.info["period"] == 0.63
     assert component.info["n_periods"] == 60
     _assert_grating_matches(component, "SOI220_cband_TE_rib_GC")
+
+
+def test_focusing_grating_custom_profile() -> None:
+    """Read three specified widths and two gaps back from a cut down the axis."""
+    c = si220.cells.grating_coupler_focusing_apodized(
+        radius=30, taper_angle=32, widths=(0.22, 0.26, 0.32), gaps=(0.31, 0.35)
+    )
+    teeth = _region(c, (6, 0))
+    assert teeth.count() == 3
+    assert (teeth ^ teeth.transformed(kdb.Trans.M0)).is_empty()
+    # The focus is 225 nm / tan(16 degrees) = 785 nm from the input.
+    cut = teeth & kdb.Region(kdb.Box(-40_000, -1, 0, 1))
+    assert sorted((t.bbox().left, t.bbox().right) for t in cut.each()) == [
+        (-30_675, -30_355),
+        (-30_005, -29_745),
+        (-29_435, -29_215),
+    ]
+    assert _region(c, (3, 0)).bbox().left == -35_675
+    assert c.ports["o1"].center == (0, 0)
+    assert c.ports["o1"].orientation == 0
+    assert c.ports["o2"].center == pytest.approx(
+        (teeth.bbox().to_dtype(c.kcl.dbu).center().x, 0), abs=c.kcl.dbu
+    )
+    assert c.ports["o2"].orientation == 180
+
+
+@pytest.mark.parametrize(
+    ("settings", "message"),
+    [
+        ({"widths": (0.3, 0.4), "gaps": ()}, "one gap"),
+        ({"widths": (0.19,), "gaps": ()}, "trench width"),
+        ({"widths": (0.3, 0.4), "gaps": (0.24,)}, "grating gap"),
+        ({"radius": 9}, "radius"),
+        ({"taper_angle": 0}, "taper angle"),
+        ({"cross_section": "rib_cband"}, "C-band strip"),
+        ({"cross_section": "strip_oband"}, "C-band strip"),
+    ],
+)
+def test_focusing_grating_invalid_geometry(settings: dict, message: str) -> None:
+    """Only the C-band strip template is available."""
+    with pytest.raises(ValueError, match=message):
+        si220.cells.grating_coupler_focusing_apodized(**settings)
 
 
 @pytest.mark.parametrize("name", sorted(DIES))
