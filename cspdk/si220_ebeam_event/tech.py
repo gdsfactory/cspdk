@@ -41,18 +41,18 @@ LAYER = LayerMapCornerstone
 class Tech:
     """Process numbers and design rules, in um."""
 
-    design_rules = "CORNERSTONE e-beam event rules (17 Oct 2026, provisional)"
+    design_rules = "CORNERSTONE e-beam event rules (11 Dec 2026, provisional)"
 
     # Process: SOI 220 nm with one 120 nm (+-10 nm) etch, 100 nm slab left.
     thickness_si = 220 * nm
     etch_depth = 120 * nm
     thickness_slab = 100 * nm
-    trench_width = 5.0  # WG (3/0) is sized by +5 um to form the trenches
+    trench_width = 3.0  # WG (3/0) bias in um
 
     # Design rules (apply to WG 3/0, EXPOSURE 4/0 and GRA 6/0).
     min_width = 0.2
     min_space = 0.2
-    max_exposure_area = 2_000_000.0  # um^2 on 4/0 after post-processing
+    max_exposure_area = 1_500_000.0  # um^2 on 4/0 after post-processing
     radius_min = 25.0
 
     # Rib waveguide, as the CORNERSTONE student-batch rib.

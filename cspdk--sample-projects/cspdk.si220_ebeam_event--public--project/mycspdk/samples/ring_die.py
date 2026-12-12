@@ -35,7 +35,8 @@ def ring_transmission(
 ) -> tuple[jnp.ndarray, jnp.ndarray]:
     """Return wavelengths and the ring's through-port power transmission.
 
-    The coupling is a placeholder; the free spectral range uses the measured n_g.
+    The coupling is a placeholder. The free spectral range uses the event's
+    specified group index.
 
     Args:
         gap: gap between the bus and the ring in um.
@@ -45,7 +46,11 @@ def ring_transmission(
     """
     PDK.activate()
     ring = cells.ring_single(gap=gap, radius=radius)
-    circuit, _ = sax.circuit(ring.get_netlist(recursive=True), models=PDK.models)
+    # This small feedback loop can use SAX's direct connection algorithm,
+    # avoiding a sparse factorisation on every wavelength sweep.
+    circuit, _ = sax.circuit(
+        ring.get_netlist(recursive=True), models=PDK.models, backend="filipsson_gunnar"
+    )
     wl = jnp.linspace(WL0 - span / 2, WL0 + span / 2, points)
     return wl, jnp.abs(circuit(wl=wl)["o1", "o2"]) ** 2
 

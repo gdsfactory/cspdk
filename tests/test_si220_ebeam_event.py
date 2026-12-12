@@ -203,12 +203,12 @@ def test_routing_strategies_route_with_bends() -> None:
 
 
 def test_post_process_trenches_on_a_straight() -> None:
-    """A straight gets a 5 um trench on every side, merged into 4/0."""
+    """A straight gets a 3 um trench on every side, merged into 4/0."""
     s = cells.straight(length=10)
     exposure = post_process(s).get_region(LAYER.EXPOSURE, merge=True)
     assert exposure.count() == 1
-    assert exposure.bbox().to_dtype(0.001) == kf.kdb.DBox(-5, -5.225, 15, 5.225)
-    assert _area(exposure) == pytest.approx(20 * 10.45 - 10 * 0.45)
+    assert exposure.bbox().to_dtype(0.001) == kf.kdb.DBox(-3, -3.225, 13, 3.225)
+    assert _area(exposure) == pytest.approx(16 * 6.45 - 10 * 0.45)
     # the core itself is not exposed
     assert (exposure & s.get_region(LAYER.WG, merge=True)).is_empty()
 
@@ -219,11 +219,11 @@ def test_post_process_merges_gra_and_exposure() -> None:
     c << cells.straight(length=10)
     c.add_polygon([(100, 0), (110, 0), (110, 10), (100, 10)], layer=LAYER.EXPOSURE)
     c.add_polygon([(200, 0), (201, 0), (201, 10), (200, 10)], layer=LAYER.GRA)
-    c.add_polygon([(14, -1), (30, -1), (30, 1), (14, 1)], layer=LAYER.EXPOSURE)
+    c.add_polygon([(12, -1), (28, -1), (28, 1), (12, 1)], layer=LAYER.EXPOSURE)
     out = post_process(c)
     exposure = out.get_region(LAYER.EXPOSURE, merge=True)
-    trench = 20 * 10.45 - 10 * 0.45
-    overlap = 1 * 2  # the 4/0 patch inside the trench from x = 14 to 15
+    trench = 16 * 6.45 - 10 * 0.45
+    overlap = 1 * 2  # the 4/0 patch inside the trench from x = 12 to 13
     assert _area(exposure) == pytest.approx(trench + 100 + 10 + 32 - overlap)
     assert exposure.count() == 3  # trench + patch merged, 4/0 square, 6/0 bar
     assert out.get_region(LAYER.TRENCH_TMP, merge=True).is_empty()
@@ -345,34 +345,31 @@ def test_drc_catches_150nm_ring_gap() -> None:
 
 
 def test_drc_catches_exposure_area() -> None:
-    """More than 2,000,000 um^2 of post-processed exposure fails."""
+    """Exactly 1.5 mm^2 passes. One extra square micrometre fails."""
     c = gf.Component()
-    c.add_polygon([(0, 0), (1500, 0), (1500, 1500), (0, 1500)], layer=LAYER.EXPOSURE)
+    c.add_polygon([(0, 0), (1500, 0), (1500, 1000), (0, 1000)], layer=LAYER.EXPOSURE)
+    assert check(c) == []
+    c.add_polygon([(0, 1100), (1, 1100), (1, 1101), (0, 1101)], layer=LAYER.GRA)
     (violation,) = check(c)
     assert violation.rule == "EXPOSURE.A"
-    assert violation.value == pytest.approx(2.25e6)
+    assert violation.value == 1_500_001
 
 
 def test_drc_counts_trenches_in_exposure_area() -> None:
     """The area rule applies after post-processing: WG trenches count."""
-    square = gf.Component()
-    square.add_polygon(
-        [(0, 100), (1900, 100), (1900, 1100), (0, 1100)], layer=LAYER.EXPOSURE
-    )
-    assert check(square) == []  # 1.9 mm^2
     c = gf.Component()
-    c << square
-    # 4 x 5 mm of straight waveguide adds ~0.2 mm^2 of trench
-    for i in range(4):
-        wg = c << cells.straight(length=5_000)
-        wg.movey(1200 + 100 * i)
+    c.add_polygon([(0, 0), (1499, 0), (1499, 1000), (0, 1000)], layer=LAYER.EXPOSURE)
+    assert check(c) == []
+    # The trench around a 200 um core adds just over 1,200 um^2.
+    wg = c << cells.straight(length=200)
+    wg.movey(1200)
     assert _rules(c) == {"EXPOSURE.A"}
 
 
 def test_drc_catches_design_larger_than_6x3mm() -> None:
     """The design, trenches included, fits in 6 mm east-west by 3 mm north-south."""
-    assert check(cells.straight(length=5_990)) == []  # 6 mm with its 5 um trenches
-    assert _rules(cells.straight(length=5_991)) == {"DESIGN.SIZE"}
+    assert check(cells.straight(length=5_994)) == []  # 6 mm including both trenches
+    assert _rules(cells.straight(length=5_995)) == {"DESIGN.SIZE"}
 
     tall = gf.Component()
     tall.add_polygon([(0, 0), (1, 0), (1, 3001), (0, 3001)], layer=LAYER.GRA)
@@ -429,7 +426,7 @@ def test_tapeout_passes_die_and_writes_exposure(tmp_path, capsys) -> None:
     assert tapeout.main([str(gds), "-o", str(tmp_path / "out")]) == 0
     output = capsys.readouterr().out
     assert output.startswith("PASS")
-    assert "of 2,000,000" in output
+    assert "of 1,500,000" in output
 
     exposed = gf.import_gds(tmp_path / "out" / "die_exposure.gds")
     assert _area(exposed.get_region(LAYER.EXPOSURE, merge=True)) == pytest.approx(
