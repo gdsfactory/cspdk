@@ -150,6 +150,7 @@ def xs_n780(
     """Returns nitride 780nm cross-section."""
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_n780")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -162,6 +163,7 @@ def xs_n638(
     """Returns nitride 638nm cross-section."""
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_n638")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -174,6 +176,7 @@ def xs_n520(
     """Returns nitride 520nm cross-section."""
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_n520")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]

@@ -7,11 +7,54 @@ docstrings) as thin wrappers around these helpers.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
+from functools import partial
 
 import gdsfactory as gf
 import klayout.db as kdb
 import numpy as np
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec, LayerSpec
+
+from cspdk._checks import check_min
+
+# The SOI and SiN gratings share a TE ellipse construction. Pin the optical
+# assumptions here so that a change to gdsfactory defaults cannot shift the
+# period. Each PDK supplies its own input cross-section and trench layer.
+_grating_coupler_elliptical = partial(
+    gf.c.grating_coupler_elliptical_trenches,
+    polarization="te",
+    taper_length=16.6,
+    taper_angle=30.0,
+    trenches_extra_angle=9.0,
+    fiber_angle=15.0,
+    neff=2.638,
+    ncladding=1.443,
+    p_start=26,
+    n_periods=30,
+    end_straight_length=0.2,
+)
+
+
+def _grating_band(cross_section: CrossSectionSpec, presets: Mapping[str, str]) -> str:
+    """A named core keeps the design band when a width override changes the XS hash."""
+    xs = gf.get_cross_section(cross_section)
+    band = xs.sections[0].name
+    if band not in presets:
+        raise ValueError(
+            f"Unknown grating band for {xs.name}. Use one of {tuple(presets)}."
+        )
+    return band
+
+
+def _band_grating_coupler(
+    cross_section: CrossSectionSpec, presets: Mapping[str, str]
+) -> ComponentSpec:
+    """Keep preset names in default netlists and custom widths on array inputs."""
+    xs = gf.get_cross_section(cross_section)
+    band = _grating_band(xs, presets)
+    if xs.name == band:
+        return presets[band]
+    return gf.get_component(presets[band], cross_section=xs)
 
 
 def _grating_coupler_rectangular(
@@ -21,15 +64,19 @@ def _grating_coupler_rectangular(
     fill_factor: float,
     length_taper: float,
     width_grating: float,
-    length_grating: float,
+    length_grating: float | None = None,
+    length_end: float = 0.0,
     grating_offset: float,
     teeth_overhang: float,
     wavelength: float,
     cross_section: CrossSectionSpec,
     layer_grating: LayerSpec,
+    gap_min: float,
+    design_rules: str,
+    fiber_width: float | None = None,
     fiber_angle: float = 10.0,
 ) -> gf.Component:
-    """Hand-drawn rectangular grating coupler of the Cornerstone SOI platforms.
+    """Rectangular grating coupler of the CORNERSTONE SOI and SiN platforms.
 
     A linear taper from the waveguide (o1) to a ``width_grating`` wide
     section of total length ``length_taper + length_grating``, with
@@ -44,27 +91,58 @@ def _grating_coupler_rectangular(
         fill_factor: etched tooth width as a fraction of the period.
         length_taper: length of the taper up to the grating width in um.
         width_grating: waveguide width under the grating in um.
-        length_grating: length of the full-width waveguide after the taper.
+        length_grating: fixed length of the full-width section after the taper.
+        length_end: margin after the last tooth when length_grating is omitted.
         grating_offset: distance from the end of the taper to the first tooth.
         teeth_overhang: how far the teeth extend beyond each side of the waveguide.
         wavelength: design centre wavelength in um (stored in info).
         cross_section: cross-section of the waveguide port.
         layer_grating: layer of the etched teeth.
+        gap_min: minimum unetched ridge between adjacent teeth in um.
+        design_rules: source of the ridge minimum.
+        fiber_width: width of o2, defaulting to the waveguide width under the teeth.
         fiber_angle: fiber angle in degrees (stored in info).
     """
+    if not isinstance(n_periods, int | np.integer) or n_periods < 1:
+        raise ValueError("n_periods must be a positive integer")
+    if period <= 0 or not 0 < fill_factor < 1:
+        raise ValueError("period must be positive and fill_factor between 0 and 1")
+    if (
+        length_taper <= 0
+        or width_grating <= 0
+        or width_grating + 2 * teeth_overhang <= 0
+    ):
+        raise ValueError("Taper length, slab width and tooth width must be positive")
+    if grating_offset < 0 or length_end < 0:
+        raise ValueError("Grating start and end margins must be non-negative")
+
+    # Snap absolute positions so fractional pitches do not accumulate rounding
+    # error. The narrowest drawn ridge can be smaller than period * (1 - fill_factor).
+    snap = gf.snap.snap_to_grid
+    tooth = snap(period * fill_factor)
+    if tooth <= 0:
+        raise ValueError("Etched tooth width must span at least one grid unit")
+    starts = snap(length_taper + grating_offset + np.arange(n_periods) * period)
+    if n_periods > 1:
+        gap = snap(float(np.min(np.diff(starts))) - tooth)
+        check_min("gap between teeth", gap, gap_min, design_rules)
+    last = float(starts[-1]) + tooth
+    if length_grating is None:
+        x2 = snap(last + length_end)
+    else:
+        x2 = snap(length_taper + length_grating)
+        if x2 < snap(last):
+            raise ValueError("length_grating must cover all etched teeth")
+
     xs = gf.get_cross_section(cross_section)
     w0, w1 = xs.width / 2, width_grating / 2
     x1 = length_taper
-    x2 = length_taper + length_grating
     c = gf.Component()
     c.add_polygon(
         [(0, -w0), (x1, -w1), (x2, -w1), (x2, w1), (x1, w1), (0, w0)], layer=xs.layer
     )
-    tooth = gf.snap.snap_to_grid(period * fill_factor)
     y = width_grating / 2 + teeth_overhang
-    x0 = length_taper + grating_offset
-    for i in range(n_periods):
-        xmin = gf.snap.snap_to_grid(x0 + i * period)
+    for xmin in starts:
         c.add_polygon(
             [(xmin, -y), (xmin + tooth, -y), (xmin + tooth, y), (xmin, y)],
             layer=layer_grating,
@@ -81,9 +159,9 @@ def _grating_coupler_rectangular(
     c.add_port(
         name="o2",
         port_type="vertical_te",
-        center=(gf.snap.snap_to_grid(x0 + ((n_periods - 1) * period + tooth) / 2), 0),
+        center=(snap((float(starts[0]) + last) / 2), 0),
         orientation=0,
-        width=width_grating,
+        width=width_grating if fiber_width is None else fiber_width,
         layer=layer_grating,
     )
     c.info["polarization"] = "te"

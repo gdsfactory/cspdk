@@ -27,10 +27,17 @@ from typing import NamedTuple
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length, _optical_model, _sdict_models
+from cspdk._models import (
+    _bend_s_length,
+    _euler_length,
+    _grating_model,
+    _mmi1x2_model,
+    _mmi2x2_model,
+    _sdict_models,
+    _straight_model,
+)
 
 nm = 1e-3
 
@@ -66,12 +73,6 @@ def _band(cross_section: str) -> Band:
             f"expected one of {sorted(BANDS)}."
         )
         raise ValueError(msg) from None
-
-
-_straight_model = _optical_model(sm.straight, 1, 1)
-_mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
-_mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
-_grating_model = _optical_model(sm.grating_coupler, 1, 1)
 
 
 ################

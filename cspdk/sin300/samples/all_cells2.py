@@ -1,13 +1,9 @@
-"""Debug cells with port position issues in library."""
+"""Compare the C- and O-band couplers and their optical ports in KLayout."""
 
 import gdsfactory as gf
 
-from cspdk.sin300 import PDK
+from cspdk.sin300 import PDK, cells
 
 if __name__ == "__main__":
     PDK.activate()
-    cell_name = "coupler"
-    cell_name = "coupler_nc"
-    cell_name = "coupler_no"
-    c = gf.get_component(cell_name)
-    c.show()
+    gf.grid([cells.coupler_nc(), cells.coupler_no()], shape=(2, 1)).show()

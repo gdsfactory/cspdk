@@ -52,12 +52,19 @@ from collections.abc import Callable
 from functools import partial
 
 import jax.numpy as jnp
-import numpy as np
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length, _optical_model, _sdict_models
+from cspdk._models import (
+    _ONE_DB_PER_FWHM,
+    _bend_s_length,
+    _euler_length,
+    _grating_model,
+    _mmi1x2_model,
+    _mmi2x2_model,
+    _sdict_models,
+    _straight_model,
+)
 
 nm = 1e-3
 
@@ -69,9 +76,6 @@ WAVEGUIDES: dict[str, dict[str, float]] = {
     "xs_rc500": {"wl0": 1.55, "neff": 2.990, "ng": 3.881, "radius": 25.0},
     "xs_ro500": {"wl0": 1.31, "neff": 3.099, "ng": 3.933, "radius": 25.0},
 }
-
-# 1 dB full width of a Gaussian in units of its 3 dB full width.
-_ONE_DB_PER_FWHM = float(np.sqrt(np.log(10**0.1) / np.log(2)))
 
 GRATING_WL0 = 1.56
 GRATING_LOSS_DB = 5.5
@@ -85,12 +89,6 @@ MMI_FWHM = 0.2
 # The xs_ro500 entries are O-band placeholders (see module docstring).
 MMI_WL0: dict[str, float] = {"xs_rc500": 1.55, "xs_ro500": 1.31}
 GRATING_WL0S: dict[str, float] = {"xs_rc500": GRATING_WL0, "xs_ro500": 1.31}
-
-
-_straight_model = _optical_model(sm.straight, 1, 1)
-_mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
-_mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
-_grating_model = _optical_model(sm.grating_coupler, 1, 1)
 
 
 def _lookup(table: dict, cross_section: str):

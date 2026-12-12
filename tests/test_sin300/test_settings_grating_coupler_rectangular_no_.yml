@@ -1,8 +1,8 @@
 info:
-  fiber_angle: 20
+  fiber_angle: 7
   polarization: te
   wavelength: 1.31
-name: grating_coupler_rectangular_P0p964_NP30_LT200_W1p31_CSx_a137df10
+name: grating_coupler_rectangular_P0p964_NP30_LT200_W1p31_CSx_1b48d271
 ports:
   o1:
     center:
@@ -24,7 +24,7 @@ ports:
     width: 10
 settings:
   cross_section: xs_no
-  fiber_angle: 20
+  fiber_angle: 7
   fill_factor: 0.5
   grating_offset: 0.342
   length_grating: 32.953

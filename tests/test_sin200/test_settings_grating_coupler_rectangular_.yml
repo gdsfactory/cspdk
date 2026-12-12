@@ -3,7 +3,7 @@ info:
   period: 0.668
   polarization: te
   wavelength: 0.78
-name: grating_coupler_rectangular_P0p668_NP30_FF0p5_LT200_WS6_1f0efbca
+name: grating_coupler_rectangular_PNone_NP30_FFNone_LT200_WSN_27ca924c
 ports:
   o1:
     center:
@@ -25,13 +25,5 @@ ports:
     width: 7
 settings:
   cross_section: xs_n780
-  fiber_angle: 22
-  fill_factor: 0.5
-  length_end: 10
-  length_start: 3.594
   length_taper: 200
   n_periods: 30
-  period: 0.668
-  wavelength: 0.78
-  width_grating: 7
-  width_slab: 6

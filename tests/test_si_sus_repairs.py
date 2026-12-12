@@ -10,10 +10,12 @@ import klayout.db as kdb
 import numpy as np
 import pytest
 import sax
+from _foundry import FOUNDRY
 
 from cspdk.si_sus import PDK, cells, models
-from cspdk.si_sus.config import PATH
 from cspdk.si_sus.tech import LAYER, TECH
+
+GDS = FOUNDRY / "si_sus"
 
 MIN_GAP = 180  # nm, MPW #7 Table 2, 'CORNERSTONE to bias', layer 404
 MIN_FEATURE = 270  # nm
@@ -27,7 +29,7 @@ def activate_pdk():
 
 def _foundry(name: str) -> kdb.Region:
     layout = kdb.Layout()
-    layout.read(str(PATH.gds / f"Suspendedsilicon500nm_3800nm_TE_{name}.gds"))
+    layout.read(str(GDS / f"Suspendedsilicon500nm_3800nm_TE_{name}.gds"))
     return _flat(layout.top_cell().begin_shapes_rec(layout.find_layer(404, 0)))
 
 

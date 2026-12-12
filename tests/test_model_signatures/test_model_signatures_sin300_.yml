@@ -2,21 +2,21 @@ bend_circular:
   angle: 90.0
   cross_section: xs_nc
   length: null
-  loss: 0.03
+  loss: null
   radius: 80.0
   wl: 1.55
 bend_circular_nc:
   angle: 90.0
   cross_section: xs_nc
   length: null
-  loss: 0.03
+  loss: null
   radius: 80.0
   wl: 1.55
 bend_circular_no:
   angle: 90.0
   cross_section: xs_no
   length: null
-  loss: 0.03
+  loss: null
   radius: 60.0
   wl: 1.31
 bend_euler:
@@ -96,22 +96,32 @@ grating_coupler_elliptical_no:
   wl: 1.31
   wl0: 1.31
 grating_coupler_rectangular:
+  bandwidth: null
   cross_section: xs_nc
-  wl: 1.55
-grating_coupler_rectangular_nc:
-  bandwidth: 0.035
-  loss: 6
+  fiber_angle: null
+  loss: null
   reflection: 0.0
   reflection_fiber: 0.0
   wl: 1.55
-  wl0: 1.55
+  wl0: null
+grating_coupler_rectangular_nc:
+  bandwidth: null
+  cross_section: xs_nc
+  fiber_angle: 20.0
+  loss: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  wl: 1.55
+  wl0: null
 grating_coupler_rectangular_no:
-  bandwidth: 0.035
-  loss: 6
+  bandwidth: null
+  cross_section: xs_no
+  fiber_angle: 7.0
+  loss: null
   reflection: 0.0
   reflection_fiber: 0.0
   wl: 1.31
-  wl0: 1.31
+  wl0: null
 mmi1x2:
   cross_section: xs_nc
   loss_dB: 0.3
@@ -158,15 +168,15 @@ straight:
 straight_nc:
   length: 10.0
   loss: 0.0
-  neff: 1.6
-  ng: 1.95
+  neff: 1.5978
+  ng: 1.968
   wl: 1.55
   wl0: 1.55
 straight_no:
   length: 10.0
   loss: 0.0
-  neff: 1.63
-  ng: 2.0
+  neff: 1.6337
+  ng: 2.0292
   wl: 1.31
   wl0: 1.31
 taper:

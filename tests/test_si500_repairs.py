@@ -6,6 +6,7 @@ import inspect
 import runpy
 import subprocess
 import sys
+from itertools import pairwise
 
 import gdsfactory as gf
 import jax
@@ -15,9 +16,12 @@ import matplotlib
 import numpy as np
 import pytest
 import sax
+from _foundry import FOUNDRY, foundry_region
 
 from cspdk.si500 import LAYER_STACK, PDK, cells, models, tech
 from cspdk.si500.config import PATH
+
+GDS = FOUNDRY / "si500"
 
 
 @pytest.fixture(autouse=True)
@@ -26,22 +30,13 @@ def activate_pdk():
     PDK.activate()
 
 
-def _foundry_region(filename, layer):
-    layout = kdb.Layout()
-    layout.read(str(PATH.gds / filename))
-    region = kdb.Region(
-        layout.top_cell().begin_shapes_rec(layout.find_layer(layer, 0))
-    ).merged()
-    return region, layout.dbu
-
-
 @pytest.mark.parametrize(
     ("name", "kind"),
     [("mmi1x2", "2x1"), ("mmi1x2_rc", "2x1"), ("mmi2x2", "2x2"), ("mmi2x2_rc", "2x2")],
 )
 def test_mmi_matches_foundry(name, kind):
     """Match the foundry MMI polygon once its 10 um port straights are removed."""
-    reference, dbu = _foundry_region(f"SOI500nm_1550nm_TE_RIB_{kind}_MMI.gds", 3)
+    reference, dbu = foundry_region(GDS / f"SOI500nm_1550nm_TE_RIB_{kind}_MMI.gds", 3)
     reference &= kdb.Region(reference.bbox().enlarged(-int(10 / dbu), 0))
     component = getattr(cells, name)()
     assert component.kcl.dbu == dbu
@@ -57,10 +52,29 @@ def test_mmi_matches_foundry(name, kind):
 @pytest.mark.parametrize(("layer", "number"), [("WG", 3), ("GRA", 6)])
 def test_grating_matches_foundry(name, layer, number):
     """Waveguide outline and all 60 teeth match the foundry grating in place."""
-    reference, _ = _foundry_region("SOI500nm_1550nm_TE_RIB_Grating_Coupler.gds", number)
+    reference, _ = foundry_region(
+        GDS / "SOI500nm_1550nm_TE_RIB_Grating_Coupler.gds", number
+    )
     actual = getattr(cells, name)().get_region(layer).merged()
     assert actual.count() == reference.count()
     assert (actual ^ reference).is_empty()
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [cells.grating_coupler_elliptical_rc, cells.grating_coupler_elliptical_ro],
+)
+def test_elliptical_ridge_width(factory) -> None:
+    """The specified width is the unetched gap measured along the centre line."""
+    c = factory(grating_line_width=0.375)
+    assert c.info["period"] == factory().info["period"]
+    trenches = c.get_region("GRA")
+    centre = kdb.Region(kdb.Box(0, 0, trenches.bbox().right, 1))
+    cuts = sorted((p.bbox().left, p.bbox().right) for p in (trenches & centre).each())
+    assert len(cuts) == 31
+    gap = round(0.375 / c.kcl.dbu)
+    for (_, right), (left, _) in pairwise(cuts):
+        assert abs(left - right - gap) <= 1
 
 
 @pytest.mark.parametrize("name", ["bend_circular", "bend_circular_rc"])
@@ -70,7 +84,9 @@ def test_bend_matches_foundry(name):
     The foundry bend has ~26 nm straight stubs at both ends, so differences
     up to 30 nm wide are tolerated.
     """
-    reference, dbu = _foundry_region("SOI500nm_1550nm_TE_RIB_90_Degree_Bend.gds", 3)
+    reference, dbu = foundry_region(
+        GDS / "SOI500nm_1550nm_TE_RIB_90_Degree_Bend.gds", 3
+    )
     component = getattr(cells, name)()
     assert component.info["radius"] == tech.TECH.radius_rc == 25
     # foundry bend runs north from (0..w, 0) and turns east: mirror about y = x
@@ -109,7 +125,7 @@ def test_route_bundle_separation():
 def test_die_matches_packaging_template():
     """Gratings, loopbacks, pads and outline match the foundry template."""
     layout = kdb.Layout()
-    layout.read(str(PATH.gds / "Cell0_SOI500_Full_1550nm_Packaging_Template.gds"))
+    layout.read(str(GDS / "Cell0_SOI500_Full_1550nm_Packaging_Template.gds"))
     top = layout.top_cell()
     die = cells.die()
     for layer, number, tolerance in (
