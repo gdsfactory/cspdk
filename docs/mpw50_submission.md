@@ -79,6 +79,33 @@ The guideline describes three add-on services, each with its own cost and longer
 
 Photodiode and laser integration both require the access cost with heaters. Graphene integration can't be combined with laser or photodiode integration.
 
+### Adjusting a device layout
+
+The default layouts match the Run 50 template on every layer. The three
+examples below are separate designs for exploring geometry. Dimensions are
+in µm. Confirm modified layouts with CORNERSTONE before submission.
+
+```python
+from functools import partial
+from cspdk.si220 import PDK, cells
+
+PDK.activate()
+
+# Set the detector dimensions independently of its two grating leads.
+detector = partial(cells.graphene_pte, graphene_length=54, pad_height=70)
+test_device = cells.graphene_pte_with_gc(device=detector, extension=120)
+
+# Route e1 (cathode) north and e2 (anode) south without moving the bumps.
+receiver = cells.photodiode_integrated(lead_length=400, lead_width=12)
+
+# Move the test fibre row while keeping the laser and output port in place.
+laser_die = cells.laser_half_with_gc(grating_height=925)
+```
+
+The laser's 220 nm tip triggers the standard waveguide width check even at
+the template dimensions. Check the marker location before treating it as
+the known tip exception.
+
 ## 5. Submit
 
 Upload the GDSII or OASIS file and a purchase order through CORNERSTONE's mask submission form, linked from the guideline, before the deadline. You must have signed up for the call first.
