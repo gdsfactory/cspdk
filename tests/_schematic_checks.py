@@ -67,6 +67,9 @@ def check_symbol_present(pdk) -> None:
         found = True
         s = factory.get_schematic()
         assert s.info["symbol"], f"{_name} has empty symbol"
+        if _name in pdk.models or s.info["models"]:
+            assert factory.has_metadata(), _name
+            assert factory.get_metadata().models == s.info["models"], _name
     assert found, "no schematic-driven cells"
 
 
