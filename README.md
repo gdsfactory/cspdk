@@ -94,11 +94,34 @@ make dev
 
 ## Tests
 
-Run the test suite:
+Run the test suite with `make test`.
+
+### Default-cell DRC
+
+The Default cell DRC workflow builds one layout for each process. Each default cell has
+at least 250 µm of clearance. The job archives the flat layout, a JSON map
+of cell bounding boxes and exclusions, and the KLayout report when available.
+Without service credentials the job checks the build only.
+
+To inspect the Si340 layout locally, run
 
 ```bash
-make test
+uv run python scripts/drc_cells.py build si340 build/check
 ```
+
+**These grids contain deliberately invalid geometry. Do not submit them for
+fabrication.** The narrow line, narrow gap and applicable grating controls
+must trigger their expected rules. To check a downloaded CI artifact,
+extract it into a separate directory and run
+`uv run python scripts/drc_cells.py check <directory>`. The checker rejects
+missing controls, unassigned markers and unexpected violations. It reports
+the six known Run 50 laser width exceptions and the Si220 Y-splitter gap
+separately. A second marker on the same cell and rule fails the check.
+
+The six [Si220 laser sites](https://github.com/gdsfactory/cspdk/blob/main/references/components.md#integrated-laser-sc-pp-23-25-dg-section-42)
+use the 220 nm tip from the Run 50 template, which triggers the width check.
+The geometry tests compare every layer at the default settings. Confirm
+changes to the tip length or grating height with CORNERSTONE before submission.
 
 ## Release
 
