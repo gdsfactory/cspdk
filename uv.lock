@@ -850,6 +850,7 @@ dependencies = [
 [package.optional-dependencies]
 dev = [
     { name = "doroutes" },
+    { name = "elvis-lvs" },
     { name = "jsondiff" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -873,6 +874,7 @@ docs = [
 requires-dist = [
     { name = "circulax", specifier = ">=0.2.7" },
     { name = "doroutes", marker = "extra == 'dev'" },
+    { name = "elvis-lvs", marker = "extra == 'dev'", specifier = ">=0.2.1" },
     { name = "gdsfactory", specifier = "~=9.51.0" },
     { name = "gdsfactoryplus" },
     { name = "gplugins", extras = ["sax", "femwell", "tidy3d"], specifier = "~=2.1.0" },
