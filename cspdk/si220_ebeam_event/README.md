@@ -29,24 +29,28 @@ minimum bend radius.
 
 ## Mask preparation
 
-The foundry sizes 3/0 by +5 µm into 3/1, then merges 4/0 + 6/0 + (3/1 − 3/0)
-into 4/0, so every core gets a 5 µm etched trench. `post_process` returns a
+The foundry sizes 3/0 by +3 µm into 3/1, then merges 4/0 + 6/0 + (3/1 − 3/0)
+into 4/0, so every core gets a 3 µm etched trench. `post_process` returns a
 flat copy with the result on 4/0; `exposure_region` returns it as a klayout
 region.
 
 The 200 nm rules also apply to the merged 4/0. Plain sizing breaks them on the
-outer edge of the trenches, at least 5 µm from any core, so cspdk smooths 3/1
+outer edge of the trenches, at least 3 µm from any core, so cspdk smooths 3/1
 and etches any gap in it narrower than 210 nm, such as the point of Si where a
 ring's trench meets its bus trench. CORNERSTONE agreed to this. Gaps formed by
 drawn 4/0 or 6/0 are left for `check` to report.
 
 ## Design rules
 
+The 11 December 2026 dry-run update specifies a 3 µm bias and a 1.5 mm²
+allowance. We interpret the allowance as the total area written on layer
+4/0, including trenches. The die outline remains 6 × 3 mm.
+
 | Rule | Check |
 |------|-------|
 | `WG`, `EXPOSURE`, `GRA` `.W`/`.S` | 200 nm minimum feature/gap on 3/0, 4/0 (as drawn), 6/0 |
 | `MERGED.W`/`.S` | the same on the merged 4/0 |
-| `EXPOSURE.A` | merged 4/0 at most 2,000,000 µm² |
+| `EXPOSURE.A` | merged 4/0 at most 1,500,000 µm² |
 | `DESIGN.SIZE` | design fits in 6 mm (east-west) × 3 mm, and inside FLOORPLAN if drawn |
 | `TRENCH_TMP.R` | nothing drawn on 3/1 |
 | `ROUTING.E` | no failed routes (markers on 1000/0) |
