@@ -1,21 +1,25 @@
-# Cornerstone Si SOI 340 nm Sample Project
+# CORNERSTONE Si340 sample project
 
-Sample designs for the **Cornerstone 340 nm silicon-on-insulator** platform, built with
-[GDSFactory+](https://gdsfactory.com) and the open-source Cornerstone PDK
-(`cspdk.si340`). The sample covers: C-band strip (`_sc`, cross-section `xs_sc340`), O-band strip (`_so`, cross-section `xs_so340`), C-band rib (`_rc`, cross-section `xs_rc340`).
-
-⚠ **Notice:** This project requires an active **GDSFactory+** subscription.
-To learn more, visit **[GDSFactory.com](https://GDSFactory.com)**.
-
-## What's inside
-
-- **`mycspdk/samples/mzi_with_gratings.py`**: the same circuit in Python for every
-  band, plus `mzi_spectrum()`, which simulates both outputs with SAX.
-
-## Getting started
+Compare three heater lengths against passive references on a 12-device
+C-band Mach–Zehnder interferometer (MZI) die. Run from this directory.
 
 ```bash
-uv sync --all-extras
-uv run gfp test   # build every cell in the project
-uv run python mycspdk/samples/mzi_with_gratings.py   # show the layout and spectra
+uv sync
+uv run python -m mycspdk
+uv run pytest -q
 ```
+
+Open `build/thermal_mzi_die.gds` and use `build/thermal_mzi_die.csv` to
+locate 36 fibre ports (`vertical_te`) and 18 probe centres (`pad`) in µm
+from the die centre. Start with `H0_D50` and compare it with `H200_D50`.
+The rib gratings and heater response require characterisation.
+
+See the [measurement guide](MEASUREMENTS.md) for the device map and
+limitations. Run `uv run python mycspdk/samples/mzi_with_gratings.py`
+to view the passive MZI and plot its SAX spectra.
+
+The optional `uv run gfp test` command requires an active
+[GDSFactory+](https://gdsfactory.com) subscription.
+
+In GDSFactory+ v2, open the [rib MZI with three gratings](mycspdk/mzi_gratings_rc.gsch)
+to edit the schematic. The output fibres are 500 µm apart.
