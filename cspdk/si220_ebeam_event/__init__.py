@@ -4,9 +4,9 @@ from functools import lru_cache
 
 from gdsfactory.config import CONF
 from gdsfactory.cross_section import get_cross_sections
-from gdsfactory.get_factories import get_cells
 from gdsfactory.pdk import Pdk
 
+from cspdk._schematic import get_cells_with_models
 from cspdk.si220_ebeam_event import cells, config, tech
 from cspdk.si220_ebeam_event.config import PATH
 from cspdk.si220_ebeam_event.drc import Violation, check
@@ -21,7 +21,7 @@ from cspdk.si220_ebeam_event.tech import (
 )
 
 _models = get_models()
-_cells = get_cells(cells)
+_cells = get_cells_with_models(cells)
 _cross_sections = get_cross_sections(tech)
 
 CONF.pdk = "cspdk.si220_ebeam_event"
