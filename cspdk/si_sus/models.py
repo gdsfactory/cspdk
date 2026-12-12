@@ -17,10 +17,9 @@ from collections.abc import Callable
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _euler_length, _optical_model
+from cspdk._models import _euler_length, _grating_model, _straight_model
 from cspdk.si_sus.tech import TECH
 
 FloatArray = NDArray[jnp.floating]
@@ -33,10 +32,6 @@ NG = 3.7328
 LOSS_DB_CM = 5.0
 GRATING_LOSS_DB = 6.0
 GRATING_BANDWIDTH = 0.15
-
-
-_straight_model = _optical_model(sm.straight, 1, 1)
-_grating_model = _optical_model(sm.grating_coupler, 1, 1)
 
 
 ################

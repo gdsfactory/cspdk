@@ -2,7 +2,7 @@ info:
   period: 0.668
   polarization: te
   wavelength: 0.78
-name: grating_coupler_elliptical_W0p78_GLW0p334_N1p7082_FA22_CSxs_n780
+name: grating_coupler_elliptical_WNone_GLWNone_NNone_FANone_CSxs_n780
 ports:
   o1:
     center:
@@ -24,7 +24,3 @@ ports:
     width: 10
 settings:
   cross_section: xs_n780
-  fiber_angle: 22
-  grating_line_width: 0.334
-  neff: 1.708
-  wavelength: 0.78

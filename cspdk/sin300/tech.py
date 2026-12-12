@@ -121,6 +121,8 @@ class Tech:
     radius_no = 30
     width_nc = 1.20
     width_no = 0.95
+    fiber_angle_nc = 20.0
+    fiber_angle_no = 7.0
 
     # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
     # the gap between waveguides, and the unetched ridge between grating trenches.
@@ -146,6 +148,7 @@ def xs_nc(width=Tech.width_nc, radius=Tech.radius_nc, **kwargs) -> gf.CrossSecti
     """Returns nitride cband cross-section."""
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_nc")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -156,6 +159,7 @@ def xs_no(width=Tech.width_no, radius=Tech.radius_no, **kwargs) -> gf.CrossSecti
     """Returns nitride oband cross-section."""
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_no")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]

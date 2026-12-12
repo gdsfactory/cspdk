@@ -136,6 +136,9 @@ def test_model_defaults_work_in_circulax(model, request) -> None:
     allowed = (
         NONE_DEFAULTS_ALLOWED_SI220 if flavour == "si220" else NONE_DEFAULTS_ALLOWED
     )
+    if request.node.callspec.id.startswith("sin300-grating_coupler_rectangular"):
+        # The band selects the alignment angle, which determines the peak wavelength.
+        allowed = allowed | {"fiber_angle", "wl0"}
     none_defaults = {k for k, v in defaults.items() if v is None}
     assert none_defaults <= allowed, none_defaults
 

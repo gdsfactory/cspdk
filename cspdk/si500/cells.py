@@ -1,7 +1,8 @@
 """This module contains the building blocks of the cspdk.si500 library.
 
 Foundry-matched defaults follow the CORNERSTONE 500 nm SOI standard
-components (42nd call) and the reference GDS files in ``cspdk/si500/gds``.
+components (42nd call) and the reference GDS files in
+``tests/fixtures/foundry/si500``.
 
 The 500 nm platform is C-band (1550 nm) only. The ``_ro`` (O-band rib)
 variants have no foundry basis: they reuse the C-band component geometry on
@@ -19,7 +20,7 @@ from gdsfactory.typings import (
     Size,
 )
 
-from cspdk._cells import _grating_coupler_rectangular
+from cspdk._cells import _grating_coupler_elliptical, _grating_coupler_rectangular
 from cspdk._checks import check_min
 from cspdk.si500._schematic import (
     bend_circular_schematic,
@@ -407,6 +408,8 @@ def grating_coupler_rectangular(
         cross_section: a cross section or its name or a function generating a cross section.
     """
     return _grating_coupler_rectangular(
+        gap_min=TECH.grating_gap_min,
+        design_rules=TECH.design_rules,
         period=period,
         n_periods=n_periods,
         fill_factor=fill_factor,
@@ -445,22 +448,17 @@ def grating_coupler_elliptical(
     grating_line_width: float = 0.35,
     cross_section="xs_rc500",
 ) -> gf.Component:
-    """A grating coupler with curved but parallel teeth.
+    """TE grating with elliptical trenches and a 30 degree fan.
 
-    ``grating_line_width`` is the width of the unetched ridge between two
-    trenches (GDS 6). The CORNERSTONE SOI pre-DRC deck limits GDS 6 gaps narrower
-    than 350 nm to 20 um length, and the ridges here are longer arcs, so they are
-    350 nm wide (as for si220). The optics are not re-optimised for the wider
-    ridge: the period still follows ``wavelength`` with the same ``neff``, so the
-    centre wavelength and coupling efficiency shift somewhat (most at O-band,
-    where the ridge fill factor rises from about 43% to 60%); simulate the
-    grating before relying on its passband.
+    The 350 nm default ridge width accounts for the SOI pre-DRC rule on
+    narrow gaps longer than 20 µm. Changing the ridge width leaves the
+    period fixed at a given wavelength. Simulate the passband before use,
+    especially in the O-band.
 
     Args:
-        wavelength: the center wavelength for which the grating is designed.
-        grating_line_width: width of the unetched ridge between trenches, in um.
-            Keep it at 0.35 or more to pass the CORNERSTONE deck.
-        cross_section: a cross section or its name or a function generating a cross section.
+        wavelength: Design wavelength in µm.
+        grating_line_width: Unetched ridge width between trenches in µm.
+        cross_section: Input waveguide cross-section.
     """
     check_min(
         "grating_line_width",
@@ -468,20 +466,10 @@ def grating_coupler_elliptical(
         TECH.grating_gap_min,
         TECH.design_rules,
     )
-    return gf.c.grating_coupler_elliptical_trenches(
-        polarization="te",
+    return _grating_coupler_elliptical(
         wavelength=wavelength,
         grating_line_width=grating_line_width,
-        taper_length=16.6,
-        taper_angle=30.0,
-        trenches_extra_angle=9.0,
-        fiber_angle=15.0,
-        neff=2.638,
-        ncladding=1.443,
         layer_trench=LAYER.GRA,
-        p_start=26,
-        n_periods=30,
-        end_straight_length=0.2,
         cross_section=cross_section,
     )
 

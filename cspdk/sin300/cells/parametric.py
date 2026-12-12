@@ -1,11 +1,10 @@
-"""This module contains the building blocks for the SiN300 technology."""
+"""Parametric SiN300 building blocks."""
 
 import math
 from functools import partial
 
 import gdsfactory as gf
 from gdsfactory.component import Component
-from gdsfactory.cross_section import CrossSection
 from gdsfactory.typings import (
     CrossSectionSpec,
     Ints,
@@ -13,7 +12,13 @@ from gdsfactory.typings import (
     Size,
 )
 
-from cspdk._cells import _grating_coupler_rectangular, _heater, _heater_gap
+from cspdk._cells import (
+    _band_grating_coupler,
+    _grating_band,
+    _grating_coupler_rectangular,
+    _heater,
+    _heater_gap,
+)
 from cspdk._checks import check_min
 from cspdk.sin300._schematic import (
     bend_circular_schematic,
@@ -31,7 +36,6 @@ from cspdk.sin300._schematic import (
     taper_schematic,
     wire_corner_schematic,
 )
-from cspdk.sin300.config import PATH
 from cspdk.sin300.tech import LAYER, TECH, Tech
 
 ################
@@ -263,7 +267,7 @@ def mmi1x2(
 # The MPW-14 template and the standard-components PDF put the outputs 2.9 um
 # off-axis (a 0.3 um gap at the body); the older library GDS had 2.95 um.
 mmi1x2_nc = partial(mmi1x2, length_mmi=64.7, cross_section="xs_nc")
-# Dimensions from the bundled SiN300nm_1310nm_TE_STRIP_2x1_MMI.gds.
+# Dimensions from the foundry layout SiN300nm_1310nm_TE_STRIP_2x1_MMI.gds.
 mmi1x2_no = partial(
     mmi1x2,
     length_mmi=42.0,
@@ -313,7 +317,7 @@ def mmi2x2(
 
 
 mmi2x2_nc = partial(mmi2x2, length_mmi=232.0, cross_section="xs_nc")
-# Dimensions from the bundled SiN300nm_1310nm_TE_STRIP_2x2_MMI.gds.
+# Dimensions from the foundry layout SiN300nm_1310nm_TE_STRIP_2x2_MMI.gds.
 mmi2x2_no = partial(
     mmi2x2,
     length_mmi=126.0,
@@ -389,27 +393,42 @@ coupler_no = partial(coupler, cross_section="xs_no")
 ##############################
 
 
+_GRATING_PRESETS = {
+    "xs_nc": "grating_coupler_rectangular_nc",
+    "xs_no": "grating_coupler_rectangular_no",
+}
+
+_GRATING_NC = dict(
+    period=1.32, length_grating=43.455, wavelength=1.55, fiber_angle=Tech.fiber_angle_nc
+)
+_GRATING_NO = dict(
+    period=0.964,
+    length_grating=32.953,
+    wavelength=1.31,
+    fiber_angle=Tech.fiber_angle_no,
+)
+
+
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
 def grating_coupler_rectangular(
-    period: float = 1.32,
+    period: float | None = None,
     n_periods: int = 30,
     length_taper: float = 200.0,
-    wavelength: float = 1.55,
+    wavelength: float | None = None,
     cross_section: CrossSectionSpec = "xs_nc",
     *,
     fill_factor: float = 0.5,
     width_grating: float = 10.0,
-    length_grating: float = 43.455,
+    length_grating: float | None = None,
     grating_offset: float = 0.342,
     teeth_overhang: float = 0.5,
-    fiber_angle: float = 20.0,
+    fiber_angle: float | None = None,
 ) -> Component:
     """A grating coupler with straight and parallel teeth.
 
-    Defaults reproduce the MPW #14 template's SiN300_1550nm_TE_strip_GC exactly,
-    and ``grating_coupler_rectangular_no`` its 1310 nm cell: a 200 um taper to a
-    10 um slab, and 30 trenches (50% etched, 11 um tall) starting 0.342 um
-    after the taper, as in the standard-components PDF.
+    The cross-section selects the MPW 14 template at 1550 or 1310 nm.
+    Both have a 200 um taper to a 10 um slab and 30 trenches starting
+    0.342 um after the taper. Explicit dimensions override the template.
 
     Args:
         period: grating period in um.
@@ -422,15 +441,22 @@ def grating_coupler_rectangular(
         length_grating: slab length after the taper in um.
         grating_offset: distance from the end of the taper to the first trench in um.
         teeth_overhang: how far the trenches extend beyond each side of the slab in um.
-        fiber_angle: fibre angle in degrees (PDF: 19-20 at 1550 nm, 7-11 at 1310 nm).
+        fiber_angle: fibre angle in degrees. Defaults to 20° for C and 7° for O.
+            This describes fibre alignment and does not change the mask.
     """
-    check_min(
-        "period*(1-fill_factor)",
-        period * (1 - fill_factor),
-        TECH.grating_gap_min,
-        TECH.design_rules,
-    )
+    is_oband = _grating_band(cross_section, _GRATING_PRESETS) == "xs_no"
+    defaults = _GRATING_NO if is_oband else _GRATING_NC
+    if period is None:
+        period = defaults["period"]
+    if length_grating is None:
+        length_grating = defaults["length_grating"]
+    if wavelength is None:
+        wavelength = defaults["wavelength"]
+    if fiber_angle is None:
+        fiber_angle = defaults["fiber_angle"]
     return _grating_coupler_rectangular(
+        gap_min=TECH.grating_gap_min,
+        design_rules=TECH.design_rules,
         period=period,
         n_periods=n_periods,
         fill_factor=fill_factor,
@@ -447,18 +473,10 @@ def grating_coupler_rectangular(
 
 
 grating_coupler_rectangular_nc = partial(
-    grating_coupler_rectangular,
-    period=1.32,
-    wavelength=1.55,
-    cross_section="xs_nc",
+    grating_coupler_rectangular, cross_section="xs_nc", **_GRATING_NC
 )
-
 grating_coupler_rectangular_no = partial(
-    grating_coupler_rectangular,
-    period=0.964,
-    length_grating=32.953,
-    wavelength=1.31,
-    cross_section="xs_no",
+    grating_coupler_rectangular, cross_section="xs_no", **_GRATING_NO
 )
 
 
@@ -599,9 +617,13 @@ mzi_no = partial(
 
 
 @gf.cell(tags=["cells"], schematic_function=pad_schematic)
-def pad() -> Component:
-    """An electrical pad."""
-    return gf.c.pad(layer=LAYER.PAD, size=(100.0, 100.0))
+def pad(size: Size = (100.0, 100.0)) -> Component:
+    """A rectangular bond pad with four edge ports and a central probe pin.
+
+    Args:
+        size: Pad width and height in µm.
+    """
+    return gf.c.pad(layer=LAYER.PAD, size=size)
 
 
 @gf.cell(tags=["cells"])
@@ -656,57 +678,6 @@ def heater(
         layer_heater=LAYER.HEATER,
         layer_pad=LAYER.PAD,
     )
-
-
-################
-# Photodiodes
-################
-# Flip-chip InGaAs photodiode sites (OSI Optoelectronics FCI-InGaAs-300B1),
-# imported from the MPW #14 GDS template and centred on the PD active area. The
-# PD layers (140/1, 147/1, 150/1) are information only; the two contact pads on
-# GDS 41 are the routing the PD is bonded to (design guidelines 5.1). Cathode
-# above, anode below, as in the standard-components PDF.
-
-
-def _add_photodiode_pads(c: Component) -> None:
-    """Add the cathode (e1) and anode (e2) pad ports on the outer pad edges."""
-    for name, center, orientation, width in (
-        ("e1", (0, 325), 90, 202),
-        ("e2", (0, -315), 270, 300),
-    ):
-        c.add_port(
-            name,
-            center=center,
-            orientation=orientation,
-            width=width,
-            layer=LAYER.PAD,
-            port_type="electrical",
-        )
-
-
-@gf.cell(tags=["fixed", "photodiode", "detector"])
-def photodiode() -> Component:
-    """Flip-chip InGaAs photodiode site with its contact pads and no waveguide.
-
-    Cornerstone MPW #14 cell ``SiN300_PD_FCI300B1_Plain``.
-    """
-    c = gf.import_gds(PATH.gds / "SiN300_PD_FCI300B1_Plain.gds")
-    _add_photodiode_pads(c)
-    return c
-
-
-@gf.cell(tags=["fixed", "photodiode", "detector"])
-def photodiode_integrated() -> Component:
-    """Flip-chip InGaAs photodiode fed by a grating coupler under its active area.
-
-    Cornerstone MPW #14 cell ``SiN300_PD_FCI300B1_Integrated``: the 1550 nm
-    grating coupler is centred on the active area, and light enters through the
-    ``xs_nc`` strip waveguide port o1 at the east edge, (537, 0).
-    """
-    c = gf.import_gds(PATH.gds / "SiN300_PD_FCI300B1_Integrated.gds")
-    c.add_port("o1", center=(537, 0), orientation=0, cross_section="xs_nc")
-    _add_photodiode_pads(c)
-    return c
 
 
 @gf.cell(tags=["cells"])
@@ -777,20 +748,7 @@ def grating_coupler_array(
         radius: the radius of the loopback.
     """
     if grating_coupler is None:
-        if isinstance(cross_section, str):
-            xs = cross_section
-        elif callable(cross_section):
-            xs = cross_section().name
-        elif isinstance(cross_section, CrossSection):
-            xs = cross_section.name
-        else:
-            xs = ""
-        gcs = {
-            "xs_nc": "grating_coupler_rectangular_nc",
-            "xs_no": "grating_coupler_rectangular_no",
-        }
-        grating_coupler = gcs.get(xs, "grating_coupler_rectangular")
-    assert grating_coupler is not None
+        grating_coupler = _band_grating_coupler(cross_section, _GRATING_PRESETS)
     return gf.c.grating_coupler_array(
         grating_coupler=grating_coupler,
         pitch=pitch,
@@ -812,19 +770,7 @@ def die(cross_section="xs_nc") -> Component:
     Args:
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    if isinstance(cross_section, str):
-        xs = cross_section
-    elif callable(cross_section):
-        xs = cross_section().name
-    elif isinstance(cross_section, CrossSection):
-        xs = cross_section.name
-    else:
-        xs = ""
-    gcs = {
-        "xs_nc": "grating_coupler_rectangular_nc",
-        "xs_no": "grating_coupler_rectangular_no",
-    }
-    grating_coupler = gcs.get(xs, "grating_coupler_rectangular")
+    grating_coupler = _band_grating_coupler(cross_section, _GRATING_PRESETS)
     return gf.c.die_frame_with_pads(
         die_frame=partial(
             gf.c.die_frame, size=(11470.0, 4900.0), layer_floorplan=LAYER.FLOORPLAN
