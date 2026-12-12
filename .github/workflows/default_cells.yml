@@ -1,0 +1,74 @@
+name: Default cell DRC
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "cspdk/**"
+      - "!cspdk/*/model_sources.md"
+      - "!cspdk/*/models/*.nc"
+      - "!cspdk/*/samples/**"
+      - "scripts/drc_cells.py"
+      - ".github/workflows/default_cells.yml"
+      - "tests/test_drc_cells.py"
+  push:
+    branches: [main]
+    paths:
+      - "cspdk/**"
+      - "!cspdk/*/model_sources.md"
+      - "!cspdk/*/models/*.nc"
+      - "!cspdk/*/samples/**"
+      - "scripts/drc_cells.py"
+      - ".github/workflows/default_cells.yml"
+      - "tests/test_drc_cells.py"
+
+jobs:
+  cells:
+    name: Default cells (${{ matrix.flavour }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: [ge_on_si, si220, si220_ebeam_event, si220_student, si340, si500, si_sus, sin200, sin300]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - name: Build the layout and cell map
+        run: |
+          uv sync --locked --no-dev
+          uv run --no-sync python scripts/drc_cells.py build "${{ matrix.flavour }}" build/check
+      - name: Check the selected process and attribute markers
+        shell: bash
+        env:
+          GFP_API_KEY: ${{ secrets.GFP_API_KEY }}
+        run: |
+          if [[ -z "$GFP_API_KEY" ]]; then
+            echo "::warning::Layout built. Remote DRC unavailable without GFP_API_KEY."
+            echo "Layout built. No remote DRC result." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Use the same project as the shared all_cells job, always with an explicit process.
+          process=$(jq -er '.process' build/check/cells.json)
+          # A completed check can return a nonzero status for the control markers.
+          # Only log the process and status. Raw service diagnostics may contain URLs.
+          status=0
+          uv run --no-sync gfp check drc build/check/cells.gds \
+            --project "ci-${GITHUB_REPOSITORY#*/}-all-cells" --process "$process" \
+            --outpath build/check/cells.lyrdb >/dev/null 2>&1 || status=$?
+          echo "DRC process $process exited with status $status."
+          if [[ ! -s build/check/cells.lyrdb ]]; then
+            echo "::error::Missing or empty DRC report for $process (exit $status). Check the submission in GDSFactory+."
+            exit 1
+          fi
+          uv run --no-sync python scripts/drc_cells.py check build/check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save layout, cell map and DRC report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: default-cells-${{ matrix.flavour }}
+          path: build/check/
