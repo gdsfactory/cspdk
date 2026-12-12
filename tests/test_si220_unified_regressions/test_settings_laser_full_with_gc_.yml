@@ -1,5 +1,5 @@
 info: {}
-name: laser_full_with_gc
+name: laser_full_with_gc_TL100_GH800
 ports:
   o1:
     center:
@@ -19,4 +19,6 @@ ports:
     orientation: 180
     port_type: vertical_te
     width: 10
-settings: {}
+settings:
+  grating_height: 800
+  tip_length: 100

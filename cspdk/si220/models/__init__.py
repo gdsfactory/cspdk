@@ -14,8 +14,6 @@ from cspdk.si220.tech import get_band, is_rib
 
 from . import couplers, foundry, gratings, oband, waveguides
 
-sax.set_port_naming_strategy("optical")
-
 FloatArray = NDArray[jnp.floating]
 Float = float | FloatArray
 
@@ -600,11 +598,14 @@ def ysplitter(
     wl: Float = 1.55,
     loss_dB: Float | None = None,
     cross_section: CrossSectionSpec = "strip_cband",
+    length: float = 40.0,
+    output_pitch: float = 20.0,
 ) -> sax.SDict:
     """1x2 Y-splitter model: an ideal 50/50 split, flat in wavelength.
 
     ``loss_dB`` is the excess loss on top of the 3 dB split; ``None`` uses the
-    foundry measurement of the band.
+    foundry measurement of the band. The loss is measured only at the
+    default geometry and stays constant when length or output pitch changes.
     """
     return _dispatch("ysplitter", **locals())
 

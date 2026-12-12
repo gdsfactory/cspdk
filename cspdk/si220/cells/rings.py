@@ -25,7 +25,7 @@ def ring_single(
     two bends (bl, br) and horizontal straight (wg: top)
 
     Args:
-        gap: gap between for coupler.
+        gap: Gap between the bus and the ring in µm.
         radius: for the bend and coupler.
         length_x: ring coupler length.
         length_y: vertical straight length.
@@ -81,24 +81,17 @@ def ring_double(
     cross_section: CrossSectionSpec = "strip_cband",
     length_extension: float | None = None,
 ) -> gf.Component:
-    """Returns a double bus ring.
-
-    two couplers (ct: top, cb: bottom)
-    connected with two vertical straights (sl: left, sr: right)
+    """An add-drop ring with independently adjustable bus gaps.
 
     Args:
-        gap: gap between for coupler.
-        gap_top: gap for the top coupler. Defaults to gap.
-        gap_bot: gap for the bottom coupler. Defaults to gap.
-        radius: for the bend and coupler.
-        length_x: ring coupler length.
-        length_y: vertical straight length.
-        bend: 90 degrees bend spec.
-        straight: straight spec.
-        coupler_ring: ring coupler spec.
-        coupler_ring_top: top ring coupler spec. Defaults to coupler_ring.
-        cross_section: cross_section spec.
-        length_extension: straight length extension at the end of the coupler bottom ports.
+        gap: Default bus-to-ring gap in µm.
+        gap_top: Override for the upper bus gap in µm.
+        gap_bot: Override for the lower bus gap in µm.
+        radius: Bend radius in µm.
+        length_x: Straight coupling length along each bus in µm.
+        length_y: Length of each vertical straight in µm.
+        cross_section: Waveguide cross-section for the ring and buses.
+        length_extension: Straight extension at each bus end in µm.
     """
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
     check_min("gap_top", gap_top, TECH.gap_min, TECH.design_rules)

@@ -4,6 +4,7 @@ import gdsfactory as gf
 import kfactory as kf
 from gdsfactory.typings import CrossSectionSpec
 
+from cspdk._cells import _crossing_outline
 from cspdk.si220._schematic import crossing_rib_schematic, crossing_schematic
 from cspdk.si220.tech import LAYER, get_band, is_rib
 
@@ -68,22 +69,6 @@ CROSSING_PROFILES: dict[tuple[str, str], tuple[tuple[float, float], ...]] = {
         (0.845, 0.845),
     ),
 }
-
-
-def _crossing_outline(
-    profile: tuple[tuple[float, float], ...],
-) -> list[tuple[float, float]]:
-    """Closed outline of four arms sharing ``profile``, centred on the origin."""
-    # One quarter: down the left side of the south arm to the corner, then out
-    # along the bottom side of the west arm. Rotating it by -90 deg three times
-    # gives the other quarters.
-    quarter = [(-hw, -d) for d, hw in profile]
-    quarter += [(-d, -hw) for d, hw in reversed(profile[:-1])]
-    points = []
-    for _ in range(4):
-        points += quarter
-        quarter = [(y, -x) for x, y in quarter]
-    return points
 
 
 @gf.cell(tags=["crossings"], schematic_function=crossing_schematic)

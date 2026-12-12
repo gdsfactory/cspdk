@@ -1,26 +1,19 @@
-"""This module contains the fixed cells from the AMF library."""
+"""Si220 heater contacts."""
 
 import gdsfactory as gf
-from gdsfactory.typings import (
-    Size,
-)
+from gdsfactory.typings import Size
 
 from cspdk.si220._schematic import via_stack_schematic
 
 
 @gf.cell(tags=["vias"], schematic_function=via_stack_schematic)
 def via_stack_heater_mtop(size: Size = (20.0, 10.0)) -> gf.Component:
-    """Rectangular via array stack.
+    """Overlap pad metal and heater film at a single contact.
 
-    You can use it to connect different metal layers or metals to silicon.
-    You can use the naming convention via_stack_layerSource_layerDestination
-    contains 4 ports (e1, e2, e3, e4)
-
-    also know as Via array
-    http://www.vlsi-expert.com/2017/12/vias.html
+    The four electrical ports access the same pad. There is no via layer.
 
     Args:
-        size: of the layers.
+        size: contact width and height in um.
     """
     return gf.c.via_stack(
         size=size,

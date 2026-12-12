@@ -7,10 +7,9 @@ from functools import partial
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length
+from cspdk._models import _bend_s_length, _euler_length, _straight_model
 from cspdk.si220.tech import TECH
 
 from . import gratings, waveguides
@@ -24,7 +23,7 @@ Float = float | FloatArray
 
 # loss_dB_cm: placeholder equal to C-band until measured O-band data is available
 _straight_strip = partial(
-    sm.straight,
+    _straight_model,
     length=10.0,
     loss_dB_cm=3.0,
     wl0=1.31,
@@ -33,7 +32,7 @@ _straight_strip = partial(
 )
 
 _straight_rib = partial(
-    sm.straight,
+    _straight_model,
     length=10.0,
     loss_dB_cm=3.0,
     wl0=1.31,

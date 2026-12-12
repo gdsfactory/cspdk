@@ -13,9 +13,11 @@ import math
 from functools import partial
 
 import gdsfactory as gf
+import numpy as np
 from gdsfactory.typings import CrossSectionSpec
 
 from cspdk._checks import check_min
+from cspdk.si220._ports import _add_fiber_port
 from cspdk.si220._schematic import (
     grating_coupler_elliptical_schematic,
     grating_coupler_rectangular_schematic,
@@ -248,3 +250,95 @@ def grating_coupler_elliptical(
         end_straight_length=0.2,
         cross_section=cross_section,
     )
+
+
+# Radial widths and intervening gaps measured along y=0 in
+# SOI220_cband_TE_strip_apodized_GC_focusing_v1p0 (Run 50). Values in um,
+# ordered from the waveguide outwards. Fifty trenches have 49 gaps.
+# fmt: off
+_FOCUSING_WIDTHS = (
+    0.200, 0.200, 0.200, 0.200, 0.200, 0.200, 0.200, 0.200, 0.335, 0.312,
+    0.200, 0.254, 0.246, 0.231, 0.250, 0.226, 0.231, 0.245, 0.246, 0.244,
+    0.240, 0.236, 0.238, 0.226, 0.240, 0.237, 0.291, 0.338, 0.370, 0.378,
+    0.389, 0.399, 0.411, 0.424, 0.441, 0.458, 0.473, 0.484, 0.495, 0.505,
+    0.516, 0.527, 0.540, 0.555, 0.571, 0.587, 0.602, 0.617, 0.632, 0.647,
+)
+_FOCUSING_GAPS = (
+    0.531, 0.471, 0.495, 0.800, 0.438, 0.476, 0.406, 0.350, 0.815, 0.365,
+    0.392, 0.365, 0.372, 0.368, 0.374, 0.378, 0.366, 0.366, 0.365, 0.367,
+    0.367, 0.370, 0.382, 0.369, 0.365, 0.365, 0.365, 0.382, 0.387, 0.384,
+    0.380, 0.376, 0.375, 0.375, 0.381, 0.384, 0.384, 0.381, 0.376, 0.372,
+    0.368, 0.365, 0.365, 0.365, 0.365, 0.366, 0.366, 0.365, 0.366,
+)
+# fmt: on
+
+
+@gf.cell(tags=["grating_couplers"])
+def grating_coupler_focusing_apodized(
+    radius: float = 25.0,
+    taper_angle: float = 28.0,
+    widths: tuple[float, ...] | None = None,
+    gaps: tuple[float, ...] | None = None,
+    cross_section: CrossSectionSpec = "strip_cband",
+) -> gf.Component:
+    """C-band focusing grating with the Run 50 apodization profile.
+
+    The silicon fan opens west from o1. Its sides meet at a virtual focus
+    east of the port. The trenches share this centre and extend one degree
+    beyond each side of the fan. The fibre port o2 marks their bounding-box
+    centre. Only the default geometry matches the foundry template.
+
+    Args:
+        radius: inner radius of the first trench from the focus in um.
+        taper_angle: full opening angle of the silicon fan in degrees.
+        widths: radial etch widths in um, starting nearest o1.
+        gaps: unetched spacings in um, one between each pair of trenches.
+        cross_section: C-band strip waveguide at o1.
+    """
+    if is_rib(cross_section) or get_band(cross_section) != "cband":
+        raise ValueError("The focusing grating requires a C-band strip cross-section.")
+    widths = _FOCUSING_WIDTHS if widths is None else widths
+    gaps = _FOCUSING_GAPS if gaps is None else gaps
+    if len(widths) != len(gaps) + 1:
+        raise ValueError("Provide one gap between each pair of trench widths.")
+    check_min("trench width", min(widths), TECH.grating_trench_min, TECH.design_rules)
+    if gaps:
+        check_min("grating gap", min(gaps), TECH.grating_gap_min, TECH.design_rules)
+
+    xs = gf.get_cross_section(cross_section)
+    half = taper_angle / 2
+    # The template joins the input to the radial fan at a 10 um radius.
+    join_radius = 10.0
+    if not 0 < half < 89 or join_radius * math.sin(math.radians(half)) <= xs.width / 2:
+        raise ValueError(
+            "The taper angle must open beyond the input and stay below 178 degrees."
+        )
+    if radius < join_radius:
+        raise ValueError("The first trench must start at a radius of at least 10 um.")
+    focus = round(xs.width / (2 * math.tan(math.radians(half))), 3)
+
+    def arc(r: float, angle: float, points: int) -> np.ndarray:
+        theta = np.deg2rad(np.linspace(-angle, angle, points))
+        return np.column_stack((focus - r * np.cos(theta), r * np.sin(theta)))
+
+    c = gf.Component()
+    for width, gap in zip(widths, (*gaps, 0.0), strict=True):
+        # Offset the grid-snapped inner edge with miter joins. A second
+        # concentric arc would give different vertices at the trench ends.
+        inner = arc(radius, half + 1, 61).round(3)
+        outer = gf.Path(inner).offset(-width).points
+        c.add_polygon(np.vstack((inner, outer[::-1])), layer=LAYER.GRA)
+        radius += width + gap
+
+    lower, upper = arc(join_radius, half, 2)
+    fan = arc(radius + 5, half, 29)  # 5 um of silicon beyond the final trench
+    c.add_polygon(
+        np.vstack(((0, -xs.width / 2), lower, fan, upper, (0, xs.width / 2))),
+        layer=xs.layer,
+    )
+    c.add_port("o1", center=(0, 0), orientation=0, cross_section=xs)
+    centre = c.dbbox(LAYER.GRA).center()
+    _add_fiber_port(c, "o2", (centre.x, centre.y), 180)
+    c.info["polarization"] = "te"
+    c.info["wavelength"] = 1.55
+    return c

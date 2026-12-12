@@ -225,5 +225,7 @@ wire_corner:
   wl: 1.55
 ysplitter:
   cross_section: strip_cband
+  length: 40.0
   loss_dB: null
+  output_pitch: 20.0
   wl: 1.55

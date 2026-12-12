@@ -1,5 +1,5 @@
 info: {}
-name: photodiode
+name: photodiode_LL0_LW10
 ports:
   e1:
     center:
@@ -19,4 +19,6 @@ ports:
     orientation: 270
     port_type: electrical
     width: 300
-settings: {}
+settings:
+  lead_length: 0
+  lead_width: 10
