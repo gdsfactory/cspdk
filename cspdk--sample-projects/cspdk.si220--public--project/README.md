@@ -30,6 +30,7 @@ active subscription.
 
 - Run `uv run python -m mycspdk --all` to compare SAX and Circulax and
   build the 1×16 switch and phased array. See the [measurement guide](MEASUREMENTS.md).
+- [Start a notebook](notebooks/README.md) for layout, simulation or optimisation.
 - In GDSFactory+ v2, open [the heater sweep](mycspdk/mzi_heater_sweep.gsch)
   and simulate the schematic. Both detectors should change power. Layout
   simulation with CSPDK 2.2.0 shorts the heater terminals during extraction
