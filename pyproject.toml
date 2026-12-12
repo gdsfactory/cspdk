@@ -50,7 +50,7 @@ docs = [
 ]
 
 [tool.codespell]
-ignore-words-list = "te, te/tm, te, ba, fpr, fpr_spacing, ro, nd, donot, schem, euclidian"
+ignore-words-list = "te, te/tm, te, ba, fpr, fpr_spacing, ro, nd, donot, schem, euclidian, inout"
 skip = "references/*"
 
 [tool.gdsfactoryplus]
@@ -63,9 +63,9 @@ name = "cspdk.si220"
 timeout = 300
 
 [tool.gdsfactoryplus.pdk]
-# Layout-only cells: no ports to model (the fixed foundry heater has none).
+# The heater has electrical pins and no standalone optical model.
 # The Run 50 dies are layout only, and the graphene, photodiode, laser and
-# focusing-grating fixed cells have no foundry optical data to build a model from.
+# focusing-grating cells have no foundry optical data to build a model from.
 # grating_coupler_sweep (si220_ebeam_event) is a layout-only test array.
 cells_no_model_expected = [
   "add_pads_top",

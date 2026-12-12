@@ -6,13 +6,10 @@ from collections.abc import Callable
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length
+from cspdk._models import _bend_s_length, _euler_length, _straight_model
 from cspdk.si220.tech import TECH
-
-sax.set_port_naming_strategy("optical")
 
 nm = 1e-3
 
@@ -37,7 +34,7 @@ def _straight_strip(
     loss_dB_cm: float = 3.0,
 ) -> sax.SDict:
     """Straight strip waveguide model."""
-    return sm.straight(
+    return _straight_model(
         wl=wl,
         length=length,
         loss_dB_cm=loss_dB_cm,
@@ -55,7 +52,7 @@ def _straight_rib(
 ) -> sax.SDict:
     """Straight rib waveguide model."""
     # 450 nm x 220 nm rib with 100 nm slab, from samples/mode_solver_r.py
-    return sm.straight(
+    return _straight_model(
         wl=wl,
         length=length,
         loss_dB_cm=loss_dB_cm,
@@ -337,7 +334,7 @@ def _straight_heater_metal(
         length: heated waveguide length [µm].
         loss_dB_cm: propagation loss [dB/cm].
     """
-    straight = sm.straight(
+    straight = _straight_model(
         wl=wl, wl0=wl0, neff=neff, ng=ng, length=length, loss_dB_cm=loss_dB_cm
     )
     transmission = straight["o1", "o2"] * jnp.exp(1j * jnp.pi * (voltage / vpi) ** 2)

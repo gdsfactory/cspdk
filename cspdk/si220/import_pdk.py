@@ -1,6 +1,6 @@
-"""From a list of GDS files, generate a script to import the cells from a pdk."""
+"""Generate example imports for user-supplied files in the current directory's gds/."""
 
 import gdsfactory as gf
 
 if __name__ == "__main__":
-    print(gf.write_cells.get_import_gdsript("gds", module="cspdk.si220.cells"))
+    print(gf.write_cells.get_import_gds_script("gds", module="cspdk.si220.cells"))

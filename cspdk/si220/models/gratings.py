@@ -17,14 +17,11 @@ is 0.5764 times its FWHM, giving 35 / 0.5764 = 60.7 nm (C) and 30 / 0.5764 = 52.
 
 from __future__ import annotations
 
-import numpy as np
 import sax
-import sax.models as sm
+
+from cspdk._models import _ONE_DB_PER_FWHM, _grating_model
 
 nm = 1e-3
-
-# 1 dB full width of a Gaussian in units of its 3 dB full width.
-_ONE_DB_PER_FWHM = float(np.sqrt(np.log(10**0.1) / np.log(2)))
 
 GRATINGS: dict[str, dict[str, float]] = {
     "cband": {"wl0": 1.565, "loss": 6.0, "bandwidth": 35 * nm / _ONE_DB_PER_FWHM},
@@ -34,9 +31,9 @@ GRATINGS: dict[str, dict[str, float]] = {
 
 def _grating_coupler_cband(*, wl: sax.FloatArrayLike = 1.55) -> sax.SDict:
     """C-band grating coupler model."""
-    return sm.grating_coupler(wl=wl, **GRATINGS["cband"])
+    return _grating_model(wl=wl, **GRATINGS["cband"])
 
 
 def _grating_coupler_oband(*, wl: sax.FloatArrayLike = 1.31) -> sax.SDict:
     """O-band grating coupler model."""
-    return sm.grating_coupler(wl=wl, **GRATINGS["oband"])
+    return _grating_model(wl=wl, **GRATINGS["oband"])
