@@ -46,11 +46,13 @@ CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
 
 def get_layer_stack(
     thickness_nitride: float = 200 * nm,
-    thickness_cladding: float = 2.0,
+    thickness_cladding: float | None = None,
     thickness_heater: float = 150 * nm,
     thickness_metal: float = 220 * nm,
     zmin_heater: float | None = None,
     zmin_metal: float | None = None,
+    *,
+    thickness_clad: float | None = None,
 ) -> LayerStack:
     """Returns LayerStack.
 
@@ -63,20 +65,24 @@ def get_layer_stack(
     shapes are etched through the SiN, e.g. grating trenches), so the nitride
     level is NITRIDE minus NITRIDE_ETCH.
 
-    The heater and pad metal materials and thicknesses are not published by
-    the foundry; the values here are placeholders.
+    The TiN and Al thicknesses use the nominal SiN200 process overview values.
 
     Args:
         thickness_nitride: nitride core thickness in um.
-        thickness_cladding: SiO2 top-cladding thickness over the nitride in um.
+        thickness_cladding: Legacy positional or keyword spelling of thickness_clad.
         thickness_heater: heater filament (GDS 39) thickness in um.
         thickness_metal: heater contact pad (GDS 41) thickness in um.
         zmin_heater: bottom of the heater filaments in um; defaults to the top
-            of the cladding (thickness_nitride + thickness_cladding).
+            of the cladding (thickness_nitride + thickness_clad).
         zmin_metal: bottom of the contact pads in um; defaults to zmin_heater.
+        thickness_clad: Oxide thickness above the nitride in µm. Defaults to 2.
     """
+    if thickness_clad is not None and thickness_cladding is not None:
+        raise ValueError("Specify only one of thickness_clad and thickness_cladding.")
+    if thickness_clad is None:
+        thickness_clad = 2.0 if thickness_cladding is None else thickness_cladding
     if zmin_heater is None:
-        zmin_heater = thickness_nitride + thickness_cladding
+        zmin_heater = thickness_nitride + thickness_clad
     if zmin_metal is None:
         zmin_metal = zmin_heater
     return LayerStack(
