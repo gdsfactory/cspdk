@@ -314,11 +314,13 @@ mmi2x2_ro = partial(mmi2x2, cross_section="xs_ro500")
 # Evanescent couplers
 ##############################
 
+_COUPLER_GAP = 0.236
+
 
 @gf.cell(tags=["cells"], schematic_function=coupler_straight_schematic)
 def coupler_straight(
     length: float = 20.0,
-    gap: float = 0.236,
+    gap: float = _COUPLER_GAP,
     cross_section: CrossSectionSpec = "xs_rc500",
 ) -> gf.Component:
     """The straight part of a coupler.
@@ -336,32 +338,54 @@ def coupler_straight(
     )
 
 
+def _coupler_bend(
+    size: Size,
+    cross_section: CrossSectionSpec,
+    allow_min_radius_violation: bool,
+    scale: float,
+) -> gf.Component:
+    """Shorten both Bezier handles without changing the span or end tangents."""
+    dx, dy = size
+    handle = dx / 2 * scale
+    return gf.c.bezier(
+        control_points=((0, 0), (handle, 0), (dx - handle, dy), (dx, dy)),
+        cross_section=cross_section,
+        allow_min_radius_violation=allow_min_radius_violation,
+    )
+
+
 @gf.cell(tags=["cells"], schematic_function=coupler_schematic)
 def coupler(
-    gap: float = 0.236,
+    gap: float = _COUPLER_GAP,
     length: float = 20.0,
     dy: float = 4.0,
     dx: float = 15.0,
     cross_section: CrossSectionSpec = "xs_rc500",
 ) -> gf.Component:
-    """A coupler.
-
-    a coupler is a 2x2 splitter
+    """A symmetric directional coupler with radius-checked S-bends.
 
     Args:
         gap: the gap between the waveguides forming the straight part of the coupler.
-        length: the length of the coupler.
-        dy: the height of the s-bend.
-        dx: the length of the s-bend.
+        length: length of the straight coupling region in um.
+        dy: vertical port pitch at the outer ends in um.
+        dx: horizontal span of each S-bend in um.
         cross_section: a cross section or its name or a function generating a cross section.
     """
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
+    # Below the nominal O-band pitch, standard S-bends can get tighter than
+    # 25 um. Scale their handles with pitch to preserve the requested span.
+    xs = gf.get_cross_section(cross_section)
+    bend = "bend_s"
+    if xs.name == "xs_ro500" and gap < _COUPLER_GAP:
+        scale = (xs.width + gap) / (xs.width + _COUPLER_GAP)
+        bend = partial(_coupler_bend, scale=scale)
     return gf.c.coupler(
         gap=gap,
         length=length,
         dy=dy,
         dx=dx,
         cross_section=cross_section,
+        bend=bend,
     )
 
 

@@ -98,6 +98,37 @@ def test_default_bends_are_circular():
     assert not any(n.startswith("bend_euler") for n in names), names
 
 
+@pytest.mark.parametrize("gap", [tech.TECH.gap_min, 0.215, 0.230, 0.231, 0.236, 0.250])
+def test_coupler_ro_gap_sweep(gap):
+    """Keep the requested gap, bend span and radius across the O-band sweep."""
+    coupler = cells.coupler_ro(gap=gap)
+    assert coupler.info["min_bend_radius"] >= tech.TECH.radius_ro
+    assert coupler.ports["o1"].dx == -15.0
+    assert coupler.ports["o4"].dx == 35.0
+    wg = coupler.get_region("WG").merged()
+    lower, upper = sorted((p.bbox() for p in wg.each()), key=lambda box: box.bottom)
+    assert upper.bottom - lower.top == coupler.kcl.to_dbu(gap)
+
+
+def test_custom_coupler_keeps_standard_bends():
+    """A narrow custom rib still uses the standard S-bend at the nominal gap."""
+    xs = tech.xs_ro500(width=0.38, radius_min=20)
+    actual = cells.coupler(cross_section=xs)
+    expected = gf.c.coupler(
+        gap=0.236, length=20, dx=15, dy=4, cross_section=xs, bend="bend_s"
+    )
+    for layer in ("WG", "SLAB"):
+        assert (actual.get_region(layer) ^ expected.get_region(layer)).is_empty()
+
+
+def test_coupler_ro_rejects_invalid_geometry():
+    """Neither the lithography limit nor the radius limit can be bypassed."""
+    with pytest.raises(ValueError, match="gap="):
+        cells.coupler_ro(gap=tech.TECH.gap_min - 0.001)
+    with pytest.raises(ValueError, match="min_bend_radius"):
+        cells.coupler_ro(gap=tech.TECH.gap_min, dx=10.0)
+
+
 def test_route_bundle_separation():
     """Bundles keep the 5 um waveguide spacing of the design guidelines."""
     for name in ("route_bundle", "route_bundle_rc", "route_bundle_ro"):
