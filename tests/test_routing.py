@@ -20,9 +20,10 @@ def test_sample_routing_different_widths(pdk_module: str, sample_module: str) ->
     import gdsfactory as gf
 
     pdk = importlib.import_module(pdk_module)
-    pdk.PDK.activate()
-    # every flavour's sample cell has the same name; don't reuse the previous one
+    # Clear the previous layout before activation so shared physical layers
+    # (e.g. SiN200 and SiN300 on 203/0) can move to the new PDK's indices.
     gf.clear_cache()
+    pdk.PDK.activate(force=True)
     sample = importlib.import_module(sample_module)
     c = sample.sample_routing_different_widths()
     # one taper at each end, from each straight's width to the route's width

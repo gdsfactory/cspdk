@@ -29,7 +29,9 @@ coupler_straight_schematic = Schematic(
     # No calibrated model is available for this individual coupler section.
 )
 grating_coupler_rectangular_schematic = sax_symbol(
-    _MODULE, "grating_coupler_rectangular"
+    _MODULE,
+    "grating_coupler_rectangular",
+    params={"cross_section": "cross_section", "fiber_angle": "fiber_angle"},
 )
 grating_coupler_elliptical_schematic = sax_symbol(_MODULE, "grating_coupler_elliptical")
 mzi_schematic = Schematic("mzi-1x2", ["mzi"], _MZI_1X2)

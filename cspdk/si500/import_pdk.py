@@ -1,4 +1,4 @@
-"""From a list of GDS files, generate a script to import the cells from a pdk."""
+"""Generate example imports for user-supplied files in the current directory's gds/."""
 
 import gdsfactory as gf
 

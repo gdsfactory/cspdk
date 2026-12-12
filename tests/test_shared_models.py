@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib
+import inspect
 from functools import partial
 
 import gdsfactory as gf
@@ -11,9 +13,18 @@ import numpy as np
 import pytest
 import sax
 import sax.models as sm
+from _schematic_checks import schematic_driven_cells
 from gdsfactory.components.bends.bend_s import bezier_curve
 
-from cspdk._models import _bend_s_length, _euler_length, _optical_model, _sdict_models
+from cspdk._models import (
+    _bend_s_length,
+    _euler_length,
+    _grating_model,
+    _mmi1x2_model,
+    _mmi2x2_model,
+    _sdict_models,
+    _straight_model,
+)
 from cspdk.si340 import PDK
 from cspdk.sin200 import models as sin200_models
 
@@ -76,11 +87,20 @@ def test_euler_length_zero_angle():
     assert all(bool(jnp.all(jnp.isfinite(v))) for v in s.values())
 
 
-def test_optical_model_ports():
-    """SAX in/out ports become one-based optical ports, in gdsfactory order."""
-    mmi = _optical_model(sm.mmi1x2, 1, 2)
-    ports = sax.get_ports(mmi(wl=jnp.array([1.55])))
-    assert set(ports) == {"o1", "o2", "o3"}
+@pytest.mark.parametrize(
+    "model, upstream, count",
+    [
+        (_straight_model, sm.straight, 2),
+        (_grating_model, sm.grating_coupler, 2),
+        (_mmi1x2_model, sm.mmi1x2, 3),
+        (_mmi2x2_model, sm.mmi2x2, 4),
+    ],
+)
+def test_optical_model_ports(model, upstream, count):
+    """Shared primitives keep SAX settings and expose one-based optical ports."""
+    assert inspect.signature(model) == inspect.signature(upstream)
+    result = jax.jit(model)(wl=jnp.array([1.54, 1.55]))
+    assert set(sax.get_ports(result)) == {f"o{i + 1}" for i in range(count)}
 
 
 def test_sdict_models_finds_annotated_public_callables():
@@ -100,3 +120,28 @@ def test_sdict_models_finds_annotated_public_callables():
         "skipped": model,
     }
     assert set(_sdict_models(namespace, exclude={"skipped"})) == {"model", "alias"}
+
+
+@pytest.mark.parametrize("shape", ["rectangular", "elliptical"])
+@pytest.mark.parametrize(
+    ("flavour", "xs", "wl"),
+    [
+        ("si220", "strip_oband", 1.31),
+        ("si340", "xs_so340", 1.31),
+        ("si500", "xs_ro500", 1.31),
+        ("sin200", "xs_n520", 0.52),
+        ("sin200", "xs_n638", 0.638),
+        ("sin300", "xs_no", 1.31),
+    ],
+)
+def test_grating_schematic_band(shape, flavour, xs, wl):
+    """The editor must select the same non-default band as a direct SAX call."""
+    pdk = importlib.import_module(f"cspdk.{flavour}").PDK
+    pdk.activate()
+    name = f"grating_coupler_{shape}"
+    settings = pdk.cells[name](cross_section=xs).settings
+    (entry,) = dict(schematic_driven_cells(pdk))[name].get_metadata().models
+    params = {param: settings[key] for key, param in entry["params"].items()}
+    actual = pdk.models[entry["name"]](wl=wl, **params)
+    expected = pdk.models[name](wl=wl, cross_section=xs)
+    np.testing.assert_allclose(actual["o1", "o2"], expected["o1", "o2"])

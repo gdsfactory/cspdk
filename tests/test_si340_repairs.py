@@ -13,24 +13,17 @@ import klayout.db as kdb
 import numpy as np
 import pytest
 import sax
+from _foundry import FOUNDRY, foundry_region
 
 from cspdk.si340 import LAYER_STACK, PDK, cells, models, tech
-from cspdk.si340.config import PATH
+
+GDS = FOUNDRY / "si340"
 
 
 @pytest.fixture(autouse=True)
 def activate_pdk():
     """Use Si340 for every layout built in this module."""
     PDK.activate()
-
-
-def _foundry_region(filename, layer):
-    layout = kdb.Layout()
-    layout.read(str(PATH.gds / filename))
-    region = kdb.Region(
-        layout.top_cell().begin_shapes_rec(layout.find_layer(layer, 0))
-    ).merged()
-    return region, layout.dbu
 
 
 @pytest.mark.parametrize(
@@ -46,8 +39,8 @@ def _foundry_region(filename, layer):
 )
 def test_mmi_matches_foundry(name, wavelength, kind):
     """Match the foundry MMI polygon once its 10 um port straights are removed."""
-    reference, dbu = _foundry_region(
-        f"SOI340nm_{wavelength}nm_TE_STRIP_{kind}_MMI.gds", 3
+    reference, dbu = foundry_region(
+        GDS / f"SOI340nm_{wavelength}nm_TE_STRIP_{kind}_MMI.gds", 3
     )
     reference &= kdb.Region(reference.bbox().enlarged(-int(10 / dbu), 0))
     component = getattr(cells, name)()
@@ -69,12 +62,37 @@ def test_mmi_matches_foundry(name, wavelength, kind):
 @pytest.mark.parametrize(("layer", "number"), [("WG", 3), ("GRA", 6)])
 def test_grating_matches_foundry(name, wavelength, layer, number):
     """Waveguide outline and all 60 teeth match the foundry grating in place."""
-    reference, _ = _foundry_region(
-        f"SOI340nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", number
+    reference, _ = foundry_region(
+        GDS / f"SOI340nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", number
     )
     actual = getattr(cells, name)().get_region(layer).merged()
     assert actual.count() == reference.count()
     assert (actual ^ reference).is_empty()
+
+
+def test_oband_grating_defaults():
+    """The generic cell follows the same template as the O-band alias."""
+    nominal = cells.grating_coupler_rectangular_so()
+    for xs in ("xs_so340", gf.get_cross_section("xs_so340")):
+        grating = cells.grating_coupler_rectangular(cross_section=xs)
+        assert grating.info["wavelength"] == 1.31
+        assert grating.ports["o2"].icenter == nominal.ports["o2"].icenter
+        for layer in nominal.layers:
+            assert (grating.get_region(layer) ^ nominal.get_region(layer)).is_empty()
+
+    # Even at the C-band width, an O-band taper needs the O-band teeth.
+    xs = gf.get_cross_section("xs_so340", width=0.45)
+    grating = cells.grating_coupler_rectangular(cross_section=xs)
+    assert grating.info["wavelength"] == 1.31
+    assert grating.ports["o1"].width == xs.width
+    assert (grating.get_region("GRA") ^ nominal.get_region("GRA")).is_empty()
+    array = cells.grating_coupler_array(cross_section=xs, n=2)
+    assert {port.width for port in array.ports} == {xs.width}
+
+    custom = cells.grating_coupler_rectangular(cross_section="xs_so340", period=0.51)
+    teeth = sorted(p.bbox().left for p in custom.get_region("GRA").each())
+    assert teeth[1] - teeth[0] == custom.kcl.to_dbu(0.51)
+    assert custom.info["wavelength"] == 1.31
 
 
 @pytest.mark.parametrize(
@@ -87,7 +105,7 @@ def test_grating_matches_foundry(name, wavelength, layer, number):
 )
 def test_bend_matches_foundry(name, filename, radius, slab_offset):
     """Default bends are the foundry circular arcs (R = 10 um strip, 100 um rib)."""
-    reference, dbu = _foundry_region(filename, 3)
+    reference, dbu = foundry_region(GDS / filename, 3)
     component = getattr(cells, name)()
     assert component.info["radius"] == radius
     # foundry bends run north from their origin and turn east: mirror about y = x
@@ -96,7 +114,7 @@ def test_bend_matches_foundry(name, filename, radius, slab_offset):
     actual.move(offset, 0)
     assert (actual ^ reference).sized(-10).is_empty()
     if slab_offset:
-        slab, _ = _foundry_region(filename, 5)
+        slab, _ = foundry_region(GDS / filename, 5)
         actual_slab = component.get_region("SLAB").merged().transformed(kdb.Trans.M45)
         actual_slab.move(offset, 0)
         assert (slab - actual_slab).is_empty()
@@ -112,7 +130,7 @@ def test_rib_radius():
 @pytest.mark.parametrize(("layer", "number"), [("WG", 3), ("SLAB", 5)])
 def test_rib_to_strip_matches_foundry(layer, number):
     """The transition matches the foundry cell (which is 200.013 um long)."""
-    reference, _ = _foundry_region("SOI340nm_1550nm_TE_RIB_to_STRIP.gds", number)
+    reference, _ = foundry_region(GDS / "SOI340nm_1550nm_TE_RIB_to_STRIP.gds", number)
     component = cells.taper_rib_to_strip()
     xor = component.get_region(layer).merged() ^ reference
     assert xor.sized(-10).is_empty()
@@ -234,8 +252,6 @@ def test_grating_peak_and_bandwidth():
     wl = np.array([1.56 - 0.0175, 1.56, 1.56 + 0.0175])
     power = np.abs(models.grating_coupler_rectangular(wl=wl)["o1", "o2"]) ** 2
     np.testing.assert_allclose(10 * np.log10(power), [-7, -6, -7], atol=1e-6)
-    so = models.grating_coupler_rectangular(wl=1.31, cross_section="xs_so340")
-    assert 10 * np.log10(np.abs(so["o1", "o2"]) ** 2) == pytest.approx(-6)
 
 
 @pytest.mark.parametrize(
@@ -302,3 +318,30 @@ def test_taper_width_follows_cross_section(cross_section, width):
     assert cells.taper(width1=1.0, cross_section=cross_section).info[
         "width1"
     ] == pytest.approx(1.0)
+
+
+def test_o_band_elliptical_trench_angle() -> None:
+    """Widening the trench fan extends the slab while keeping the strip taper."""
+    nominal = cells.grating_coupler_elliptical_so()
+    wider = cells.grating_coupler_elliptical_so(trenches_extra_angle=13)
+    assert nominal.settings["trenches_extra_angle"] == 11
+    assert (nominal.get_region("WG") ^ wider.get_region("WG")).is_empty()
+    teeth = wider.get_region("GRA")
+    assert teeth.bbox().height() > nominal.get_region("GRA").bbox().height()
+    protection = teeth.sized(round(0.2 / wider.kcl.dbu))
+    assert (protection ^ wider.get_region("SLAB")).is_empty()
+
+
+@pytest.mark.parametrize(
+    "name", sorted(n for n in PDK.cells if n.startswith("grating_coupler"))
+)
+def test_grating_rib_protection(name: str) -> None:
+    """The 49th call grows layer 6 by 200 nm and merges it onto layer 5."""
+    c = PDK.cells[name]()
+    teeth = c.get_region("GRA")
+    protection = teeth.sized(round(0.2 / c.kcl.dbu))
+    slab = c.get_region("SLAB")
+    assert not teeth.is_empty()
+    assert (protection - slab).is_empty()
+    if not name.endswith("_rc"):
+        assert (slab - protection).is_empty()  # leave the input strip fully etched

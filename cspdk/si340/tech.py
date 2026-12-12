@@ -184,6 +184,7 @@ def xs_sc340(
     **kwargs,
 ) -> CrossSection:
     """Return Strip C-band cross_section."""
+    kwargs.setdefault("main_section_name", "xs_sc340")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -202,6 +203,7 @@ def xs_so340(
     **kwargs,
 ) -> CrossSection:
     """Return Strip O-band cross_section."""
+    kwargs.setdefault("main_section_name", "xs_so340")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -222,6 +224,7 @@ def xs_rc340(
     **kwargs,
 ) -> CrossSection:
     """Return Rib C-band cross_section (foundry 800 nm rib, R = 100 um)."""
+    kwargs.setdefault("main_section_name", "xs_rc340")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
