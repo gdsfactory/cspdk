@@ -1,0 +1,35 @@
+bend_circular:
+  angle: 90.0
+  cross_section: rib
+  radius: 25.0
+  width: 0.45
+  wl: 1.55
+crossing:
+  length_straight: 0.0
+  wl: 1.55
+grating_coupler:
+  wl: 1.55
+mmi1x2:
+  cross_section: rib
+  gap_mmi: 1.64
+  length_mmi: 32.7
+  length_straight: 10.0
+  length_taper: 20.0
+  width_mmi: 6.0
+  width_taper: 1.5
+  wl: 1.55
+mmi2x2:
+  cross_section: rib
+  gap_mmi: 0.53
+  length_mmi: 44.8
+  length_straight: 10.0
+  length_taper: 20.0
+  width_mmi: 6.0
+  width_taper: 1.5
+  wl: 1.55
+straight:
+  cross_section: rib
+  length: 100.0
+  loss_dB_cm: 3.0
+  width: 0.45
+  wl: 1.55
