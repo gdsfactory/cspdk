@@ -3,10 +3,9 @@ import gdsfactory as gf
 
 @gf.cell
 def sample_virtual_instance() -> gf.Component:
-    """Demo non manhattan virtual instance."""
-    nm = 1e-3
+    """Connect two 4 µm strip sections at 30° using virtual instances."""
     c = gf.Component()
-    w = gf.components.straight(length=4 * nm, width=4 * nm, cross_section="strip_cband")
+    w = gf.components.straight(length=4.0, cross_section="strip_cband")
     w1 = c.add_ref_off_grid(w)
     w1.rotate(30)
 
@@ -17,10 +16,9 @@ def sample_virtual_instance() -> gf.Component:
 
 @gf.cell(check_instances=False)
 def sample_virtual_instance_bad() -> gf.Component:
-    """Demo non manhattan virtual instance."""
-    nm = 1e-3
+    """Show the same off-grid connection with ordinary references for comparison."""
     c = gf.Component()
-    w = gf.components.straight(length=4 * nm, width=4 * nm, cross_section="strip_cband")
+    w = gf.components.straight(length=4.0, cross_section="strip_cband")
     w1 = c.add_ref(w)
     w1.rotate(30)
 

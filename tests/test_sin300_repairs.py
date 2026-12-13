@@ -483,6 +483,14 @@ PHOTODIODES = {
 }
 
 
+def test_parametric_exports():
+    """Export every parametric factory without re-exporting its dependencies."""
+    factories = gf.get_cells(cells.parametric)
+    assert set(cells.parametric.__all__) == factories.keys()
+    for name, factory in factories.items():
+        assert PDK.cells[name] is getattr(cells, name) is factory
+
+
 def test_photodiode_exports():
     """The public cell names and the PDK resolve to the same factories."""
     for name in PHOTODIODES.values():

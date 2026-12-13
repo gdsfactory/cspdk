@@ -66,6 +66,11 @@ routing in the [Clements mesh](mycspdk/samples/sample_clements_mesh.py)
 and [OPA switch tree](mycspdk/samples/sample_mzi_tree.py) require an
 active subscription.
 
+Both dies use a 300 µm taper from a 450 nm strip to a 350 nm facet tip.
+This example illustrates routing. The coupling efficiency is uncharacterised.
+
+![Clements mesh, OPA switch tree, edge taper and off-grid connection](docs/images/si220-routing.png)
+
 - Compare [heater I–V curves](mycspdk/samples/heater_iv_curve.py) and
   [resistance versus length](mycspdk/samples/heater_resistance_vs_length.py).
 - Follow the [notebook setup](notebooks/README.md) to try the
