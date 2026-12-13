@@ -18,7 +18,7 @@ def photodiode(lead_length: float = 0.0, lead_width: float = 10.0) -> gf.Compone
 
     Args:
         lead_length: Length of each pad extension in µm. Zero omits the leads.
-        lead_width: Metal lead width in µm.
+        lead_width: Metal lead width (2–202 µm), rounded to the nearest 2 nm.
     """
     return _photodiode(lead_length, lead_width)
 
@@ -41,7 +41,7 @@ def photodiode_integrated(
         length_taper: Length of the input taper in µm.
         input_extension: Straight length beyond the east exclusion edge in µm.
         lead_length: Length of each pad extension in µm. Zero omits the leads.
-        lead_width: Metal lead width in µm.
+        lead_width: Metal lead width (2–202 µm), rounded to the nearest 2 nm.
     """
     return _photodiode(
         lead_length,

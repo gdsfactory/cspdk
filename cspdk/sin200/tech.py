@@ -9,36 +9,22 @@ from gdsfactory.cross_section import CrossSectionSpec, get_cross_sections
 from gdsfactory.routing.route_bundle import ManhattanRoute
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
 )
-from gdsfactory.typings import ComponentSpec, ConnectivitySpec, Layer, LayerSpec
+from gdsfactory.typings import ComponentSpec, ConnectivitySpec, LayerSpec
 
+from cspdk._checks import NITRIDE_LONG_WIDTH, check_min
+from cspdk._layers import SiN200Layers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.sin200.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer map for Cornerstone SiN200 technology."""
-
-    NITRIDE: Layer = (203, 0)  # type: ignore
-    NITRIDE_ETCH: Layer = (204, 0)  # type: ignore
-    FLOORPLAN: Layer = (99, 0)  # type: ignore
-    HEATER: Layer = (39, 0)  # type: ignore
-    LBL: Layer = (100, 0)  # type: ignore
-    PAD: Layer = (41, 0)  # type: ignore
-    CLAD_OPEN: Layer = (22, 0)  # type: ignore
-
-    # labels for gdsfactory
-    LABEL_SETTINGS: Layer = (100, 0)  # type: ignore
-    LABEL_INSTANCE: Layer = (101, 0)  # type: ignore
-    routing_error_marker: Layer = (1000, 0)  # type: ignore
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
 # Trace the pad metal only. The TiN filament is a resistor between two nets.
 CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
@@ -130,16 +116,68 @@ class Tech:
     width_n638 = 0.36
     width_n520 = 0.27
 
-    # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
-    # the gap between waveguides, and the unetched ridge between grating trenches.
+    # Waveguide and grating mask limits in um.
+    width_min = 0.2
     gap_min = 0.2
+    grating_trench_min = 0.2
     grating_gap_min = 0.2
+    grating_long_limits = (0.25, 0.35)  # width and gap above 20 um
     heater_width_min = 0.6  # GDS 39 minimum feature size
     pad_gap_min = 5.0  # GDS 39 and GDS 41 minimum gap
     design_rules = "CORNERSTONE visible SiN MPW-4 guideline, Table 3"
 
 
 TECH = Tech()
+
+# Visible MPW #4 template cells SiN200_<band>_TE_strip_GC. At 780 nm
+# 22 degrees is the measured optimum (24 in simulation). At 638 nm the
+# PDF gives the unetched fraction 0.47, the trench is 0.266 of 0.504 um.
+_RECTANGULAR = {
+    "xs_n780": dict(
+        period=0.668,
+        fill_factor=0.5,
+        width_slab=6.0,
+        width_grating=7.0,
+        length_start=3.594,
+        length_end=10.0,
+        wavelength=0.78,
+        fiber_angle=22.0,
+    ),
+    "xs_n638": dict(
+        period=0.504,
+        fill_factor=0.5278,
+        width_slab=5.5,
+        width_grating=6.5,
+        length_start=3.538,
+        length_end=10.0,
+        wavelength=0.638,
+        fiber_angle=18.0,
+    ),
+    "xs_n520": dict(
+        period=0.417,
+        fill_factor=0.5012,
+        width_slab=5.0,
+        width_grating=6.0,
+        length_start=5.035,
+        length_end=5.0,
+        wavelength=0.52,
+        fiber_angle=17.0,
+    ),
+}
+
+_ELLIPTICAL = {
+    name: dict(
+        grating_line_width=width,
+        neff=neff,
+        wavelength=_RECTANGULAR[name]["wavelength"],
+        fiber_angle=_RECTANGULAR[name]["fiber_angle"],
+    )
+    for name, width, neff in (
+        ("xs_n780", 0.334, 1.7082),
+        ("xs_n638", 0.238, 1.7118),
+        ("xs_n520", 0.208, 1.6689),
+    )
+}
 
 
 ############################
@@ -154,8 +192,10 @@ def xs_n780(
     width=Tech.width_n780, radius=Tech.radius_n780, **kwargs
 ) -> gf.CrossSection:
     """Returns nitride 780nm cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_n780")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -166,8 +206,10 @@ def xs_n638(
     width=Tech.width_n638, radius=Tech.radius_n638, **kwargs
 ) -> gf.CrossSection:
     """Returns nitride 638nm cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_n638")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -178,8 +220,10 @@ def xs_n520(
     width=Tech.width_n520, radius=Tech.radius_n520, **kwargs
 ) -> gf.CrossSection:
     """Returns nitride 520nm cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_n520")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -235,6 +279,59 @@ cross_sections = get_cross_sections(sys.modules[__name__])
 ############################
 
 
+@gf.cell
+def _tapered_straight(
+    length: float, width: float, cross_section: CrossSectionSpec
+) -> gf.Component:
+    """Keep the port pitch and widths while widening the long run on layer 203."""
+    c = gf.Component()
+    # Keep a full-width middle even just above 20 µm. The path extruder
+    # discards segments of one database unit or less.
+    transition = min(10.0, gf.snap.snap_to_grid(length / 3))
+    taper = gf.get_component(
+        "taper",
+        length=transition,
+        width1=width,
+        width2=NITRIDE_LONG_WIDTH,
+        cross_section=cross_section,
+    )
+    middle = c << gf.get_component(
+        "straight",
+        length=gf.snap.snap_to_grid(length - 2 * transition),
+        width=NITRIDE_LONG_WIDTH,
+        cross_section=cross_section,
+    )
+    middle.dmovex(transition)
+    for name in ("o1", "o2"):
+        end = c << taper
+        end.connect("o2", middle.ports[name])
+        c.add_port(name, port=end.ports["o1"])
+    c.info["length"] = length
+    c.info["width"] = width
+    return c
+
+
+def _route_straight(
+    length: float, cross_section: CrossSectionSpec, width: float | None = None
+) -> gf.Component:
+    """Select the taper pair per straight, leaving short runs and bends unchanged."""
+    if width is None:
+        width = gf.get_cross_section(cross_section).width
+    if gf.snap.snap_to_grid(length) > 20 and width < NITRIDE_LONG_WIDTH:
+        return _tapered_straight(length, width, cross_section)
+    return gf.get_component(
+        "straight", length=length, width=width, cross_section=cross_section
+    )
+
+
+def _use_n520_tapers(straight: ComponentSpec, cross_section: CrossSectionSpec) -> bool:
+    """Cover the generic and 520 nm strategies without replacing custom factories."""
+    return (
+        straight in ("straight", "straight_n780", "straight_n520")
+        and gf.get_cross_section(cross_section).sections[0].name == "xs_n520"
+    )
+
+
 def route_single(
     component: gf.Component,
     port1: gf.Port,
@@ -251,6 +348,9 @@ def route_single(
     bend: ComponentSpec = "bend_euler_n780",
 ) -> ManhattanRoute:
     """Route single optical path."""
+    if _use_n520_tapers(straight, cross_section):
+        # route_single passes the width to the bend but omits it on straights.
+        straight = partial(_route_straight, width=route_width)
     return gf.routing.route_single(
         component=component,
         port1=port1,
@@ -287,9 +387,15 @@ def route_bundle(
     cross_section: CrossSectionSpec = "xs_n780",
     straight: ComponentSpec = "straight_n780",
     bend: ComponentSpec = "bend_euler_n780",
-    taper: ComponentSpec = "taper_n780",
+    taper: ComponentSpec | None = "taper_n780",
 ) -> list[ManhattanRoute]:
     """Route bundle of optical paths."""
+    if _use_n520_tapers(straight, cross_section):
+        straight = _route_straight
+        # The straight handles widening. A second, fixed-width taper would
+        # conflict with custom route widths and duplicate the transitions.
+        if taper in ("taper_n780", "taper_n520"):
+            taper = None
     return gf.routing.route_bundle(
         component=component,
         ports1=ports1,

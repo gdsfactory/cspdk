@@ -44,12 +44,24 @@ from collections.abc import Callable
 from functools import partial
 
 import jax.numpy as jnp
-import numpy as np
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length, _optical_model, _sdict_models
+from cspdk._models import (
+    _ONE_DB_PER_FWHM,
+    WaveguideSpec,
+    _bend_s_length,
+    _coupler_estimate,
+    _euler_length,
+    _grating_model,
+    _mmi1x2_model,
+    _mmi2x2_model,
+    _sdict_models,
+    _soi_rectangular_grating,
+    _straight_model,
+    _waveguide_spec,
+)
+from cspdk.si340.tech import _GRATING_SC, _GRATING_SO
 
 nm = 1e-3
 
@@ -63,9 +75,6 @@ WAVEGUIDES: dict[str, dict[str, float]] = {
     "xs_rc340": {"wl0": 1.55, "neff": 3.022, "ng": 3.821, "radius": 100.0},
 }
 
-# 1 dB full width of a Gaussian in units of its 3 dB full width.
-_ONE_DB_PER_FWHM = float(np.sqrt(np.log(10**0.1) / np.log(2)))
-
 GRATINGS: dict[str, dict[str, float]] = {
     "xs_sc340": {"wl0": 1.56, "loss": 6.0, "bandwidth": 35 * nm / _ONE_DB_PER_FWHM},
     "xs_so340": {"wl0": 1.31, "loss": 6.0, "bandwidth": 35 * nm},  # placeholder
@@ -75,12 +84,6 @@ GRATINGS: dict[str, dict[str, float]] = {
 # Placeholders: no numeric MMI data in the standard components document.
 MMI_LOSS_DB = 0.3
 MMI_FWHM = 0.2
-
-
-_straight_model = _optical_model(sm.straight, 1, 1)
-_mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
-_mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
-_grating_model = _optical_model(sm.grating_coupler, 1, 1)
 
 
 def _lookup(table: dict, cross_section: str):
@@ -103,7 +106,7 @@ def straight(
     wl: Float = 1.55,
     length: float = 10.0,
     loss: float = 0.0,
-    cross_section: str = "xs_sc340",
+    cross_section: WaveguideSpec = "xs_sc340",
 ) -> sax.SDict:
     """Returns the S-matrix of a straight waveguide.
 
@@ -113,6 +116,7 @@ def straight(
         loss: Propagation loss in dB/cm.
         cross_section: Cross section of the waveguide.
     """
+    cross_section, _ = _waveguide_spec(cross_section)
     xs = _lookup(WAVEGUIDES, cross_section)
     return _straight_model(
         wl=jnp.asarray(wl),
@@ -146,7 +150,7 @@ def bend_circular(
     radius: float | None = None,
     angle: float = 90.0,
     loss: float = 0.0,
-    cross_section: str = "xs_sc340",
+    cross_section: WaveguideSpec = "xs_sc340",
 ) -> sax.SDict:
     """Returns the S-matrix of a circular bend (arc length radius * angle).
 
@@ -157,6 +161,7 @@ def bend_circular(
         loss: Propagation loss in dB/cm.
         cross_section: Cross section of the bend.
     """
+    cross_section, radius = _waveguide_spec(cross_section, radius)
     radius = _lookup(WAVEGUIDES, cross_section)["radius"] if radius is None else radius
     length = radius * jnp.deg2rad(jnp.abs(angle))
     return straight(wl=wl, length=length, loss=loss, cross_section=cross_section)
@@ -174,7 +179,7 @@ def bend_euler(
     angle: float = 90.0,
     p: float = 0.5,
     loss: float = 0.0,
-    cross_section: str = "xs_sc340",
+    cross_section: WaveguideSpec = "xs_sc340",
 ) -> sax.SDict:
     """Returns the S-matrix of an Euler bend from its path length.
 
@@ -186,6 +191,7 @@ def bend_euler(
         loss: Propagation loss in dB/cm.
         cross_section: Cross section of the bend.
     """
+    cross_section, radius = _waveguide_spec(cross_section, radius)
     radius = _lookup(WAVEGUIDES, cross_section)["radius"] if radius is None else radius
     length = _euler_length(radius, angle, p)
     return straight(wl=wl, length=length, loss=loss, cross_section=cross_section)
@@ -201,7 +207,7 @@ def bend_s(
     wl: Float = 1.55,
     size: tuple[float, float] = (20.0, 1.8),
     loss: float = 0.0,
-    cross_section: str = "xs_sc340",
+    cross_section: WaveguideSpec = "xs_sc340",
 ) -> sax.SDict:
     """Returns the S-matrix of an S-bend from its Bezier path length.
 
@@ -227,7 +233,7 @@ def taper(
     wl: Float = 1.55,
     length: float = 10.0,
     loss: float = 0.0,
-    cross_section: str = "xs_sc340",
+    cross_section: WaveguideSpec = "xs_sc340",
 ) -> sax.SDict:
     """Returns the S-matrix of a taper, using the cross-section index.
 
@@ -325,55 +331,50 @@ def mmi2x2(
 # Evanescent couplers
 ##############################
 
-coupler_sc = partial(_mmi2x2_model, wl0=1.55, fwhm=MMI_FWHM, loss_dB=MMI_LOSS_DB)
-coupler_so = partial(
-    _mmi2x2_model, wl=1.31, wl0=1.31, fwhm=MMI_FWHM, loss_dB=MMI_LOSS_DB
-)
-coupler_rc = partial(_mmi2x2_model, wl0=1.55, fwhm=MMI_FWHM, loss_dB=MMI_LOSS_DB)
+coupler_sc = _coupler_estimate(1.55, 0.236)
+coupler_so = _coupler_estimate(1.31, 0.236)
+coupler_rc = _coupler_estimate(1.55, 0.236)
 
 
 def coupler(
     wl: Float = 1.55,
     loss_dB: Float = MMI_LOSS_DB,
     cross_section: str = "xs_sc340",
+    *,
+    gap: float = 0.236,
+    length: float = 20.0,
 ) -> sax.SDict:
-    """Returns the S-matrix of a coupler (placeholder 50/50 splitter).
+    """Use the 50/50 estimate only for the nominal coupling region.
 
     Args:
-        wl: Wavelength of the simulation in um.
-        loss_dB: Excess loss of the coupler in dB.
-        cross_section: Cross section of the coupler.
+        wl: Wavelength in µm.
+        loss_dB: Excess loss in dB.
+        cross_section: Waveguide band.
+        gap: Edge separation in µm.
+        length: Parallel coupling length in µm.
     """
-    fs = {"xs_sc340": coupler_sc, "xs_so340": coupler_so, "xs_rc340": coupler_rc}
-    return _lookup(fs, cross_section)(wl=jnp.asarray(wl), loss_dB=loss_dB)
+    bands = {"xs_sc340": coupler_sc, "xs_so340": coupler_so, "xs_rc340": coupler_rc}
+    return _lookup(bands, cross_section)(wl=wl, loss_dB=loss_dB, gap=gap, length=length)
 
 
 ##############################
 # Grating couplers
 ##############################
 
+grating_coupler_rectangular = _soi_rectangular_grating(
+    "xs_sc340",
+    {"xs_sc340": _GRATING_SC, "xs_rc340": _GRATING_SC, "xs_so340": _GRATING_SO},
+    GRATINGS,
+)
 grating_coupler_rectangular_sc = partial(
-    _grating_model, wl=1.55, **GRATINGS["xs_sc340"]
+    grating_coupler_rectangular, cross_section="xs_sc340"
 )
 grating_coupler_rectangular_so = partial(
-    _grating_model, wl=1.31, **GRATINGS["xs_so340"]
+    grating_coupler_rectangular, wl=1.31, cross_section="xs_so340"
 )
 grating_coupler_rectangular_rc = partial(
-    _grating_model, wl=1.55, **GRATINGS["xs_rc340"]
+    grating_coupler_rectangular, cross_section="xs_rc340"
 )
-
-
-def grating_coupler_rectangular(
-    wl: Float = 1.55,
-    cross_section: str = "xs_sc340",
-) -> sax.SDict:
-    """Returns the S-matrix of a foundry rectangular grating coupler.
-
-    Args:
-        wl: Wavelength of the simulation in um.
-        cross_section: Cross section of the grating's waveguide port.
-    """
-    return _grating_model(wl=jnp.asarray(wl), **_lookup(GRATINGS, cross_section))
 
 
 grating_coupler_elliptical_sc = partial(_grating_model, wl=1.55, **GRATINGS["xs_sc340"])

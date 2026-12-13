@@ -10,11 +10,13 @@ abutting cells keep >= 0.25um tethers at their junctions.
 """
 
 from functools import partial
+from typing import Any
 
 import gdsfactory as gf
 import numpy as np
-from gdsfactory.typings import ComponentSpec, CrossSectionSpec
+from gdsfactory.typings import ComponentSpec, CrossSectionSpec, LayerSpec, Size
 
+from cspdk._checks import check_radius
 from cspdk.si_sus._schematic import (
     bend_circular_schematic,
     bend_euler_schematic,
@@ -23,7 +25,7 @@ from cspdk.si_sus._schematic import (
     straight_schematic,
     taper_schematic,
 )
-from cspdk.si_sus.tech import LAYER, TECH, Tech
+from cspdk.si_sus.tech import GRATING, LAYER, TECH, Tech
 
 _SAMPLE_STEP = 0.01  # um, center-line sampling used to place slot vertices
 _GRID_MARGIN = 0.002  # um, keeps DRC minima after snapping to the 1nm grid
@@ -153,7 +155,9 @@ def _get_cross_section(
     cross_section: CrossSectionSpec, width: float | None
 ) -> gf.CrossSection:
     """Return the cross-section, with its width overridden when given."""
-    return gf.get_cross_section(cross_section, **({"width": width} if width else {}))
+    return gf.get_cross_section(
+        cross_section, **({"width": width} if width is not None else {})
+    )
 
 
 def _core_cross_section(
@@ -173,11 +177,21 @@ def _core_cross_section(
 ################
 
 
+def _check_suspended_width(width: float) -> None:
+    """The core is the gap between layer-404 windows and must be released by HF."""
+    if not TECH.min_gap_404 <= width <= TECH.max_suspended_width:
+        raise ValueError(
+            f"suspended width {width} um must be between {TECH.min_gap_404} and "
+            f"{TECH.max_suspended_width} um (MPW #7 Table 2, CORNERSTONE to bias)"
+        )
+
+
 @gf.cell(tags=["cells"], schematic_function=straight_schematic)
 def straight(
     length: float = 10.0,
     cross_section: CrossSectionSpec = "xs_sus",
-    **kwargs,
+    width: float | None = None,
+    **kwargs: Any,
 ) -> gf.Component:
     """A straight waveguide.
 
@@ -185,16 +199,18 @@ def straight(
     gdsfactory's along_path adds the pitch up in floating point and can drop
     the last slot (e.g. at length 500). straight(500) reproduces the 909 slot
     pairs of the Suspendedsilicon500nm_3800nm_TE_Waveguide GDS, centered in
-    the cell.
+    the cell. The suspended core must be 0.18 to 16 um wide (MPW #7 Table 2).
 
     Args:
         length: the length of the waveguide.
         cross_section: a cross section or its name or a function generating a cross section.
+        width: Core width in µm. Defaults to the cross-section width.
         kwargs: additional arguments to pass to the straight function.
     """
     base = gf.c.straight(
-        length=length, cross_section=_core_cross_section(cross_section), **kwargs
+        length=length, cross_section=_core_cross_section(cross_section, width), **kwargs
     )
+    _check_suspended_width(base.info["width"])
     edge = np.full(2, base.info["width"] / 2)
     xs = np.array([0.0, length])
     return _replace_slots(base, _vertical_slots(length, edge, -edge, xs))
@@ -216,13 +232,16 @@ def bend_s(
     this to within its ~10nm drawing tolerance).
 
     Args:
-        size: the length and height of the s-bend.
+        size: positive span dx and signed offset dy in um.
         cross_section: a cross section or its name or a function generating a cross section.
         allow_min_radius_violation: if True, allows the s-bend to have a smaller radius than the minimum radius.
         width: waveguide width; defaults to the cross-section width.
     """
-    x = _get_cross_section(cross_section, width)
     dx, dy = size
+    if dx <= 0:
+        raise ValueError("S-bend length dx must be positive to place the etch slots.")
+    x = _get_cross_section(cross_section, width)
+    _check_suspended_width(x.width)
 
     def center_line(npoints: int) -> tuple[np.ndarray, np.ndarray]:
         xs = np.linspace(0, dx, npoints)
@@ -281,6 +300,9 @@ def bend_euler(
         width: the width of the waveguide forming the bend.
         cross_section: a cross section or its name or a function generating a cross section.
     """
+    if width is not None:
+        _check_suspended_width(width)
+    check_radius(radius)
     base = gf.components.bend_euler(
         radius=radius,
         angle=angle,
@@ -293,8 +315,9 @@ def bend_euler(
         allow_min_radius_violation=False,
     )
     x = _get_cross_section(cross_section, width)
+    _check_suspended_width(x.width)
     x.validate_radius(base.info["min_bend_radius"])
-    radius = radius or x.radius
+    radius = x.radius if radius is None else radius
     npoints = int(np.ceil(base.info["length"] / _SAMPLE_STEP)) + 1
     path = gf.path.euler(radius=radius, angle=angle, p=p, use_eff=True, npoints=npoints)
     return _replace_slots(base, _curved_slots(path.points, x.width))
@@ -323,6 +346,9 @@ def bend_circular(
         width: the width of the waveguide forming the bend.
         cross_section: a cross section or its name or a function generating a cross section.
     """
+    if width is not None:
+        _check_suspended_width(width)
+    check_radius(radius)
     base = gf.components.bend_circular(
         radius=radius,
         angle=angle,
@@ -330,6 +356,7 @@ def bend_circular(
         cross_section=_core_cross_section(cross_section),
         allow_min_radius_violation=False,
     )
+    _check_suspended_width(base.info["width"])
     radius = base.info["radius"]
     npoints = int(np.ceil(abs(np.radians(angle)) * radius / _SAMPLE_STEP)) + 1
     path = gf.path.arc(radius=radius, angle=angle, npoints=npoints)
@@ -347,8 +374,8 @@ def taper(
     """A linear taper with vertical etch slots along both core edges.
 
     The slots follow the tapered core edges like those of the foundry
-    grating-coupler taper. Suspended cores wider than 16um are rejected
-    (MPW #7 maximum suspended waveguide width).
+    grating-coupler taper. Both end widths must be 0.18 to 16 um
+    (MPW #7 Table 2).
 
     Args:
         length: the length of the taper.
@@ -365,11 +392,8 @@ def taper(
         cross_section=_core_cross_section(cross_section),
     )
     w1, w2 = base.info["width1"], base.info["width2"]
-    if max(w1, w2) > TECH.max_suspended_width:
-        raise ValueError(
-            f"taper width {max(w1, w2)}um exceeds the "
-            f"{TECH.max_suspended_width}um maximum suspended waveguide width."
-        )
+    _check_suspended_width(w1)
+    _check_suspended_width(w2)
     xs = np.array([0.0, length])
     upper = np.array([w1, w2]) / 2
     return _replace_slots(base, _vertical_slots(length, upper, -upper, xs))
@@ -440,21 +464,21 @@ def _check_etch_rules(boxes: list[Box]) -> None:
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
 def grating_coupler_rectangular(
     cross_section: CrossSectionSpec = "xs_sus",
-    length_input: float = 4.17,
-    length_taper: float = 300.0,
-    width_grating: float = 15.0,
-    length_grating: float = 50.88,
-    hole_size: tuple[float, float] = (1.15, 0.54),
-    hole_period: tuple[float, float] = (2.3, 1.1),
-    n_holes: tuple[int, int] = (20, 13),
-    hole_offset: float = 4.574,
-    slot_length: float = TECH.etch_slot_length,
-    slot_pitch: float = TECH.tether_period,
-    slot_width_taper: float = TECH.width_etch_window,
-    slot_width_grating: float = 2.0,
+    length_input: float = GRATING.length_input,
+    length_taper: float = GRATING.length_taper,
+    width_grating: float = GRATING.width_grating,
+    length_grating: float = GRATING.length_grating,
+    hole_size: tuple[float, float] = GRATING.hole_size,
+    hole_period: tuple[float, float] = GRATING.hole_period,
+    n_holes: tuple[int, int] = GRATING.n_holes,
+    hole_offset: float = GRATING.hole_offset,
+    slot_length: float = GRATING.slot_length,
+    slot_pitch: float = GRATING.slot_pitch,
+    slot_width_taper: float = GRATING.slot_width_taper,
+    slot_width_grating: float = GRATING.slot_width_grating,
     foundry_artifacts: bool = True,
-    wavelength: float = 3.8,
-    fiber_angle: float = 19.0,
+    wavelength: float = GRATING.wavelength,
+    fiber_angle: float = GRATING.fiber_angle,
 ) -> gf.Component:
     """The foundry suspended-Si 3.8um TE grating coupler, drawn from parameters.
 
@@ -599,7 +623,7 @@ def grating_coupler_rectangular(
 
 
 @gf.cell(tags=["cells"])
-def rectangle(layer=LAYER.FLOORPLAN, **kwargs) -> gf.Component:
+def rectangle(layer: LayerSpec = LAYER.FLOORPLAN, **kwargs: Any) -> gf.Component:
     """A rectangle.
 
     Args:
@@ -615,7 +639,7 @@ def array(
     columns: int = 6,
     rows: int = 1,
     add_ports: bool = True,
-    size=None,
+    size: Size | None = None,
     centered: bool = False,
     column_pitch: float = 150,
     row_pitch: float = 150,

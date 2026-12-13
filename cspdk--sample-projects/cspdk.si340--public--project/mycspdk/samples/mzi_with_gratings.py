@@ -6,9 +6,10 @@ The band follows the cross-section: xs_sc340 (C-band strip) or xs_so340 (O-band 
 from __future__ import annotations
 
 import gdsfactory as gf
+import jax
 import jax.numpy as jnp
 import sax
-from cspdk.si340 import PDK
+from cspdk.si340 import PDK, tech
 
 # cross-section -> (cell-name suffix, band centre wavelength in um)
 _BANDS = {
@@ -33,35 +34,43 @@ def mzi_with_gratings(
     """
     band = _BANDS[cross_section][0]
     c = gf.Component()
-    mzi = c << gf.get_component(f"mzi_{band}", delta_length=delta_length)
+    mzi = c.add_ref(
+        gf.get_component(f"mzi_{band}", delta_length=delta_length), name="mzi"
+    )
     gc = gf.get_component(f"grating_coupler_rectangular_{band}")
 
-    gc_in = c << gc
-    gc_in.drotate(180)
-    gc_in.dmove(
-        (mzi.dxmin - 100 - gc_in.dxmax, mzi.ports["o1"].dy - gc_in.ports["o1"].dy)
-    )
+    slab_gap = getattr(tech.TECH, "slab_gap_min", 0.2)
+    if grating_pitch <= gc.dysize or (
+        band == "rc" and grating_pitch < gc.dysize + slab_gap
+    ):
+        raise ValueError("grating_pitch must leave space between the output gratings")
 
-    gf.routing.route_single(
-        c, gc_in.ports["o1"], mzi.ports["o1"], cross_section=cross_section
-    )
+    lead = c << gf.get_component("straight", length=100, cross_section=cross_section)
+    lead.connect("o2", mzi.ports["o1"])
+    gc_in = c << gc
+    gc_in.connect("o1", lead.ports["o1"])
     c.add_port("in", port=gc_in.ports["o2"])
 
-    for mzi_port, name, dy in (
-        ("o2", "out1", -grating_pitch / 2),
-        ("o3", "out2", grating_pitch / 2),
+    # Match the schematic. The lower arm is o3 and feeds out1.
+    span = grating_pitch + 2 * gf.get_cross_section(cross_section).radius
+    for port, name, y in (
+        ("o3", "out1", -grating_pitch / 2),
+        ("o2", "out2", grating_pitch / 2),
     ):
+        start = mzi.ports[port]
+        bend = c << gf.get_component(
+            "bend_s",
+            size=(span, y - start.dy),
+            cross_section=cross_section,
+            allow_min_radius_violation=False,
+        )
+        bend.connect("o1", start)
         gc_out = c << gc
-        gc_out.dmove(
-            (
-                mzi.dxmax + 100 - gc_out.ports["o1"].dx,
-                mzi.ports["o1"].dy + dy - gc_out.ports["o1"].dy,
-            )
-        )
-        gf.routing.route_single(
-            c, mzi.ports[mzi_port], gc_out.ports["o1"], cross_section=cross_section
-        )
+        gc_out.connect("o1", bend.ports["o2"])
         c.add_port(name, port=gc_out.ports["o2"])
+    # CSPDK 2.2.0 used rectangular slab enclosures without divergent edges.
+    if band == "rc" and hasattr(tech, "fill_rib_notches"):
+        tech.fill_rib_notches(c)
     return c
 
 
@@ -86,7 +95,8 @@ def mzi_spectrum(
     circuit, _ = sax.circuit(component.get_netlist(recursive=True), models=PDK.models)
     wl0 = _BANDS[cross_section][1]
     wl = jnp.linspace(wl0 - span / 2, wl0 + span / 2, points)
-    s = circuit(wl=wl)
+    # Keep the SAX circuit alive until the asynchronous solve finishes.
+    s = jax.block_until_ready(circuit(wl=wl))
     return wl, {out: jnp.abs(s["in", out]) ** 2 for out in ("out1", "out2")}
 
 

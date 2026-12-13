@@ -1,0 +1,33 @@
+info:
+  polarization: tm
+  wavelength: 1.31
+name: grating_coupler_tm_ro_W0p4_P0p56_NP60_FF0p5_LT350_WG10__13c201fe
+ports:
+  o1:
+    center:
+    - 0
+    - 0
+    layer: WG
+    name: o1
+    orientation: 180
+    port_type: optical
+    width: 0.4
+  o2:
+    center:
+    - 373.185
+    - 0
+    layer: GRA
+    name: o2
+    orientation: 0
+    port_type: vertical_tm
+    width: 10
+settings:
+  fill_factor: 0.5
+  grating_offset: 6.525
+  length_grating: 42
+  length_taper: 350
+  n_periods: 60
+  period: 0.56
+  teeth_overhang: 0.5
+  width: 0.4
+  width_grating: 10

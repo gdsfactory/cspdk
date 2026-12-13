@@ -41,62 +41,126 @@ bend_s:
 coupler:
   cross_section: xs_n780
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 0.78
 coupler_n520:
   cross_section: xs_n520
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 0.52
 coupler_n638:
   cross_section: xs_n638
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 0.638
 coupler_n780:
   cross_section: xs_n780
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 0.78
 grating_coupler_elliptical:
   bandwidth: null
   cross_section: xs_n780
+  fiber_angle: null
+  grating_line_width: null
   loss: null
+  neff: null
+  wavelength: null
   wl: 0.78
 grating_coupler_elliptical_n520:
   bandwidth: null
   cross_section: xs_n520
+  fiber_angle: null
+  grating_line_width: null
   loss: null
+  neff: null
+  wavelength: null
   wl: 0.52
 grating_coupler_elliptical_n638:
   bandwidth: null
   cross_section: xs_n638
+  fiber_angle: null
+  grating_line_width: null
   loss: null
+  neff: null
+  wavelength: null
   wl: 0.638
 grating_coupler_elliptical_n780:
   bandwidth: null
   cross_section: xs_n780
+  fiber_angle: null
+  grating_line_width: null
   loss: null
+  neff: null
+  wavelength: null
   wl: 0.78
 grating_coupler_rectangular:
   bandwidth: null
   cross_section: xs_n780
+  fiber_angle: null
+  fill_factor: null
+  length_end: null
+  length_start: null
+  length_taper: 200.0
   loss: null
+  n_periods: 30
+  period: null
+  wavelength: null
+  width_grating: null
+  width_slab: null
   wl: 0.78
 grating_coupler_rectangular_n520:
   bandwidth: null
   cross_section: xs_n520
+  fiber_angle: null
+  fill_factor: null
+  length_end: null
+  length_start: null
+  length_taper: 200.0
   loss: null
+  n_periods: 30
+  period: null
+  wavelength: null
+  width_grating: null
+  width_slab: null
   wl: 0.52
 grating_coupler_rectangular_n638:
   bandwidth: null
   cross_section: xs_n638
+  fiber_angle: null
+  fill_factor: null
+  length_end: null
+  length_start: null
+  length_taper: 200.0
   loss: null
+  n_periods: 30
+  period: null
+  wavelength: null
+  width_grating: null
+  width_slab: null
   wl: 0.638
 grating_coupler_rectangular_n780:
   bandwidth: null
   cross_section: xs_n780
+  fiber_angle: null
+  fill_factor: null
+  length_end: null
+  length_start: null
+  length_taper: 200.0
   loss: null
+  n_periods: 30
+  period: null
+  wavelength: null
+  width_grating: null
+  width_slab: null
   wl: 0.78
 mmi1x2:
   cross_section: xs_n780

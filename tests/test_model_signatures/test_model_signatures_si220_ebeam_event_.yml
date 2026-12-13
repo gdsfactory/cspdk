@@ -30,6 +30,7 @@ coupler:
 coupler_ring:
   coupling: 0.1
   cross_section: rib
+  length_extension: null
   length_x: 4.0
   loss: 2.5
   radius: 25.0
@@ -37,7 +38,13 @@ coupler_ring:
 grating_coupler:
   bandwidth: 0.06072575604209279
   cross_section: rib
+  fill_factor: 0.5
+  length_end: 4.163
+  length_taper: 350.0
   loss: 6.0
+  n_periods: 60
+  period: 0.67
+  width_grating: 10.0
   wl: 1.55
 straight:
   cross_section: rib

@@ -46,10 +46,14 @@ bend_s:
   wl: 1.55
 coupler:
   cross_section: xs_rc500
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 1.55
 coupler_rc:
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
@@ -69,36 +73,95 @@ grating_coupler_elliptical_rc:
   wl: 1.55
   wl0: 1.56
 grating_coupler_rectangular:
+  bandwidth: null
   cross_section: xs_rc500
-  wl: 1.55
-grating_coupler_rectangular_rc:
-  bandwidth: 0.05205064803607953
-  loss: 5.5
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
   reflection: 0.0
   reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
   wl: 1.55
-  wl0: 1.56
+  wl0: null
+grating_coupler_rectangular_rc:
+  bandwidth: null
+  cross_section: xs_rc500
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
+  wl: 1.55
+  wl0: null
 mmi1x2:
   cross_section: xs_rc500
-  loss_dB: 0.3
-  wl: 1.55
-mmi1x2_rc:
   fwhm: 0.2
-  loss_dB: 0.3
+  gap_mmi: 1.47
+  length_mmi: 37.5
+  length_taper: 20.0
+  loss_dB: null
+  width: null
+  width_mmi: 6.0
+  width_taper: 1.6
+  wl: 1.55
+  wl0: null
+mmi1x2_rc:
+  cross_section: xs_rc500
+  fwhm: 0.2
+  gap_mmi: 1.47
+  length_mmi: 37.5
+  length_taper: 20.0
+  loss_dB: null
+  width: null
+  width_mmi: 6.0
+  width_taper: 1.6
   wl: 1.55
   wl0: 1.55
 mmi2x2:
   cross_section: xs_rc500
-  loss_dB: 0.3
-  wl: 1.55
-mmi2x2_rc:
   fwhm: 0.2
-  loss_dB: 0.3
+  gap_mmi: 0.4
+  length_mmi: 50.2
+  length_taper: 20.0
+  loss_dB: null
   loss_dB_cross: null
   loss_dB_thru: null
   shift: 0.0
   splitting_ratio_cross: 0.5
   splitting_ratio_thru: 0.5
+  width: null
+  width_mmi: 6.0
+  width_taper: 1.6
+  wl: 1.55
+  wl0: null
+mmi2x2_rc:
+  cross_section: xs_rc500
+  fwhm: 0.2
+  gap_mmi: 0.4
+  length_mmi: 50.2
+  length_taper: 20.0
+  loss_dB: null
+  loss_dB_cross: null
+  loss_dB_thru: null
+  shift: 0.0
+  splitting_ratio_cross: 0.5
+  splitting_ratio_thru: 0.5
+  width: null
+  width_mmi: 6.0
+  width_taper: 1.6
   wl: 1.55
   wl0: 1.55
 straight:

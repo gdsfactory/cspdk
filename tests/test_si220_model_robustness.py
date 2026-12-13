@@ -114,6 +114,29 @@ def test_trans_rib_keeps_its_length_in_a_circuit(
     assert np.allclose(result["o1", "o2"], expected["o1", "o2"])
 
 
+@pytest.mark.parametrize(
+    "section,wl,rib,strip",
+    [
+        ("rib_cband", 1.55, (2.54, 3.87), (2.38, 4.30)),
+        ("rib_oband", 1.31, (2.72, 3.98), (2.56, 4.34)),
+    ],
+)
+def test_rib_to_strip_lead_phase(section, wl, rib, strip):
+    """Check phase and group delay against the drawn slab and the two mode solves."""
+    si220.PDK.activate()
+    settings = dict(length_rib=2, length_strip=17, cross_section=section)
+    cell = si220.cells.taper_rib_to_strip(**settings)
+    slab = cell.get_region("SLAB").bbox().width() * cell.kcl.dbu
+    lead = cell.ports["o2"].dx - slab
+    delta = 1e-6
+    wls = jnp.array([wl - delta, wl, wl + delta])
+    lo, mid, hi = MODELS["taper_rib_to_strip"](wl=wls, **settings)["o1", "o2"]
+    expected = np.exp(2j * np.pi * (rib[0] * slab + strip[0] * lead) / wl)
+    np.testing.assert_allclose(mid / abs(mid), expected)
+    group_path = -np.angle(hi / lo) * wl**2 / (4 * np.pi * delta)
+    assert group_path == pytest.approx(rib[1] * slab + strip[1] * lead)
+
+
 @pytest.mark.parametrize("name", ["straight_heater_metal", "straight_heater_meander"])
 @pytest.mark.parametrize(
     ("cross_section", "wl"), [("strip_cband", 1.55), ("strip_oband", 1.31)]
@@ -123,8 +146,10 @@ def test_unpowered_heater_is_the_band_strip_waveguide(
 ) -> None:
     """With no voltage, a heater propagates like the band's dispersive strip waveguide."""
     wls = jnp.linspace(wl - 0.02, wl + 0.02, 5)
-    heater = MODELS[name](wl=wls, length=320, cross_section=cross_section)
-    straight = MODELS["straight"](wl=wls, length=320, cross_section=cross_section)
+    si220.PDK.activate()
+    length = si220.PDK.cells[name]().settings.length
+    heater = MODELS[name](wl=wls, cross_section=cross_section)
+    straight = MODELS["straight"](wl=wls, length=length, cross_section=cross_section)
     assert np.allclose(heater["o1", "o2"], straight["o1", "o2"])
 
 

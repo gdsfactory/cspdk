@@ -55,11 +55,12 @@ coupler_rib:
   wl: 1.55
 coupler_ring:
   cross_section: strip_cband
-  gap: 0.1
-  length_x: 1.0
+  gap: 0.27
+  length_extension: 10.0
+  length_x: 4.0
   loss_dB: 0.0
   p: 0
-  radius: 40.0
+  radius: 10
   wl: 1.55
   wl0: 0
 coupler_ring_coupling_area:
@@ -80,9 +81,11 @@ coupler_strip:
   wl: 1.55
 crossing:
   cross_section: strip_cband
+  length_straight: 0.0
   wl: 1.55
 crossing_rib:
   cross_section: rib_cband
+  length_straight: 0.0
   wl: 1.55
 directional_coupler:
   bend_radius: null
@@ -103,15 +106,47 @@ directional_coupler_no_phase:
   wl: 1.55
 grating_coupler_elliptical:
   cross_section: strip_cband
+  grating_line_width: 0.35
+  wavelength: 1.55
   wl: 1.55
 grating_coupler_rectangular:
   cross_section: strip_cband
+  fill_factor: 0.5
+  grating_offset: null
+  grating_overhang: 0.5
+  length_grating: 42.0
+  length_straight: null
+  length_taper: 350.0
+  n_periods: null
+  period: null
+  slab_taper_start: null
+  width_grating: 10.0
   wl: 1.55
 grating_coupler_rectangular_rib:
   cross_section: rib_cband
+  fill_factor: 0.5
+  grating_offset: null
+  grating_overhang: 0.5
+  length_grating: 42.0
+  length_straight: null
+  length_taper: 350.0
+  n_periods: null
+  period: null
+  slab_taper_start: null
+  width_grating: 10.0
   wl: 1.55
 grating_coupler_rectangular_strip:
   cross_section: strip_cband
+  fill_factor: 0.5
+  grating_offset: null
+  grating_overhang: 0.5
+  length_grating: 42.0
+  length_straight: null
+  length_taper: 350.0
+  n_periods: null
+  period: null
+  slab_taper_start: null
+  width_grating: 10.0
   wl: 1.55
 heater:
   cross_section: strip_cband
@@ -161,14 +196,14 @@ straight:
   wl: 1.55
 straight_heater_meander:
   cross_section: strip_cband
-  length: 10.0
+  length: 320.0
   loss_dB_cm: 3.0
   voltage: 0.0
   vpi: 1.0
   wl: 1.55
 straight_heater_metal:
   cross_section: strip_cband
-  length: 10.0
+  length: 320.0
   loss_dB_cm: 3.0
   voltage: 0.0
   vpi: 1.0

@@ -314,7 +314,7 @@ def _straight_heater_metal(
     ng: float = 4.30,
     voltage: float = 0.0,
     vpi: float = 1.0,
-    length: float = 10.0,
+    length: float = TECH.phase_shifter_length,
     loss_dB_cm: float = 3.0,
 ) -> sax.SDict:
     """Thermo-optic phase shifter on a strip waveguide.

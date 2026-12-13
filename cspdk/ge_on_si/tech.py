@@ -11,33 +11,22 @@ from gdsfactory.cross_section import (
 from gdsfactory.routing.route_bundle import ManhattanRoute
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
 )
-from gdsfactory.typings import ComponentSpec, Layer, LayerSpec
+from gdsfactory.typings import ComponentSpec, LayerSpec
 
+from cspdk._checks import check_min
+from cspdk._layers import GeOnSiLayers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.ge_on_si.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer mapping for Cornerstone Ge-on-Si technology."""
-
-    WG: Layer = (303, 0)
-    WG_DF: Layer = (304, 0)
-    BLEED: Layer = (98, 0)
-    FLOORPLAN: Layer = (99, 0)
-    LBL: Layer = (100, 0)
-
-    LABEL_SETTINGS: Layer = (100, 0)
-    LABEL_INSTANCE: Layer = (101, 0)
-    routing_error_marker: Layer = (1000, 0)
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
 
 def get_layer_stack(
@@ -114,6 +103,8 @@ class Tech:
 
     radius_rib = 300
     width_rib = 3.2
+    width_min = 0.7
+    design_rules = "CORNERSTONE Ge-on-Si MPW-7 guideline, Table 2"
 
 
 TECH = Tech()
@@ -134,6 +125,7 @@ def xs_rib(
     **kwargs,
 ) -> CrossSection:
     """Return Ge rib cross_section for 3800nm TE."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,

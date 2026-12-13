@@ -16,35 +16,18 @@ import gdsfactory as gf
 import numpy as np
 from gdsfactory.typings import CrossSectionSpec
 
+from cspdk._cells import _check_rectangular_teeth, _grating_coupler_elliptical
 from cspdk._checks import check_min
 from cspdk.si220._ports import _add_fiber_port
 from cspdk.si220._schematic import (
     grating_coupler_elliptical_schematic,
     grating_coupler_rectangular_schematic,
 )
-from cspdk.si220.tech import LAYER, TECH, get_band, is_rib
+from cspdk.si220.tech import GRATING_TEMPLATES, LAYER, TECH, get_band, is_rib
 
 ##############################
 # grating couplers Rectangular
 ##############################
-
-# Run-50 template values that depend on the band (components PDF p6 and p37).
-_RECTANGULAR_DEFAULTS = {
-    "cband": {
-        "period": 0.63,
-        "n_periods": 60,
-        "grating_offset": 0.342,
-        "slab_taper_shift": 0.0,
-        "wavelength": 1.55,
-    },
-    "oband": {
-        "period": 0.5,
-        "n_periods": 80,
-        "grating_offset": 1.875,
-        "slab_taper_shift": -0.042,
-        "wavelength": 1.31,
-    },
-}
 
 
 @gf.cell(
@@ -93,7 +76,8 @@ def grating_coupler_rectangular(
         cross_section: a cross section or its name or a function generating a cross section.
         fill_factor: etched fraction of each period (tooth width / period).
         width_grating: width of the waveguide (GDS 3) under the grating.
-        length_grating: length of the wide waveguide section under the grating.
+        length_grating: length of the wide waveguide section. Must cover the
+            offset and all etched teeth.
         grating_offset: distance from the end of the taper to the first tooth.
             None: 0.342 (C-band) or 1.875 (O-band).
         grating_overhang: how far the teeth (GDS 6) extend past the waveguide on each
@@ -102,27 +86,47 @@ def grating_coupler_rectangular(
             strip.
         slab_taper_start: x where the slab starts to widen (rib only). None: the
             template value, ``length_straight`` (C-band) or ``length_straight - 0.042``
-            (O-band). The slab taper ends at the miter point of the slab offset.
+            (O-band), limited to the input port at x = 0. The slab taper ends
+            at the miter point of the slab offset.
     """
     band = get_band(cross_section)
-    defaults = _RECTANGULAR_DEFAULTS[band]
-    period = defaults["period"] if period is None else period
-    n_periods = defaults["n_periods"] if n_periods is None else n_periods
-    wavelength = defaults["wavelength"] if wavelength is None else wavelength
+    defaults = GRATING_TEMPLATES[band, "rib" if is_rib(cross_section) else "strip"]
+    period = defaults.period if period is None else period
+    n_periods = defaults.n_periods if n_periods is None else n_periods
+    if wavelength is None:
+        wavelength = 1.55 if band == "cband" else 1.31
     if grating_offset is None:
-        grating_offset = defaults["grating_offset"]
+        grating_offset = defaults.grating_offset
     if length_straight is None:
-        length_straight = 5.0 if is_rib(cross_section) else 0.0
+        length_straight = defaults.length_straight
     if slab_taper_start is None:
-        slab_taper_start = length_straight + defaults["slab_taper_shift"]
+        shift = defaults.slab_taper_start - defaults.length_straight
+        slab_taper_start = max(0.0, length_straight + shift)
+
+    if not isinstance(n_periods, int | np.integer) or n_periods < 1:
+        raise ValueError("n_periods must be a positive integer")
+    if period <= 0 or not 0 < fill_factor < 1:
+        raise ValueError("period must be positive and fill_factor between 0 and 1")
+    if length_taper <= 0 or width_grating <= 0:
+        raise ValueError("length_taper and width_grating must be positive")
+    if min(length_straight, grating_offset, grating_overhang) < 0:
+        raise ValueError(
+            "length_straight, grating_offset and grating_overhang must be non-negative"
+        )
 
     xs = gf.get_cross_section(cross_section)
     w1 = xs.width / 2
     w2 = width_grating / 2
     x_taper = length_straight + length_taper
     x_end = x_taper + length_grating
-
+    tooth = gf.snap.snap_to_grid(period * fill_factor)
+    x_first = x_taper + grating_offset
+    # Compare the actual tooth and silicon edges on the layout grid.
+    x_last = round(x_first + (n_periods - 1) * period, 3) + tooth
     c = gf.Component()
+    if c.kcl.to_dbu(x_last) > c.kcl.to_dbu(x_end):
+        raise ValueError("length_grating must cover all etched teeth")
+
     c.add_polygon(
         [
             (0, -w1),
@@ -142,6 +146,8 @@ def grating_coupler_rectangular(
     half_angle = math.atan((w2 - w1) / length_taper) / 2
     for layer, offset in zip(xs.bbox_layers or (), xs.bbox_offsets or ()):
         x_miter = x_taper - offset * math.tan(half_angle)
+        if not 0 <= slab_taper_start <= x_miter:
+            raise ValueError("slab_taper_start must lie between o1 and the slab miter")
         s1 = w1 + offset
         s2 = w2 + offset
         c.add_polygon(
@@ -158,11 +164,18 @@ def grating_coupler_rectangular(
             layer=layer,
         )
 
-    tooth = period * fill_factor
     y_tooth = w2 + grating_overhang
-    x_first = x_taper + grating_offset
-    for i in range(n_periods):
-        x0 = round(x_first + i * period, 3)
+    starts = np.array([round(x_first + i * period, 3) for i in range(n_periods)])
+    _check_rectangular_teeth(
+        starts,
+        tooth,
+        y_tooth,
+        TECH.grating_trench_min,
+        TECH.grating_gap_min,
+        TECH.design_rules,
+        TECH.grating_long_limits,
+    )
+    for x0 in starts:
         c.add_polygon(
             [
                 (x0, -y_tooth),
@@ -176,7 +189,6 @@ def grating_coupler_rectangular(
     c.add_port(
         name="o1", center=(0, 0), width=xs.width, orientation=180, cross_section=xs
     )
-    x_last = x_first + (n_periods - 1) * period + tooth
     c.add_port(
         name="o2",
         port_type="vertical_te",
@@ -222,32 +234,22 @@ def grating_coupler_elliptical(
     effective index (a few nm red shift of the centre wavelength) and weakens the
     scattering strength; the period still follows ``wavelength``.
 
+    The fibre port marks the central trench on the optical axis.
+
     Args:
         wavelength: the center wavelength for which the grating is designed
         grating_line_width: width of the unetched ridge between trenches, in um.
             Keep it at 0.35 or more to pass the Cornerstone deck.
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min(
-        "grating_line_width",
-        grating_line_width,
-        TECH.grating_gap_min,
-        TECH.design_rules,
-    )
-    return gf.c.grating_coupler_elliptical_trenches(
-        polarization="te",
+    return _grating_coupler_elliptical(
+        gap_min=TECH.grating_gap_min,
+        design_rules=TECH.design_rules,
+        trench_min=TECH.grating_trench_min,
         wavelength=wavelength,
         grating_line_width=grating_line_width,
         taper_length=16.0,
-        taper_angle=30.0,
-        trenches_extra_angle=9.0,
-        fiber_angle=15.0,
-        neff=2.638,
-        ncladding=1.443,
         layer_trench=LAYER.GRA,
-        p_start=26,
-        n_periods=30,
-        end_straight_length=0.2,
         cross_section=cross_section,
     )
 

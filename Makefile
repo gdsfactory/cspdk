@@ -1,4 +1,4 @@
-FLAVOURS = si220 si340 si500 sin200 sin300 si_sus ge_on_si si220_ebeam_event
+FLAVOURS = si220 si340 si500 sin200 sin300 si_sus ge_on_si si220_ebeam_event si220_student
 
 # Gmsh has no Linux ARM64 wheel. Keep the base contributor install usable there.
 SOLVER_EXTRAS = --extra femwell --extra tidy3d
@@ -53,31 +53,23 @@ jupytext:
 notebooks:
 	jupytext docs/**/*.py --to ipynb
 
-docs-pdf:
+.PHONY: docs-content docs-serve
+docs-content:
 	for f in $(FLAVOURS); do uv run python .github/write_cells.py $$f || exit 1; done
 	for f in $(FLAVOURS); do uv run python .github/write_models.py $$f || exit 1; done
+	uv run python .github/write_browser.py $(FLAVOURS)
 	uv run --extra docs python .github/write_notebooks.py
 	uv run python .github/write_layer_stack.py
 	cp CHANGELOG.md docs/changelog.md
 	cp README.md docs/index.md
+
+docs-pdf: docs-content
 	uv run mkdocs build -f mkdocs-pdf.yml
 
-docs:
-	for f in $(FLAVOURS); do uv run python .github/write_cells.py $$f || exit 1; done
-	for f in $(FLAVOURS); do uv run python .github/write_models.py $$f || exit 1; done
-	uv run --extra docs python .github/write_notebooks.py
-	uv run python .github/write_layer_stack.py
-	cp CHANGELOG.md docs/changelog.md
-	cp README.md docs/index.md
+docs: docs-content
 	uv run --extra docs zensical build -f docs/zensical.toml
 
-docs-serve:
-	for f in $(FLAVOURS); do uv run python .github/write_cells.py $$f || exit 1; done
-	for f in $(FLAVOURS); do uv run python .github/write_models.py $$f || exit 1; done
-	uv run --extra docs python .github/write_notebooks.py
-	uv run python .github/write_layer_stack.py
-	cp CHANGELOG.md docs/changelog.md
-	cp README.md docs/index.md
+docs-serve: docs-content
 	uv run --extra docs zensical serve -f docs/zensical.toml -a localhost:8080
 
 update-changelog:

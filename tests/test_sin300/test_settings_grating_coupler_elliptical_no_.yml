@@ -15,7 +15,7 @@ ports:
     width: 0.95
   o2:
     center:
-    - 34.36
+    - 48.542
     - 0
     layer: NITRIDE
     name: o2

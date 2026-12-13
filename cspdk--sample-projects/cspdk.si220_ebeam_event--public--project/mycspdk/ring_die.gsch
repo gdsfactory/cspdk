@@ -10,6 +10,128 @@
     "irl_x": 0.0,
     "irl_y": -0.0,
     "model": "cspdk.si220_ebeam_event.cells.die",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        8
+      ],
+      "model": "cspdk.si220_ebeam_event.cells.die",
+      "ports": [
+        {
+          "name": "o9",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o10",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o11",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "name": "o12",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 4
+        },
+        {
+          "name": "o13",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "name": "o14",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 6
+        },
+        {
+          "name": "o15",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "name": "o16",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 8
+        },
+        {
+          "name": "o8",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o7",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 2
+        },
+        {
+          "name": "o6",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        },
+        {
+          "name": "o5",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 4
+        },
+        {
+          "name": "o4",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 5
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 6
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 7
+        },
+        {
+          "name": "o1",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 8
+        }
+      ],
+      "size": 10
+    },
     "name": "die",
     "nets": {
       "o1": "net1",
@@ -314,6 +436,30 @@
     "irl_x": 0.0,
     "irl_y": 625.0,
     "model": "cspdk.si220_ebeam_event.cells.straight",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si220_ebeam_event.cells.straight",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 4
+    },
     "name": "loopback",
     "nets": {
       "o1": "net3",
@@ -359,7 +505,7 @@
       "length": 100
     },
     "transform": [
-      1,
+      -1,
       0,
       0,
       1,
@@ -367,8 +513,8 @@
       0
     ],
     "type": "straight",
-    "x": 4.0,
-    "y": 0.0
+    "x": 0,
+    "y": 13
   },
   "ring": {
     "bbox_height": 51.75,
@@ -381,6 +527,30 @@
     "irl_x": 0.0,
     "irl_y": 849.35,
     "model": "cspdk.si220_ebeam_event.cells.ring_single",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        2
+      ],
+      "model": "cspdk.si220_ebeam_event.cells.ring_single",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 2
+        }
+      ],
+      "size": 4
+    },
     "name": "ring",
     "nets": {
       "o1": "net1",
@@ -427,7 +597,7 @@
       "radius": 25
     },
     "transform": [
-      1,
+      -1,
       0,
       0,
       1,
@@ -435,8 +605,80 @@
       0
     ],
     "type": "ring-single",
-    "x": 8.0,
-    "y": 0.0
+    "x": -1,
+    "y": 9
+  },
+  "ring_die:W1": {
+    "name": "W1",
+    "rx": 5,
+    "ry": 3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": 8
+  },
+  "ring_die:W2": {
+    "name": "W2",
+    "rx": -5,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 7,
+    "y": 11
+  },
+  "ring_die:W3": {
+    "name": "W3",
+    "rx": -5,
+    "ry": 3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 0,
+    "y": 8
+  },
+  "ring_die:W4": {
+    "name": "W4",
+    "rx": 5,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -5,
+    "y": 11
+  },
+  "ring_die:W5": {
+    "name": "W5",
+    "rx": 12,
+    "ry": 7,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": 7
+  },
+  "ring_die:W6": {
+    "name": "W6",
+    "rx": -12,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 14,
+    "y": 14
+  },
+  "ring_die:W7": {
+    "name": "W7",
+    "rx": -12,
+    "ry": 7,
+    "type": "wire",
+    "variant": "hv",
+    "x": 0,
+    "y": 7
+  },
+  "ring_die:W8": {
+    "name": "W8",
+    "rx": 12,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -12,
+    "y": 14
   },
   "route_0": {
     "cross_section": "rib",

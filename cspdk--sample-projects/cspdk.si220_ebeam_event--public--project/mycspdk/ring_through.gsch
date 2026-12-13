@@ -1,0 +1,150 @@
+{
+  "o1": {
+    "attached_port": {
+      "component_id": "ring",
+      "port_name": "o1"
+    },
+    "id": null,
+    "name": "o1",
+    "nature": "photonic",
+    "nets": {
+      "P": "port_net_o1"
+    },
+    "type": "port",
+    "x": -3,
+    "y": 2
+  },
+  "o2": {
+    "attached_port": {
+      "component_id": "ring",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "o2",
+    "nature": "photonic",
+    "nets": {
+      "P": "port_net_o2"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 5,
+    "y": 2
+  },
+  "ring": {
+    "bbox_height": 51.75,
+    "bbox_width": 64.0,
+    "bbox_xmin": -34.0,
+    "bbox_ymin": -0.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 0.0,
+    "irl_y": -25.65,
+    "model": "cspdk.si220_ebeam_event.cells.ring_single",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        2
+      ],
+      "model": "cspdk.si220_ebeam_event.cells.ring_single",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 2
+        }
+      ],
+      "size": 4
+    },
+    "name": "ring",
+    "nets": {
+      "o1": "port_net_o1",
+      "o2": "port_net_o2"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "rib",
+        "irl_rx": 32.0,
+        "irl_ry": 25.65,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "rib",
+        "irl_rx": -32.0,
+        "irl_ry": 25.65,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "gap": 0.25,
+      "radius": 25
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ring-single",
+    "x": 0.0,
+    "y": 0.0
+  },
+  "ring_through:W1": {
+    "name": "W1",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -3,
+    "y": 2
+  },
+  "ring_through:W2": {
+    "name": "W2",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": 2
+  }
+}

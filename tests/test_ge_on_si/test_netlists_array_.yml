@@ -16,6 +16,7 @@ instances:
     settings:
       cross_section: xs_rib
       length: 10
+      width: null
 nets: []
 placements:
   straight:

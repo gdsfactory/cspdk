@@ -1,5 +1,7 @@
 """Ring Resonators."""
 
+import inspect
+
 import gdsfactory as gf
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec
 
@@ -31,8 +33,8 @@ def ring_single(
         length_y: vertical straight length.
         cross_section: cross_section spec.
         length_extension: straight length extension at the end of the coupler bottom ports.
-        bend: bend type for the ring. Defaults to "bend_euler".
-        p: percentage of the bend that is euler. 1 means full euler, 0 means full circular.
+        bend: quarter-turn cell for the ring, e.g. "bend_euler" or "bend_circular".
+        p: Euler fraction of each bend. Use 0 with "bend_circular".
 
     ```
                     xxxxxxxxxxxxx
@@ -57,12 +59,29 @@ def ring_single(
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
     if length_extension is None and get_band(cross_section) == "cband":
         length_extension = 10.0
+    # The Euler factory defaults to p=0.5, whereas a circular bend takes no p.
+    factory = bend
+    if isinstance(bend, dict):
+        factory = bend.get("component") or bend.get("function")
+    if isinstance(factory, str):
+        factory = gf.get_cell(factory)
+    bend_settings = {"p": p}
+    if callable(factory):
+        params = inspect.signature(factory).parameters
+        if "p" not in params and not any(
+            param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+        ):
+            if p:
+                raise ValueError("Choose an Euler bend to set a nonzero p.")
+            bend_settings = {}
     return gf.c.ring_single(
         gap=gap,
         radius=radius,
         length_x=length_x,
         length_y=length_y,
-        bend=gf.get_component(bend, p=p, radius=radius, cross_section=cross_section),
+        bend=gf.get_component(
+            bend, radius=radius, cross_section=cross_section, **bend_settings
+        ),
         straight="straight",
         coupler_ring="coupler_ring",
         cross_section=cross_section,
@@ -94,6 +113,8 @@ def ring_double(
         length_extension: Straight extension at each bus end in µm.
     """
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
+    if length_y < 0:
+        raise ValueError("length_y must be non-negative.")
     check_min("gap_top", gap_top, TECH.gap_min, TECH.design_rules)
     check_min("gap_bot", gap_bot, TECH.gap_min, TECH.design_rules)
     if length_extension is None and get_band(cross_section) == "cband":

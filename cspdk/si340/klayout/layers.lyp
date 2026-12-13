@@ -69,6 +69,40 @@
   <source>6/0@1</source>
  </properties>
  <properties>
+  <frame-color>#3269cb</frame-color>
+  <fill-color>#3269cb</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I3</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>true</transparent>
+  <width>1</width>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>GRA_EBL</name>
+  <source>60/0@1</source>
+ </properties>
+ <properties>
+  <frame-color>#45a4be</frame-color>
+  <fill-color>#45a4be</fill-color>
+  <frame-brightness>0</frame-brightness>
+  <fill-brightness>0</fill-brightness>
+  <dither-pattern>I3</dither-pattern>
+  <line-style/>
+  <valid>true</valid>
+  <visible>true</visible>
+  <transparent>true</transparent>
+  <width>1</width>
+  <marked>false</marked>
+  <xfill>false</xfill>
+  <animation>0</animation>
+  <name>GRA_END</name>
+  <source>61/0@1</source>
+ </properties>
+ <properties>
   <frame-color>#ebc634</frame-color>
   <fill-color>#ebc634</fill-color>
   <frame-brightness>0</frame-brightness>

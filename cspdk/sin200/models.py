@@ -27,10 +27,22 @@ from typing import NamedTuple
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length, _optical_model, _sdict_models
+from cspdk._models import (
+    WaveguideSpec,
+    _bend_s_length,
+    _coupler_estimate,
+    _euler_length,
+    _grating_model,
+    _mmi1x2_model,
+    _mmi2x2_model,
+    _sdict_models,
+    _straight_model,
+    _supported_response,
+    _waveguide_spec,
+)
+from cspdk.sin200.tech import _ELLIPTICAL, _RECTANGULAR
 
 nm = 1e-3
 
@@ -68,12 +80,6 @@ def _band(cross_section: str) -> Band:
         raise ValueError(msg) from None
 
 
-_straight_model = _optical_model(sm.straight, 1, 1)
-_mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
-_mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
-_grating_model = _optical_model(sm.grating_coupler, 1, 1)
-
-
 ################
 # Straights
 ################
@@ -84,7 +90,7 @@ def straight(
     wl: Float = 0.78,
     length: float = 10.0,
     loss: float | None = None,
-    cross_section: str = "xs_n780",
+    cross_section: WaveguideSpec = "xs_n780",
 ) -> sax.SDict:
     """Returns the S-matrix of a straight waveguide.
 
@@ -94,6 +100,7 @@ def straight(
         loss: propagation loss in dB/cm (defaults to the band value).
         cross_section: band cross-section name.
     """
+    cross_section, _ = _waveguide_spec(cross_section)
     band = _band(cross_section)
     return _straight_model(
         wl=jnp.asarray(wl),
@@ -129,7 +136,7 @@ def bend_euler(
     p: float = 0.5,
     length: float | None = None,
     loss: float | None = None,
-    cross_section: str = "xs_n780",
+    cross_section: WaveguideSpec = "xs_n780",
 ) -> sax.SDict:
     """Returns the S-matrix of an euler bend, modelled as a straight.
 
@@ -147,6 +154,7 @@ def bend_euler(
         loss: propagation loss in dB/cm (defaults to the band value).
         cross_section: band cross-section name.
     """
+    cross_section, radius = _waveguide_spec(cross_section, radius)
     if length is None:
         r = _band(cross_section).radius if radius is None else radius
         length = _euler_length(r, angle, p)
@@ -164,7 +172,7 @@ def bend_s(
     size: tuple[float, float] = (15.0, 1.8),
     length: float | None = None,
     loss: float | None = None,
-    cross_section: str = "xs_n780",
+    cross_section: WaveguideSpec = "xs_n780",
 ) -> sax.SDict:
     """Returns the S-matrix of an S-bend, modelled as a straight.
 
@@ -191,7 +199,7 @@ def taper(
     wl: Float = 0.78,
     length: float = 10.0,
     loss: float | None = None,
-    cross_section: str = "xs_n780",
+    cross_section: WaveguideSpec = "xs_n780",
 ) -> sax.SDict:
     """Returns the S-matrix of a taper, modelled as a straight of the band.
 
@@ -275,26 +283,36 @@ mmi2x2_n520 = partial(mmi2x2, cross_section="xs_n520", wl=0.52)
 ##############################
 
 
+_coupler = _coupler_estimate(0.78, 0.236)
+
+
 def coupler(
     *,
     wl: Float = 0.78,
     loss_dB: Float = 0.3,
     fwhm: float = 0.2,
     cross_section: str = "xs_n780",
+    gap: float = 0.236,
+    length: float = 20.0,
 ) -> sax.SDict:
-    """Returns the S-matrix of a directional coupler as an ideal 50/50 splitter.
-
-    The default coupler gap and length are not foundry components, so the
-    coupler is modelled as a 3 dB 2x2 splitter at the band wavelength; it does
-    not depend on gap or length.
+    """Use the 50/50 estimate only for the nominal coupling region.
 
     Args:
-        wl: wavelength in um.
-        loss_dB: excess loss in dB.
-        fwhm: spectral width of the splitting response in um.
-        cross_section: band cross-section name.
+        wl: Wavelength in µm.
+        loss_dB: Excess loss in dB.
+        fwhm: Width of the spectral response in µm.
+        cross_section: Waveguide band.
+        gap: Edge separation in µm.
+        length: Parallel coupling length in µm.
     """
-    return mmi2x2(wl=wl, loss_dB=loss_dB, fwhm=fwhm, cross_section=cross_section)
+    return _coupler(
+        wl=wl,
+        wl0=_band(cross_section).wl0,
+        loss_dB=loss_dB,
+        fwhm=fwhm,
+        gap=gap,
+        length=length,
+    )
 
 
 coupler_n780 = partial(coupler, cross_section="xs_n780")
@@ -307,31 +325,54 @@ coupler_n520 = partial(coupler, cross_section="xs_n520", wl=0.52)
 ##############################
 
 
+def _visible_grating(template, settings, valid=True) -> sax.SDict:
+    """Use the band fit only for the nominal grating and fibre alignment."""
+    cross_section, _ = _waveguide_spec(settings["cross_section"])
+    band = _band(cross_section)
+    for key, expected in template[cross_section].items():
+        if settings[key] is None:
+            continue
+        # Layout netlists round fill_factor and neff to three decimals.
+        # Match either stored form without rounding an arbitrary sweep point.
+        value = jnp.asarray(settings[key])
+        valid = valid & ((value == expected) | (value == round(expected, 3)))
+    loss = settings["loss"]
+    bandwidth = settings["bandwidth"]
+    response = _grating_model(
+        wl=jnp.asarray(settings["wl"]),
+        wl0=band.wl0,
+        loss=band.gc_loss if loss is None else loss,
+        bandwidth=band.gc_bandwidth if bandwidth is None else bandwidth,
+    )
+    return _supported_response(response, valid)
+
+
 def grating_coupler_rectangular(
     *,
     wl: Float = 0.78,
     loss: float | None = None,
     bandwidth: float | None = None,
-    cross_section: str = "xs_n780",
+    cross_section: WaveguideSpec = "xs_n780",
+    period: Float | None = None,
+    n_periods: int = 30,
+    fill_factor: Float | None = None,
+    length_taper: Float = 200.0,
+    width_slab: Float | None = None,
+    width_grating: Float | None = None,
+    length_start: Float | None = None,
+    length_end: Float | None = None,
+    wavelength: Float | None = None,
+    fiber_angle: Float | None = None,
 ) -> sax.SDict:
-    """Returns the S-matrix of a foundry rectangular grating coupler.
+    """Apply the Visible MPW 4 fit only to the band template.
 
-    Defaults are the Visible MPW #4 standard-components PDF values:
-    9 / 8.34 / 10.4 dB insertion loss and 64 / 43 / 28 nm 3 dB bandwidth at
-    780 / 638 / 520 nm.
-
-    Args:
-        wl: wavelength in um.
-        loss: peak insertion loss in dB (defaults to the band value).
-        bandwidth: 3 dB bandwidth in um (defaults to the band value).
-        cross_section: band cross-section name.
+    Sweep ``wl`` in µm. The design wavelength, dimensions and fibre angle
+    come from the mask and its specified alignment. Changes return NaN.
+    Override the peak loss in dB and power FWHM in µm with ``loss`` and
+    ``bandwidth``.
     """
-    band = _band(cross_section)
-    return _grating_model(
-        wl=jnp.asarray(wl),
-        wl0=band.wl0,
-        loss=band.gc_loss if loss is None else loss,
-        bandwidth=band.gc_bandwidth if bandwidth is None else bandwidth,
+    return _visible_grating(
+        _RECTANGULAR, locals(), valid=(n_periods == 30) & (length_taper == 200.0)
     )
 
 
@@ -351,22 +392,18 @@ def grating_coupler_elliptical(
     wl: Float = 0.78,
     loss: float | None = None,
     bandwidth: float | None = None,
-    cross_section: str = "xs_n780",
+    cross_section: WaveguideSpec = "xs_n780",
+    wavelength: Float | None = None,
+    grating_line_width: Float | None = None,
+    neff: Float | None = None,
+    fiber_angle: Float | None = None,
 ) -> sax.SDict:
-    """Returns the S-matrix of an elliptical grating coupler.
+    """Use the rectangular fit as a proxy for the nominal elliptical design.
 
-    The elliptical cells share the foundry rectangular pitch and fibre angle;
-    no measurement exists, so they reuse the rectangular grating values.
-
-    Args:
-        wl: wavelength in um.
-        loss: peak insertion loss in dB (defaults to the band value).
-        bandwidth: 3 dB bandwidth in um (defaults to the band value).
-        cross_section: band cross-section name.
+    The default ellipse shares the pitch and fibre angle of the band
+    template. Changes to the ellipse parameters return NaN.
     """
-    return grating_coupler_rectangular(
-        wl=wl, loss=loss, bandwidth=bandwidth, cross_section=cross_section
-    )
+    return _visible_grating(_ELLIPTICAL, locals())
 
 
 grating_coupler_elliptical_n780 = partial(

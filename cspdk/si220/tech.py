@@ -3,7 +3,7 @@
 import re
 from collections.abc import Callable
 from functools import partial, wraps
-from typing import Any
+from typing import Any, NamedTuple
 
 import gdsfactory as gf
 from gdsfactory.cross_section import (
@@ -13,7 +13,6 @@ from gdsfactory.cross_section import (
 )
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
@@ -22,63 +21,20 @@ from gdsfactory.typings import (
     ConnectivitySpec,
     CrossSectionSpec,
     Floats,
-    Layer,
     LayerSpec,
     LayerSpecs,
 )
 
+from cspdk._checks import check_min
+from cspdk._layers import Si220Layers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.si220.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer map for Cornerstone technology."""
-
-    WG: Layer = (3, 0)  # type: ignore
-    WG_DF: Layer = (4, 0)  # type: ignore
-    SLAB: Layer = (5, 0)  # type: ignore
-    FLOORPLAN: Layer = (99, 0)  # type: ignore
-    HEATER: Layer = (39, 0)  # type: ignore
-    GRA: Layer = (6, 0)  # type: ignore
-    GRA_EBL: Layer = (60, 0)  # type: ignore
-    LBL: Layer = (100, 0)  # type: ignore
-    PAD: Layer = (41, 0)  # type: ignore
-
-    # Integration layers of the Run 50 template, named after the CORNERSTONE 50th
-    # call design guideline, section 5.2 (pp. 19-20) and Table 6 (pp. 21-22).
-    # Integrated laser die (DC1550HP01)
-    LASER_CONTACT: Layer = (43, 2)  # type: ignore  # laser bottom contacts (Ti/Pt/Au)
-    LASER_TRENCH: Layer = (47, 2)  # type: ignore  # laser trench etch
-    # Table 6 labels 143/1 "Physical PD Area"; section 5.2 and the template use it
-    # for the physical laser area (the laser top n-contact).
-    LASER_AREA: Layer = (143, 1)  # type: ignore  # information only
-    LASER_WG: Layer = (144, 1)  # type: ignore  # laser waveguide, information only
-    LASER_EXCLUSION: Layer = (151, 1)  # type: ignore  # laser exclusion zone
-    # Flip-chip photodiode (FCI-InGaAs-300B1), information only
-    PD_AREA: Layer = (140, 1)  # type: ignore  # physical PD area
-    PD_ACTIVE: Layer = (147, 1)  # type: ignore  # PD active area
-    PD_EXCLUSION: Layer = (150, 1)  # type: ignore  # PD exclusion zone
-    # Graphene (single-layer graphene, SLG). The names of 163/2-166/2 follow
-    # Table 6, which matches the template geometry: 163/2 and 164/2 are the narrow
-    # Au strips on the 1st and 2nd graphene, 165/2 and 166/2 the Au/Ti pads that
-    # feed them. Section 5.2 calls them "Au/Ti Metallization", "Au/Graphene
-    # Metallization", "1st SLG Contact Pad" and "2nd SLG Contact Pad".
-    GRAPHENE1: Layer = (161, 2)  # type: ignore  # 1st graphene channel formation
-    GRAPHENE2: Layer = (162, 2)  # type: ignore  # 2nd graphene channel formation
-    GRAPHENE_CONTACT1: Layer = (163, 2)  # type: ignore  # 1st Au/graphene contacts
-    GRAPHENE_CONTACT2: Layer = (164, 2)  # type: ignore  # 2nd Au/graphene contacts
-    GRAPHENE_PAD1: Layer = (165, 2)  # type: ignore  # 1st Au/Ti metallization (pads)
-    GRAPHENE_PAD2: Layer = (166, 2)  # type: ignore  # 2nd Au/Ti metallization (pads)
-    GRAPHENE_EXCLUSION: Layer = (169, 1)  # type: ignore  # graphene exclusion zone
-
-    # labels for gdsfactory
-    LABEL_SETTINGS: Layer = (100, 0)  # type: ignore
-    LABEL_INSTANCE: Layer = (101, 0)  # type: ignore
-    routing_error_marker: Layer = (1000, 0)  # type: ignore
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
 # Trace the pad metal only. The TiN filament is a resistor between two nets.
 CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
@@ -169,11 +125,35 @@ LAYER_STACK = get_layer_stack()
 LAYER_VIEWS = gf.technology.LayerViews(PATH.lyp_yaml)
 
 
+class _GratingTemplate(NamedTuple):
+    """Run 50 rectangular grating dimensions in µm (components PDF pp. 6, 37)."""
+
+    period: float
+    n_periods: int
+    grating_offset: float
+    length_straight: float = 0.0
+    slab_taper_start: float = 0.0
+    length_taper: float = 350.0
+    fill_factor: float = 0.5
+    width_grating: float = 10.0
+    length_grating: float = 42.0
+    grating_overhang: float = 0.5
+
+
+GRATING_TEMPLATES = {
+    ("cband", "strip"): _GratingTemplate(0.63, 60, 0.342),
+    ("cband", "rib"): _GratingTemplate(0.63, 60, 0.342, 5.0, 5.0),
+    ("oband", "strip"): _GratingTemplate(0.5, 80, 1.875),
+    ("oband", "rib"): _GratingTemplate(0.5, 80, 1.875, 5.0, 4.958),
+}
+
+
 class Tech:
     """Technology parameters."""
 
     radius = 10
     radius_strip = 10
+    phase_shifter_length = 320.0
     radius_min = 5
     radius_rib = 25
     radius_ro = 25
@@ -201,9 +181,12 @@ class Tech:
     dy_coupler_rib = 3.5
 
     # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
+    width_min = 0.35
     gap_min = 0.2  # waveguide gap
+    pad_gap_min = 10.0  # heater contact pads and leads on GDS 41
     grating_trench_min = 0.2  # etch width on GDS 6
     grating_gap_min = 0.25  # unetched ridge between trenches
+    grating_long_limits = (grating_trench_min, 0.35)  # width and gap above 20 um
     # Graphene layers: each value is both the minimum width and the minimum gap.
     graphene1_min = 3.0  # 161/2, 1st graphene channel
     graphene2_min = 0.4  # 162/2, 2nd graphene channel
@@ -261,6 +244,7 @@ def strip_cband(
     radius_min: float = TECH.radius_min,
 ) -> CrossSection:
     """Return Strip cross_section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         main_section_name="core_cband",
@@ -281,6 +265,7 @@ def rib_cband(
     **kwargs,
 ) -> CrossSection:
     """Return Rib cross_section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         main_section_name="core_cband",
@@ -301,6 +286,7 @@ def strip_oband(
     radius_min: float = TECH.radius_min,
 ) -> CrossSection:
     """Return the O-band strip cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         main_section_name="core_oband",
@@ -321,6 +307,7 @@ def rib_oband(
     **kwargs,
 ) -> CrossSection:
     """Return the O-band rib cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         main_section_name="core_oband",

@@ -1,0 +1,33 @@
+info:
+  polarization: tm
+  wavelength: 1.55
+name: grating_coupler_tm_rc_W0p45_P0p75_NP50_FF0p5_LT350_WG10_70956f89
+ports:
+  o1:
+    center:
+    - 0
+    - 0
+    layer: WG
+    name: o1
+    orientation: 180
+    port_type: optical
+    width: 0.45
+  o2:
+    center:
+    - 371.33
+    - 0
+    layer: GRA
+    name: o2
+    orientation: 0
+    port_type: vertical_tm
+    width: 10
+settings:
+  fill_factor: 0.5
+  grating_offset: 2.767
+  length_grating: 42
+  length_taper: 350
+  n_periods: 50
+  period: 0.75
+  teeth_overhang: 0.5
+  width: 0.45
+  width_grating: 10

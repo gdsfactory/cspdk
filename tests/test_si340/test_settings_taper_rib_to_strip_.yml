@@ -1,6 +1,6 @@
 info:
   length: 200
-name: taper_rib_to_strip_L200_WR0p8_WS0p45_WS10p8_CSRxs_rc340_b26041b0
+name: taper_rib_to_strip_L200_WRNone_WSNone_WSNone_CSRxs_rc34_a7837599
 ports:
   o1:
     center:
@@ -24,6 +24,3 @@ settings:
   cross_section_rib: xs_rc340
   cross_section_strip: xs_sc340
   length: 200
-  width_rib: 0.8
-  width_slab: 10.8
-  width_strip: 0.45

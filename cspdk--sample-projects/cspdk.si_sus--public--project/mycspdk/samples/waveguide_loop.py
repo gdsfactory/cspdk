@@ -7,6 +7,7 @@ the transmission of loops of different lengths gives the propagation loss.
 from __future__ import annotations
 
 import gdsfactory as gf
+import jax
 import jax.numpy as jnp
 import sax
 from cspdk.si_sus import PDK
@@ -67,7 +68,9 @@ def loop_transmission(
     component = waveguide_loop(length=length)
     circuit, _ = sax.circuit(component.get_netlist(recursive=True), models=PDK.models)
     wl = jnp.linspace(WL0 - span / 2, WL0 + span / 2, points)
-    return wl, jnp.abs(circuit(wl=wl)["o1", "o2"]) ** 2
+    # Keep the SAX circuit alive until the asynchronous solve finishes.
+    s = jax.block_until_ready(circuit(wl=wl))
+    return wl, jnp.abs(s["o1", "o2"]) ** 2
 
 
 if __name__ == "__main__":

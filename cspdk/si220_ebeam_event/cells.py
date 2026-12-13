@@ -3,8 +3,8 @@
 import gdsfactory as gf
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec
 
-from cspdk._cells import _grating_coupler_rectangular
-from cspdk._checks import check_min
+from cspdk._cells import _coupler, _coupler_ring, _grating_coupler_rectangular
+from cspdk._checks import check_min, check_radius
 from cspdk.si220_ebeam_event._schematic import (
     bend_circular_schematic,
     bend_euler_schematic,
@@ -15,7 +15,7 @@ from cspdk.si220_ebeam_event._schematic import (
     ring_single_schematic,
     straight_schematic,
 )
-from cspdk.si220_ebeam_event.tech import LAYER, TECH
+from cspdk.si220_ebeam_event.tech import GRATING_TEMPLATE, LAYER, TECH
 
 PLACEHOLDER_IO = "placeholder I/O, provisional"
 
@@ -98,6 +98,7 @@ def bend_euler(
         width: width in um (defaults to the cross-section's).
         cross_section: cross-section spec.
     """
+    check_radius(radius)
     return _check_curvature(
         gf.components.bend_euler(
             radius=radius,
@@ -120,12 +121,18 @@ def bend_s(
     """A Bezier S-bend whose tightest curvature is at least 25 um.
 
     Args:
-        size: length and offset (dx, dy) in um.
+        size: length and offset (dx, dy) in um. Zero offset gives a straight.
         cross_section: cross-section spec.
         allow_min_radius_violation: accepted because gdsfactory's coupler passes
             it; the minimum radius is always enforced.
     """
     del allow_min_radius_violation
+    # Zero offset gives a straight with no minimum-curvature metadata.
+    dx, dy = size
+    if dy == 0:
+        if gf.kcl.to_dbu(dx) <= 0:
+            raise ValueError("A zero-offset S-bend needs a positive length.")
+        return gf.components.straight(length=dx, cross_section=cross_section)
     return _check_curvature(
         gf.components.bend_s(
             size=size, cross_section=cross_section, allow_min_radius_violation=True
@@ -155,14 +162,14 @@ def coupler(
         dy: port pitch in um.
         cross_section: cross-section spec.
     """
-    _check_gap(gap)
-    return gf.c.coupler(
+    return _coupler(
+        gap_min=TECH.min_space,
+        design_rules=TECH.design_rules,
         gap=gap,
         length=length,
         dx=dx,
         dy=dy,
         cross_section=cross_section,
-        allow_min_radius_violation=False,
     )
 
 
@@ -190,14 +197,13 @@ def coupler_ring(
     _check_gap(gap)
     if length_extension is None:
         length_extension = radius + 5.0
-    return gf.c.coupler_ring(
+    return _coupler_ring(
         gap=gap,
         radius=radius,
         length_x=length_x,
         bend=bend,
         straight=straight,
         cross_section=cross_section,
-        cross_section_bend=None,
         length_extension=length_extension,
     )
 
@@ -241,13 +247,13 @@ def ring_single(
 
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_schematic)
 def grating_coupler(
-    period: float = 0.67,
-    fill_factor: float = 0.5,
-    n_periods: int = 60,
-    length_taper: float = 350.0,
-    width_grating: float = 10.0,
-    length_end: float = 4.163,
-    cross_section: CrossSectionSpec = "rib",
+    period: float = GRATING_TEMPLATE.period,
+    fill_factor: float = GRATING_TEMPLATE.fill_factor,
+    n_periods: int = GRATING_TEMPLATE.n_periods,
+    length_taper: float = GRATING_TEMPLATE.length_taper,
+    width_grating: float = GRATING_TEMPLATE.width_grating,
+    length_end: float = GRATING_TEMPLATE.length_end,
+    cross_section: CrossSectionSpec = GRATING_TEMPLATE.cross_section,
 ) -> gf.Component:
     """The CORNERSTONE student-batch rib grating, with the teeth on GRA (6/0).
 
@@ -260,16 +266,16 @@ def grating_coupler(
         length_end: unetched Si after the last tooth in um.
         cross_section: cross-section of the waveguide port.
     """
-    tooth = gf.snap.snap_to_grid(period * fill_factor)
-    check_min("tooth width", tooth, TECH.min_width, TECH.design_rules)
-    check_min("gap between teeth", period - tooth, TECH.min_space, TECH.design_rules)
     return _grating_coupler_rectangular(
+        trench_min=TECH.min_width,
+        gap_min=TECH.min_space,
+        design_rules=TECH.design_rules,
         period=period,
         n_periods=n_periods,
         fill_factor=fill_factor,
         length_taper=length_taper,
         width_grating=width_grating,
-        length_grating=(n_periods - 1) * period + tooth + length_end,
+        length_end=length_end,
         grating_offset=0.0,
         teeth_overhang=0.0,
         wavelength=1.55,

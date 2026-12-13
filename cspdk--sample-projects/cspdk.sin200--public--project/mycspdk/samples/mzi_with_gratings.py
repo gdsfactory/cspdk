@@ -6,6 +6,7 @@ The band follows the cross-section: xs_n780 (780 nm) or xs_n638 (638 nm) or xs_n
 from __future__ import annotations
 
 import gdsfactory as gf
+import jax
 import jax.numpy as jnp
 import sax
 from cspdk.sin200 import PDK
@@ -20,53 +21,64 @@ _BANDS = {
 
 @gf.cell
 def mzi_with_gratings(
-    delta_length: float = 100.0,
+    delta_length: float | None = None,
     cross_section: str = "xs_n780",
     grating_pitch: float = 127.0,
 ) -> gf.Component:
     """MZI with one input and two output grating couplers.
 
     Args:
-        delta_length: arm length difference in um.
+        delta_length: arm length difference in um. Defaults to 30 at 520 nm and 100 elsewhere.
         cross_section: xs_n780 or xs_n638 or xs_n520.
         grating_pitch: spacing between the output grating couplers in um.
     """
     band = _BANDS[cross_section][0]
+    # MPW #4 limits straight runs of the 270 nm core to 20 um. Each
+    # long-arm vertical is 2 um plus half the imbalance.
+    if delta_length is None:
+        delta_length = 30.0 if band == "n520" else 100.0
+    if band == "n520" and delta_length > 36:
+        raise ValueError("At 520 nm, delta_length must not exceed 36 um")
     c = gf.Component()
-    mzi = c << gf.get_component(f"mzi_{band}", delta_length=delta_length)
+    mzi = c.add_ref(
+        gf.get_component(f"mzi_{band}", delta_length=delta_length), name="mzi"
+    )
     gc = gf.get_component(f"grating_coupler_rectangular_{band}")
 
-    gc_in = c << gc
-    gc_in.drotate(180)
-    gc_in.dmove(
-        (mzi.dxmin - 100 - gc_in.dxmax, mzi.ports["o1"].dy - gc_in.ports["o1"].dy)
-    )
+    if grating_pitch <= gc.dysize:
+        raise ValueError("grating_pitch must leave space between the output gratings")
 
-    gf.routing.route_single(
-        c, gc_in.ports["o1"], mzi.ports["o1"], cross_section=cross_section
+    lead_length = 10 if band == "n520" else 100
+    lead = c << gf.get_component(
+        "straight", length=lead_length, cross_section=cross_section
     )
+    lead.connect("o2", mzi.ports["o1"])
+    gc_in = c << gc
+    gc_in.connect("o1", lead.ports["o1"])
     c.add_port("in", port=gc_in.ports["o2"])
 
-    for mzi_port, name, dy in (
-        ("o2", "out1", -grating_pitch / 2),
-        ("o3", "out2", grating_pitch / 2),
+    # Match the schematic. The lower arm is o3 and feeds out1.
+    span = grating_pitch + 2 * gf.get_cross_section(cross_section).radius
+    for port, name, y in (
+        ("o3", "out1", -grating_pitch / 2),
+        ("o2", "out2", grating_pitch / 2),
     ):
+        start = mzi.ports[port]
+        bend = c << gf.get_component(
+            "bend_s",
+            size=(span, y - start.dy),
+            cross_section=cross_section,
+            allow_min_radius_violation=False,
+        )
+        bend.connect("o1", start)
         gc_out = c << gc
-        gc_out.dmove(
-            (
-                mzi.dxmax + 100 - gc_out.ports["o1"].dx,
-                mzi.ports["o1"].dy + dy - gc_out.ports["o1"].dy,
-            )
-        )
-        gf.routing.route_single(
-            c, mzi.ports[mzi_port], gc_out.ports["o1"], cross_section=cross_section
-        )
+        gc_out.connect("o1", bend.ports["o2"])
         c.add_port(name, port=gc_out.ports["o2"])
     return c
 
 
 def mzi_spectrum(
-    delta_length: float = 100.0,
+    delta_length: float | None = None,
     cross_section: str = "xs_n780",
     span: float = 0.02,
     points: int = 501,
@@ -74,7 +86,7 @@ def mzi_spectrum(
     """Return wavelengths and the transmission to each output grating coupler.
 
     Args:
-        delta_length: arm length difference in um.
+        delta_length: arm length difference in um. Defaults to 30 at 520 nm and 100 elsewhere.
         cross_section: the band's cross-section, as for mzi_with_gratings.
         span: wavelength span around the band centre in um.
         points: number of wavelength points.
@@ -86,7 +98,8 @@ def mzi_spectrum(
     circuit, _ = sax.circuit(component.get_netlist(recursive=True), models=PDK.models)
     wl0 = _BANDS[cross_section][1]
     wl = jnp.linspace(wl0 - span / 2, wl0 + span / 2, points)
-    s = circuit(wl=wl)
+    # Keep the SAX circuit alive until the asynchronous solve finishes.
+    s = jax.block_until_ready(circuit(wl=wl))
     return wl, {out: jnp.abs(s["in", out]) ** 2 for out in ("out1", "out2")}
 
 

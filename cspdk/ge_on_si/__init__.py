@@ -4,8 +4,8 @@ from functools import lru_cache
 
 from gdsfactory.config import CONF
 from gdsfactory.cross_section import get_cross_sections
-from gdsfactory.pdk import Pdk
 
+from cspdk._layers import CornerstonePdk as Pdk
 from cspdk._schematic import get_cells_with_models
 from cspdk.ge_on_si import cells, config, tech
 from cspdk.ge_on_si.config import PATH

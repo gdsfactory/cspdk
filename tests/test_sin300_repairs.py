@@ -11,24 +11,20 @@ import jax.numpy as jnp
 import klayout.db as kdb
 import numpy as np
 import pytest
+from _foundry import FOUNDRY, foundry_region
+from _schematic_checks import schematic_driven_cells
 
 from cspdk.sin300 import PDK, cells, models
+from cspdk.sin300.cells import photodiodes
 from cspdk.sin300.config import PATH
+
+GDS = FOUNDRY / "sin300"
 
 
 @pytest.fixture(autouse=True)
 def activate_pdk():
     """Use SiN300 for every layout built in this module."""
     PDK.activate()
-
-
-def _foundry_region(filename, layer):
-    layout = kdb.Layout()
-    layout.read(str(PATH.gds / filename))
-    region = kdb.Region(
-        layout.top_cell().begin_shapes_rec(layout.find_layer(layer, 0))
-    ).merged()
-    return region, layout.dbu
 
 
 @pytest.mark.parametrize(
@@ -44,8 +40,8 @@ def _foundry_region(filename, layer):
 )
 def test_mmi_matches_foundry(name, wavelength, kind):
     """Compare the complete nitride polygon, including tapers and port gaps."""
-    reference, dbu = _foundry_region(
-        f"SiN300nm_{wavelength}nm_TE_STRIP_{kind}_MMI.gds", 203
+    reference, dbu = foundry_region(
+        GDS / f"SiN300nm_{wavelength}nm_TE_STRIP_{kind}_MMI.gds", 203
     )
     component = getattr(cells, name)()
     assert component.kcl.dbu == dbu
@@ -68,12 +64,39 @@ def test_mmi_matches_foundry(name, wavelength, kind):
 )
 def test_grating_matches_foundry(name, wavelength, layer, layer_name):
     """Slab, taper and trenches are the MPW #14 template grating, in place."""
-    reference, dbu = _foundry_region(
-        f"SiN300nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", layer
+    reference, dbu = foundry_region(
+        GDS / f"SiN300nm_{wavelength}nm_TE_STRIP_Grating_Coupler.gds", layer
     )
     component = getattr(cells, name)()
     assert component.kcl.dbu == dbu
     assert (component.get_region(layer_name).merged() ^ reference).is_empty()
+
+
+def test_oband_grating_defaults():
+    """The generic cell follows the same template as the O-band alias."""
+    nominal = cells.grating_coupler_rectangular_no()
+    for xs in ("xs_no", gf.get_cross_section("xs_no")):
+        grating = cells.grating_coupler_rectangular(cross_section=xs)
+        assert grating.info["wavelength"] == 1.31
+        assert grating.ports["o2"].icenter == nominal.ports["o2"].icenter
+        for layer in nominal.layers:
+            assert (grating.get_region(layer) ^ nominal.get_region(layer)).is_empty()
+
+    # Even at the C-band width, an O-band taper needs the O-band teeth.
+    xs = gf.get_cross_section("xs_no", width=1.2)
+    grating = cells.grating_coupler_rectangular(cross_section=xs)
+    assert grating.info["wavelength"] == 1.31
+    assert grating.ports["o1"].width == xs.width
+    assert (
+        grating.get_region("NITRIDE_ETCH") ^ nominal.get_region("NITRIDE_ETCH")
+    ).is_empty()
+    array = cells.grating_coupler_array(cross_section=xs, n=2)
+    assert {port.width for port in array.ports} == {xs.width}
+
+    custom = cells.grating_coupler_rectangular(cross_section="xs_no", period=1.02)
+    teeth = sorted(p.bbox().left for p in custom.get_region("NITRIDE_ETCH").each())
+    assert teeth[1] - teeth[0] == custom.kcl.to_dbu(1.02)
+    assert custom.info["wavelength"] == 1.31
 
 
 @pytest.mark.parametrize(
@@ -81,8 +104,8 @@ def test_grating_matches_foundry(name, wavelength, layer, layer_name):
 )
 def test_circular_bend_matches_foundry(name, wavelength):
     """The circular bends are the MPW #14 template 90 degree bends, in place."""
-    reference, _ = _foundry_region(
-        f"SiN300nm_{wavelength}nm_TE_STRIP_90_Degree_Bend.gds", 203
+    reference, _ = foundry_region(
+        GDS / f"SiN300nm_{wavelength}nm_TE_STRIP_90_Degree_Bend.gds", 203
     )
     component = getattr(cells, name)()
     assert (component.get_region("NITRIDE").merged() ^ reference).is_empty()
@@ -111,11 +134,38 @@ def test_grating_legacy_positional_order():
     assert positional is keyword
 
 
+@pytest.mark.parametrize("band", ["nc", "no"])
+def test_elliptical_trench_follows_wavelength(band):
+    """Reducing the wavelength can leave a trench below the 250 nm minimum."""
+    factory = getattr(cells, f"grating_coupler_elliptical_{band}")
+    nominal = factory()
+    wavelength = nominal.info["wavelength"] - 0.05
+    pitch = factory(wavelength=wavelength).info["period"]
+    assert pitch < nominal.info["period"]
+    ridge = nominal.info["period"] - 0.25
+    custom = factory(grating_line_width=ridge)
+    assert custom.get_region("NITRIDE_ETCH").merged().count() == 31
+    with pytest.raises(ValueError, match="trench width"):
+        factory(wavelength=wavelength, grating_line_width=ridge)
+
+
 def test_grating_rejects_narrow_ridge():
     """The unetched ridge between trenches, period * (1 - fill_factor), is >= 0.25 um."""
     cells.grating_coupler_rectangular(fill_factor=0.8)  # 0.264 um ridge
     with pytest.raises(ValueError):
         cells.grating_coupler_rectangular(fill_factor=0.85)  # 0.198 um ridge
+
+
+def test_grating_teeth_fit_slab():
+    """A fixed-length slab may end flush with the last trench."""
+    grating = cells.grating_coupler_rectangular_nc
+    c = grating(n_periods=2, length_grating=2.322)
+    assert (
+        c.get_region("NITRIDE").bbox().right
+        == c.get_region("NITRIDE_ETCH").bbox().right
+    )
+    with pytest.raises(ValueError, match="length_grating"):
+        grating(n_periods=2, length_grating=2.321)
 
 
 @pytest.mark.parametrize(
@@ -126,7 +176,7 @@ def test_circular_bend_model_length(name, kwargs):
     """The bend model uses the drawn arc length."""
     component = getattr(cells, name)(**kwargs)
     wl = 1.31 if name.endswith("_no") else 1.55
-    model = PDK.models[name](wl=wl, **kwargs)["o1", "o2"]
+    model = PDK.models[name](wl=wl, loss=0.03, **kwargs)["o1", "o2"]
     xs = "xs_no" if name.endswith("_no") else "xs_nc"
     reference = models.straight(
         wl=wl, length=component.info["length"], loss=0.03, cross_section=xs
@@ -134,13 +184,36 @@ def test_circular_bend_model_length(name, kwargs):
     np.testing.assert_allclose(model, reference["o1", "o2"], rtol=1e-6)
 
 
+@pytest.mark.parametrize(
+    "band,wl0,radius,db90", [("nc", 1.55, 80, 0.023308), ("no", 1.31, 60, 0.013785)]
+)
+@pytest.mark.parametrize("angle", [90, -45, 180])
+def test_circular_bend_cutback(band, wl0, radius, db90, angle):
+    """MPW 14 slopes apply once per quarter turn, regardless of direction."""
+    name = f"bend_circular_{band}"
+    length = getattr(cells, name)(angle=angle).info["length"]
+    wl = jnp.array([wl0 - 0.005, wl0, wl0 + 0.005])
+    phase = models.straight(wl=wl, length=length, cross_section=f"xs_{band}")[
+        "o1", "o2"
+    ]
+    bend = PDK.models[name]
+    result = jax.jit(bend)(wl=wl, angle=angle)["o1", "o2"]
+    np.testing.assert_allclose(-10 * np.log10(abs(result) ** 2), db90 * abs(angle) / 90)
+    np.testing.assert_allclose(result / abs(result), phase)
+    np.testing.assert_allclose(bend(wl=wl, angle=angle, loss=0)["o1", "o2"], phase)
+    generic = models.bend_circular(
+        wl=wl, radius=radius, angle=angle, cross_section=f"xs_{band}"
+    )
+    np.testing.assert_allclose(generic["o2", "o1"], result)
+
+
 def test_heater_matches_foundry():
     """The heater defaults are the MPW #14 template Heater cell, in place."""
     component = cells.heater()
     for layer, name in ((39, "HEATER"), (41, "PAD")):
-        reference, _ = _foundry_region("Heater.gds", layer)
+        reference, _ = foundry_region(GDS / "Heater.gds", layer)
         assert (component.get_region(name).merged() ^ reference).is_empty()
-    pads = list(_foundry_region("Heater.gds", 41)[0].each())
+    pads = list(foundry_region(GDS / "Heater.gds", 41)[0].each())
     for port in component.ports:
         point = kdb.DPoint(port.center[0], port.center[1] - 1).to_itype(0.001)
         assert any(p.inside(point) for p in pads)
@@ -180,52 +253,6 @@ def _filament_width(component, length):
     x = round(length / 2 / 0.001)
     middle = kdb.Region(kdb.Box(x - 1000, -100_000, x + 1000, 100_000))
     return (component.get_region("HEATER") & middle).bbox().height() * 0.001
-
-
-@pytest.mark.parametrize("name", sorted(PDK.models))
-@pytest.mark.parametrize("wl", [1.55, np.linspace(1.28, 1.58, 7)])
-def test_registered_models_evaluate(name, wl):
-    """Every advertised model supports scalar and swept wavelengths under JIT."""
-    result = jax.jit(PDK.models[name])(wl=wl)
-    for ports, value in result.items():
-        assert isinstance(ports, tuple) and len(ports) == 2
-        assert all(p.startswith("e" if name == "wire_corner" else "o") for p in ports)
-        assert np.shape(value) == np.shape(wl)
-        assert np.isfinite(value).all()
-
-
-@pytest.mark.parametrize("inputs,outputs", [(1, 1), (1, 2), (2, 2)])
-@pytest.mark.parametrize("convention", ["input_output", "zero_based", "one_based"])
-def test_optical_model_cached_port_names(inputs, outputs, convention):
-    """Normalize cached keys while preserving each S-parameter's port assignment."""
-    count = inputs + outputs
-    if convention == "input_output":
-        names = [f"in{i}" for i in range(inputs)] + [
-            f"out{i}" for i in reversed(range(outputs))
-        ]
-    else:
-        start = 0 if convention == "zero_based" else 1
-        names = [f"o{i}" for i in range(start, start + count)]
-
-    @jax.jit
-    def cached_model(wl):
-        return {
-            (p, q): (i * count + j + 1) * jnp.ones_like(wl)
-            for i, p in enumerate(names)
-            for j, q in enumerate(names)
-        }
-
-    wl = jnp.array([1.54, 1.55])
-    cached_model(wl)  # Populate the upstream cache before wrapping it.
-    result = jax.jit(models._optical_model(cached_model, inputs, outputs))(wl)
-    assert {p for pair in result for p in pair} == {
-        f"o{i}" for i in range(1, count + 1)
-    }
-    for i in range(count):
-        for j in range(count):
-            np.testing.assert_array_equal(
-                result[f"o{i + 1}", f"o{j + 1}"], (i * count + j + 1) * np.ones(2)
-            )
 
 
 @pytest.mark.parametrize("strategy", ["inout", "optical"])  # codespell:ignore inout
@@ -272,30 +299,74 @@ def test_model_registry():
     assert not {"heater", "coupler_straight", "coupler_symmetric"} & PDK.models.keys()
 
 
-@pytest.mark.parametrize("band,wl0,neff", [("nc", 1.55, 1.60), ("no", 1.31, 1.63)])
-def test_waveguide_phase_and_loss(band, wl0, neff):
-    """Preserve the loss API and use each band's index, including its taper."""
+@pytest.mark.parametrize(
+    "band,wl0,neff,ng", [("nc", 1.55, 1.5978, 1.9680), ("no", 1.31, 1.6337, 2.0292)]
+)
+def test_waveguide_phase_and_loss(band, wl0, neff, ng):
+    """Check the centre phase, group index from phase slope and propagation loss."""
     length, loss = 123.0, 20.0
+    delta = 1e-6
+    wl = np.array([wl0 - delta, wl0, wl0 + delta])
     expected = 10 ** (-loss * length * 1e-4 / 20) * np.exp(
         2j * np.pi * neff * length / wl0
     )
     for prefix in ("straight", "taper"):
-        result = getattr(models, f"{prefix}_{band}")(wl=wl0, length=length, loss=loss)
-        np.testing.assert_allclose(result["o1", "o2"], expected, atol=1e-10)
+        result = getattr(models, f"{prefix}_{band}")(wl=wl, length=length, loss=loss)
+        low, centre, high = result["o1", "o2"]
+        np.testing.assert_allclose(centre, expected, atol=1e-10)
+        slope = np.angle(high / low) / (2 * delta)
+        assert -slope * wl0**2 / (2 * np.pi * length) == pytest.approx(ng, rel=1e-7)
 
 
-@pytest.mark.parametrize("shape", ["rectangular", "elliptical"])
+@pytest.mark.parametrize(
+    "band,angle,wl_nm,pair_db",
+    [
+        ("nc", 19, [1530, 1550, 1570, 1600], [24.5, 21.4, 20.4, 21.4]),
+        ("nc", 20, [1530, 1550, 1570, 1600], [24.8, 23.1, 23.6, 28.3]),
+        ("no", 7, [1260, 1280, 1310, 1330], [26.9, 23.1, 22.0, 26.1]),
+        ("no", 8, [1260, 1280, 1310, 1330], [26.9, 23.4, 23.1, 28.3]),
+        ("no", 9, [1260, 1280, 1310, 1330], [19.6, 18.3, 21.9, 29.9]),
+        ("no", 10, [1260, 1280, 1310, 1330], [18.0, 17.8, 24.4, 35.1]),
+        ("no", 11, [1260, 1280, 1310, 1330], [16.8, 18.7, 28.9, 40.3]),
+    ],
+)
+def test_rectangular_grating_pair(band, angle, wl_nm, pair_db):
+    """Compare two cascaded gratings with the MPW 14 link traces on pp. 6 and 12."""
+    model = PDK.models[f"grating_coupler_rectangular_{band}"]
+    s = jax.jit(model)(wl=jnp.array(wl_nm) / 1000, fiber_angle=float(angle))
+    power = abs(s["o2", "o1"] * s["o1", "o2"]) ** 2
+    np.testing.assert_allclose(-10 * np.log10(power), pair_db, atol=0.7)
+
+
+@pytest.mark.parametrize("band,angle", [("nc", 20), ("no", 7)])
+def test_rectangular_grating_alignment(band, angle):
+    """Both the fibre metadata and the netlist use the band's nominal angle."""
+    name = f"grating_coupler_rectangular_{band}"
+    component = getattr(cells, name)()
+    assert component.info["fiber_angle"] == component.settings["fiber_angle"] == angle
+    wl = component.info["wavelength"]
+    expected = models.grating_coupler_rectangular(wl, f"xs_{band}", fiber_angle=angle)
+    actual = models.grating_coupler_rectangular(wl, f"xs_{band}")
+    np.testing.assert_allclose(actual["o1", "o2"], expected["o1", "o2"])
+    np.testing.assert_allclose(PDK.models[name]()["o1", "o2"], expected["o1", "o2"])
+
+
 @pytest.mark.parametrize("band,wl0", [("nc", 1.55), ("no", 1.31)])
-def test_grating_peak(shape, band, wl0):
-    """Both band aliases and cross-section dispatch peak at their design wavelength."""
+def test_grating_peak(band, wl0):
+    """The elliptical estimate and explicit rectangular overrides keep SAX units."""
     wl = np.array([wl0 - 0.0175, wl0, wl0 + 0.0175])
-    model = getattr(models, f"grating_coupler_{shape}_{band}")
-    power = np.abs(model(wl=wl)["o1", "o2"]) ** 2
-    np.testing.assert_allclose(power, 10 ** (-6 / 10) * np.array([0.5, 1, 0.5]))
-    dispatched = getattr(models, f"grating_coupler_{shape}")(
-        wl=wl, cross_section=f"xs_{band}"
+    elliptical = PDK.models[f"grating_coupler_elliptical_{band}"](wl=wl)
+    rectangular = PDK.models[f"grating_coupler_rectangular_{band}"](
+        wl=wl, wl0=wl0, loss=6, bandwidth=0.035
     )
-    np.testing.assert_allclose(np.abs(dispatched["o1", "o2"]) ** 2, power)
+    for s in (
+        elliptical,
+        rectangular,
+        models.grating_coupler_elliptical(wl, cross_section=f"xs_{band}"),
+    ):
+        np.testing.assert_allclose(
+            abs(s["o1", "o2"]) ** 2, 10 ** (-6 / 10) * np.array([0.5, 1, 0.5])
+        )
 
 
 @pytest.mark.parametrize("band,wl0", [("nc", 1.55), ("no", 1.31)])
@@ -412,6 +483,12 @@ PHOTODIODES = {
 }
 
 
+def test_photodiode_exports():
+    """The public cell names and the PDK resolve to the same factories."""
+    for name in PHOTODIODES.values():
+        assert PDK.cells[name] is getattr(cells, name) is getattr(photodiodes, name)
+
+
 def _template_regions(cell_name):
     layout = kdb.Layout()
     layout.read(str(TEMPLATE))
@@ -488,3 +565,62 @@ def test_lyp_lists_every_layer_view():
         assert f"<source>{layer}/{datatype}@1</source>" in lyp
         label = f"{name} {layer}/{datatype}" if view.layer_in_name else name
         assert f"<name>{label}</name>" in lyp
+
+
+@pytest.mark.parametrize(
+    ("band", "wavelength", "width"), [("no", 1310, 950), ("nc", 1550, 1200)]
+)
+def test_legacy_crossing(band, wavelength, width):
+    """Only the four added port straights may differ from the archived mask."""
+    reference, dbu = foundry_region(
+        GDS / f"SiN300nm_{wavelength}nm_TE_STRIP_Crossing.gds", 203
+    )
+    reference.move(-4500, 0)
+    factory = PDK.cells[f"crossing_{band}"]
+    assert dbu == factory().kcl.dbu == 0.001
+    assert (factory().get_region("NITRIDE") ^ reference).is_empty()
+
+    c = factory(length_straight=2)
+    for rotation in (kdb.Trans.R0, kdb.Trans.R90, kdb.Trans.R180, kdb.Trans.R270):
+        reference.insert(
+            kdb.Box(4500, -width // 2, 6500, width // 2).transformed(rotation)
+        )
+    assert (c.get_region("NITRIDE") ^ reference).is_empty()
+    assert all(port.width == pytest.approx(width * dbu) for port in c.ports)
+    wl = np.array([wavelength - 10, wavelength, wavelength + 10]) / 1000
+    field = models.straight(wl=wl, cross_section=f"xs_{band}", length=4)["o1", "o2"]
+    response = PDK.models[f"crossing_{band}"](wl=wl, length_straight=2)
+    assert len(response) == 4
+    for pair in (("o1", "o3"), ("o2", "o4")):
+        np.testing.assert_allclose(response[pair], field)
+        np.testing.assert_allclose(response[pair[::-1]], field)
+
+
+def test_legacy_crossing_limits():
+    """Reject profiles and lengths that cannot be drawn from the library."""
+    with pytest.raises(ValueError, match="xs_nc or xs_no"):
+        cells.crossing(cross_section="xs_n780")
+    with pytest.raises(ValueError, match="length_straight"):
+        cells.crossing(length_straight=-0.1)
+
+
+@pytest.mark.parametrize("band,wl", [("nc", 1.55), ("no", 1.31)])
+def test_grating_template_response(band, wl):
+    """The rectangular fit follows fibre alignment only on the measured mask."""
+    name = "grating_coupler_rectangular"
+    alias = f"{name}_{band}"
+    (entry,) = dict(schematic_driven_cells(PDK))[name].get_metadata().models
+    settings = dict(PDK.cells[alias]().settings)
+    assert entry["params"] == {key: key for key in settings}
+    model = PDK.models[entry["name"]]
+    expected = PDK.models[alias]()["o1", "o2"]
+    np.testing.assert_allclose(model(wl=wl, **settings)["o1", "o2"], expected)
+    for key in settings.keys() - {"cross_section", "fiber_angle"}:
+        changed = settings | {key: settings[key] * 0.95}
+        assert np.isnan(model(wl=wl, **changed)["o1", "o2"]).all(), key
+    pitch = settings["period"]
+    values = jax.jit(PDK.models[alias])(period=jnp.array([pitch, pitch + 0.01]))[
+        "o1", "o2"
+    ]
+    np.testing.assert_allclose(values[0], expected)
+    assert np.isnan(values[1])

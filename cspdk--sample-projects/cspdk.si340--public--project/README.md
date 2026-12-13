@@ -1,21 +1,34 @@
-# Cornerstone Si SOI 340 nm Sample Project
+# CORNERSTONE Si340 sample project
 
-Sample designs for the **Cornerstone 340 nm silicon-on-insulator** platform, built with
-[GDSFactory+](https://gdsfactory.com) and the open-source Cornerstone PDK
-(`cspdk.si340`). The sample covers: C-band strip (`_sc`, cross-section `xs_sc340`), O-band strip (`_so`, cross-section `xs_so340`), C-band rib (`_rc`, cross-section `xs_rc340`).
-
-⚠ **Notice:** This project requires an active **GDSFactory+** subscription.
-To learn more, visit **[GDSFactory.com](https://GDSFactory.com)**.
-
-## What's inside
-
-- **`mycspdk/samples/mzi_with_gratings.py`**: the same circuit in Python for every
-  band, plus `mzi_spectrum()`, which simulates both outputs with SAX.
-
-## Getting started
+Compare three heater lengths against passive references on a 12-device
+C-band Mach–Zehnder interferometer (MZI) die. Run from this directory with
+Python 3.12 and uv.
 
 ```bash
-uv sync --all-extras
-uv run gfp test   # build every cell in the project
-uv run python mycspdk/samples/mzi_with_gratings.py   # show the layout and spectra
+uv run --project ../.. python -m mycspdk
+uv run --project ../.. --extra dev python -m pytest -q
 ```
+
+Run these commands inside the CSPDK checkout. Add `--help` after
+`mycspdk` for options or `--output build/trial` for a separate run.
+
+Open `build/thermal_mzi_die.gds` and use `build/thermal_mzi_die.csv` to
+locate 36 fibre ports (`vertical_te`) and 18 probe centres (`pad`) in µm
+from the die centre. In the middle row, compare the passive `H0_D50` with
+`H200_D50`. Follow the leads from `H200_D50_e1` and `H200_D50_e2`, spaced
+500 µm apart, to the two ends of its heater.
+Run `uv run --project ../.. python -m mycspdk --spectra` for the three passive reference curves.
+The rib gratings and heater response require characterisation.
+
+See the [measurement guide](MEASUREMENTS.md) for the device map and
+limitations. Run `uv run --project ../.. python mycspdk/samples/mzi_with_gratings.py`
+to view the passive MZI and plot its SAX spectra.
+
+The optional `uv run --project ../.. gfp test` command requires an active
+[GDSFactory+](https://gdsfactory.com) subscription.
+
+The Si340 rib router and contoured protection mask require the checkout.
+For the editor, follow the [project setup](../../README.md#sample-projects).
+
+In GDSFactory+ v2, open the [rib MZI with three gratings](mycspdk/mzi_gratings_rc.gsch)
+to edit the schematic. The output fibres are 500 µm apart.

@@ -84,6 +84,8 @@ cells_no_model_expected = [
   "text_rectangular",
   "text_rectangular_multi_layer",
   "grating_coupler_focusing_apodized",
+  "grating_coupler_tm_rc",
+  "grating_coupler_tm_ro",
   "graphene_bolometer",
   "graphene_bolometer_with_gc",
   "graphene_bolometer_metallic",
@@ -115,7 +117,8 @@ options = [
   "cspdk.si_sus",
   "cspdk.sin200",
   "cspdk.ge_on_si",
-  "cspdk.si220_ebeam_event"
+  "cspdk.si220_ebeam_event",
+  "cspdk.si220_student"
 ]
 
 [tool.gdsfactoryplus.project]
@@ -126,13 +129,22 @@ max = 1.6
 min = 1.5
 num = 1000
 
+[tool.hatch.build]
+# Keep local designs and generated masks out of both distribution formats.
+exclude = [
+  "cspdk/*/samples",
+  "*.gds",
+  "*.gdsii",
+  "*.gsch",
+  "*.gsch.svg",
+  "*.oas"
+]
+
 [tool.hatch.build.targets.sdist]
 # Package only (no tests, references or samples), as the flit-built sdists were.
-exclude = ["cspdk/*/samples"]
 include = ["/cspdk", "/CHANGELOG.md", "/LICENSE", "/README.md"]
 
 [tool.hatch.build.targets.wheel]
-exclude = ["cspdk/*/samples"]
 packages = ["cspdk"]
 
 [tool.mypy]
@@ -212,6 +224,7 @@ cmd = "towncrier build --yes --version {new_version}"
 name = "create & check changelog"
 
 [[tool.tbump.file]]
+search = "# CORNERSTONE PDK {current_version}"
 src = "README.md"
 
 [[tool.tbump.file]]
@@ -231,6 +244,10 @@ src = "cspdk--sample-projects/cspdk.si220--public--project/pyproject.toml"
 [[tool.tbump.file]]
 search = "cspdk=={current_version}"
 src = "cspdk--sample-projects/cspdk.si220_ebeam_event--public--project/pyproject.toml"
+
+[[tool.tbump.file]]
+search = "cspdk=={current_version}"
+src = "cspdk--sample-projects/cspdk.si220_student--public--project/pyproject.toml"
 
 [[tool.tbump.file]]
 search = "cspdk=={current_version}"

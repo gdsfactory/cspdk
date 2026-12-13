@@ -23,7 +23,7 @@ def ysplitter(
     Args:
         cross_section: C- or O-band strip waveguide.
         length: horizontal distance from the input to the outputs in um.
-        output_pitch: centre-to-centre spacing of the output waveguides in um.
+        output_pitch: centre spacing in um, rounded to twice the layout grid.
     """
     if is_rib(cross_section):
         raise ValueError("ysplitter requires a strip cross-section")
@@ -34,7 +34,8 @@ def ysplitter(
     check_min("output gap", output_pitch - xs.width, TECH.gap_min, TECH.design_rules)
 
     # The Run 50 arms are cubic Bezier S-bends sampled at 99 points.
-    arm = gf.c.bend_s(size=(length, output_pitch / 2), npoints=99, cross_section=xs)
+    half_pitch = gf.snap.snap_to_grid(output_pitch / 2)
+    arm = gf.c.bend_s(size=(length, half_pitch), npoints=99, cross_section=xs)
     c = gf.Component()
     upper = c << arm
     lower = (c << arm).dmirror_y()

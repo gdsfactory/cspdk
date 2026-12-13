@@ -17,9 +17,13 @@ is 0.5764 times its FWHM, giving 35 / 0.5764 = 60.7 nm (C) and 30 / 0.5764 = 52.
 
 from __future__ import annotations
 
+from functools import partial
+
+import jax.numpy as jnp
 import sax
 
-from cspdk._models import _ONE_DB_PER_FWHM, _grating_model
+from cspdk._models import _ONE_DB_PER_FWHM, _grating_model, _supported_response
+from cspdk.si220.tech import GRATING_TEMPLATES
 
 nm = 1e-3
 
@@ -29,11 +33,35 @@ GRATINGS: dict[str, dict[str, float]] = {
 }
 
 
-def _grating_coupler_cband(*, wl: sax.FloatArrayLike = 1.55) -> sax.SDict:
-    """C-band grating coupler model."""
-    return _grating_model(wl=wl, **GRATINGS["cband"])
+def _rectangular(*, wl, band, cross_section, **geometry) -> sax.SDict:
+    """Only use the measured fit for the layout that it represents."""
+    template = GRATING_TEMPLATES[band, cross_section]
+    valid = True
+    # The dispatcher omits None, which selects the band-specific layout default.
+    for key, value in geometry.items():
+        if key == "slab_taper_start" and cross_section == "strip":
+            continue
+        valid = valid & (jnp.asarray(value) == getattr(template, key))
+    response = _grating_model(wl=wl, **GRATINGS[band])
+    return _supported_response(response, valid)
 
 
-def _grating_coupler_oband(*, wl: sax.FloatArrayLike = 1.31) -> sax.SDict:
-    """O-band grating coupler model."""
-    return _grating_model(wl=wl, **GRATINGS["oband"])
+def _elliptical(*, wl, band, wavelength=1.55, grating_line_width=0.35) -> sax.SDict:
+    """The nominal ellipse uses the rectangular grating as a proxy."""
+    valid = (jnp.asarray(wavelength) == 1.55) & (
+        jnp.asarray(grating_line_width) == 0.35
+    )
+    response = _grating_model(wl=wl, **GRATINGS[band])
+    return _supported_response(response, valid)
+
+
+def get_models(band: str):
+    """Return the grating models for one band."""
+    wl = 1.55 if band == "cband" else 1.31
+    rectangular = partial(_rectangular, band=band, wl=wl, cross_section="strip")
+    return {
+        "grating_coupler_rectangular": rectangular,
+        "grating_coupler_rectangular_strip": rectangular,
+        "grating_coupler_rectangular_rib": partial(rectangular, cross_section="rib"),
+        "grating_coupler_elliptical": partial(_elliptical, band=band, wl=wl),
+    }

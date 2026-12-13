@@ -4,7 +4,7 @@ Cross-section (Cornerstone suspended-Si library + MPW #7 guidelines):
 
 - 450 nm Si (500 nm SOI thinned by the HF release), air above and below
   (the BOX is undercut by ~8 um, so the 3 um BOX is gone under the guide);
-- 1.5 um wide core;
+- 1.4 to 1.6 um wide core (nominally 1.5 um);
 - 3.5 um side cladding on each side made of 0.3 um etched slots at 0.55 um
   pitch (Si fill factor 0.25 / 0.55 = 0.4545), i.e. a sub-wavelength grating
   (SWG) periodic along the propagation direction.
@@ -99,9 +99,8 @@ def ng(wl: float, dwl: float = 0.01, **kwargs) -> float:
 if __name__ == "__main__":
     wl0 = 3.8
     print(f"n_Si({wl0}) = {n_si(wl0):.4f}, n_swg = {n_swg(wl0):.4f}")
-    for with_swg in (True, False):
-        label = "SWG cladding" if with_swg else "core in air"
+    print("core width (µm)    neff        ng")
+    for width in (1.4, 1.45, 1.5, 1.55, 1.6):
         print(
-            f"{label}: neff = {neff(wl0, with_swg=with_swg):.4f}, "
-            f"ng = {ng(wl0, with_swg=with_swg):.4f}"
+            f"{width:15.2f}    {neff(wl0, width):.6f}    {ng(wl0, core_width=width):.6f}"
         )

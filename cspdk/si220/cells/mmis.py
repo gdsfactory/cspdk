@@ -6,7 +6,6 @@ import gdsfactory as gf
 from gdsfactory.typings import CrossSectionSpec
 
 from cspdk._cells import _mmi
-from cspdk._checks import check_min
 from cspdk.si220._schematic import mmi1x2_schematic, mmi2x2_schematic
 from cspdk.si220.tech import LAYER, TECH, get_band, is_rib
 
@@ -69,12 +68,11 @@ def mmi1x2(
         length_mmi: the length of the mmi body. Defaults to the foundry length.
         width_mmi: the width of the mmi body.
         gap_mmi: the gap between the tapers at the mmi body. Defaults to the
-            foundry gap.
+            foundry gap. Both the body and port gaps must be at least 0.2 um.
         length_straight: straight between each taper and its port. Defaults to
             5 um for rib and none for strip.
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min("gap_mmi", gap_mmi, TECH.gap_min, TECH.design_rules)
     length_mmi, gap_mmi, length_straight = _defaults(
         "1x2", cross_section, length_mmi, gap_mmi, length_straight
     )
@@ -89,6 +87,9 @@ def mmi1x2(
         length_straight,
         cross_section,
         LAYER.WG,
+        width_min=TECH.width_min,
+        gap_min=TECH.gap_min,
+        design_rules=TECH.design_rules,
     )
 
 
@@ -118,12 +119,11 @@ def mmi2x2(
         length_mmi: the length of the mmi body. Defaults to the foundry length.
         width_mmi: the width of the mmi body
         gap_mmi: the gap between the tapers at the mmi body. Defaults to the
-            foundry gap.
+            foundry gap. Both the body and port gaps must be at least 0.2 um.
         length_straight: straight between each taper and its port. Defaults to
             5 um for rib and none for strip.
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min("gap_mmi", gap_mmi, TECH.gap_min, TECH.design_rules)
     length_mmi, gap_mmi, length_straight = _defaults(
         "2x2", cross_section, length_mmi, gap_mmi, length_straight
     )
@@ -138,6 +138,9 @@ def mmi2x2(
         length_straight,
         cross_section,
         LAYER.WG,
+        width_min=TECH.width_min,
+        gap_min=TECH.gap_min,
+        design_rules=TECH.design_rules,
     )
 
 

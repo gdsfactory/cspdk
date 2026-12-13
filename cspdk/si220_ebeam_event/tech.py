@@ -7,35 +7,23 @@ import gdsfactory as gf
 from gdsfactory.cross_section import CrossSection, get_cross_sections
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
 )
-from gdsfactory.typings import Layer, LayerSpec
+from gdsfactory.typings import LayerSpec
 
+from cspdk._cells import _StudentGrating
 from cspdk._checks import check_min
+from cspdk._layers import Si220EbeamEventLayers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.si220_ebeam_event.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer map. Design layers are WG, EXPOSURE and GRA."""
-
-    WG: Layer = (3, 0)  # waveguide cores, light field
-    TRENCH_TMP: Layer = (3, 1)  # foundry temporary layer: do not draw
-    EXPOSURE: Layer = (4, 0)  # e-beam exposure, dark field (extra etch allowed)
-    GRA: Layer = (6, 0)  # grating teeth
-    FLOORPLAN: Layer = (99, 0)
-
-    # labels for gdsfactory
-    LABEL_SETTINGS: Layer = (100, 0)
-    LABEL_INSTANCE: Layer = (101, 0)
-    routing_error_marker: Layer = (1000, 0)
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
 
 class Tech:
@@ -72,6 +60,7 @@ class Tech:
 
 
 TECH = Tech()
+GRATING_TEMPLATE = _StudentGrating(length_end=4.163)
 
 
 def get_layer_stack(
