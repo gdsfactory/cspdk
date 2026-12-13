@@ -15,7 +15,6 @@ from gdsfactory.cross_section import (
 from gdsfactory.routing.route_bundle import ManhattanRoute
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
@@ -25,34 +24,20 @@ from gdsfactory.typings import (
     ConnectivitySpec,
     CrossSectionSpec,
     Floats,
-    Layer,
     LayerSpec,
     LayerSpecs,
 )
 
+from cspdk._checks import check_min
+from cspdk._layers import Si500Layers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.si500.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer mapping for Cornerstone technology."""
-
-    WG: Layer = (3, 0)  # type: ignore
-    SLAB: Layer = (5, 0)  # type: ignore
-    FLOORPLAN: Layer = (99, 0)  # type: ignore
-    HEATER: Layer = (39, 0)  # type: ignore
-    GRA: Layer = (6, 0)  # type: ignore
-    LBL: Layer = (100, 0)  # type: ignore
-    PAD: Layer = (41, 0)  # type: ignore
-
-    # labels for gdsfactory
-    LABEL_SETTINGS: Layer = (100, 0)  # type: ignore
-    LABEL_INSTANCE: Layer = (101, 0)  # type: ignore
-    routing_error_marker: Layer = (1000, 0)  # type: ignore
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
 # Trace the pad metal only. The TiN filament is a resistor between two nets.
 CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
@@ -156,12 +141,25 @@ class Tech:
     width_rc = 0.45
     width_ro = 0.40
 
+    # Nominal dimensions in µm shared by layouts and their SAX models.
+    coupler_gap = 0.236
+    mmi_width = 6.0
+    mmi_taper_width = 1.6
+    mmi_taper_length = 20.0
+    mmi1x2_length = 37.5
+    mmi1x2_gap = 1.47
+    mmi2x2_length = 50.2
+    mmi2x2_gap = 0.4
+
+    # GDS 5 is for compatibility only. Si500 has no strip etch (42nd call, p. 8).
     width_slab = 5
 
-    # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
-    # the gap between waveguides, and the unetched ridge between grating trenches.
+    # Waveguide and grating mask limits in um.
+    width_min = 0.35
     gap_min = 0.2
+    grating_trench_min = 0.2
     grating_gap_min = 0.25
+    grating_long_limits = (grating_trench_min, 0.35)  # width and gap above 20 um
     design_rules = "CORNERSTONE 42nd-call guideline, Table 2"
 
 
@@ -185,6 +183,7 @@ def xs_rc500(
     **kwargs,
 ) -> CrossSection:
     """Return C-band Rib cross_section (foundry 450 nm rib, R = 25 um)."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -210,6 +209,7 @@ def xs_ro500(
 
     No foundry basis: the 500 nm SOI platform is 1550 nm only.
     """
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,

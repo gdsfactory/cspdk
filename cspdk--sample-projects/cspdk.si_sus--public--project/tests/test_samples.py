@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import jax.numpy as jnp
 import pytest
+from cspdk.si_sus import PDK
 
 from mycspdk.samples.waveguide_loop import loop_transmission, waveguide_loop
+
+
+@pytest.fixture(autouse=True)
+def activate_pdk() -> None:
+    """Select the suspended silicon process even when this file runs alone."""
+    PDK.activate()
 
 
 def test_waveguide_loop_builds() -> None:

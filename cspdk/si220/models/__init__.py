@@ -5,12 +5,13 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 
+import gdsfactory as gf
 import jax.numpy as jnp
 import sax
 from gdsfactory.typings import CrossSectionSpec
 from numpy.typing import NDArray
 
-from cspdk.si220.tech import get_band, is_rib
+from cspdk.si220.tech import TECH, get_band, is_rib
 
 from . import couplers, foundry, gratings, oband, waveguides
 
@@ -40,10 +41,7 @@ _CBAND: dict[str, Callable[..., sax.SDict]] = {
     **waveguides.get_models(),
     **couplers.get_models(),
     # Run-50 grating data (models/gratings.py); strip, rib and elliptical share it.
-    "grating_coupler_rectangular_strip": gratings._grating_coupler_cband,
-    "grating_coupler_rectangular_rib": gratings._grating_coupler_cband,
-    "grating_coupler_rectangular": gratings._grating_coupler_cband,
-    "grating_coupler_elliptical": gratings._grating_coupler_cband,
+    **gratings.get_models("cband"),
     **_foundry_models("cband"),
 }
 _OBAND = {**oband.get_models(), **_foundry_models("oband")}
@@ -313,15 +311,19 @@ def coupler_ring_coupling_area(
 def coupler_ring(
     *,
     wl: float = 1.55,
-    gap: float = 0.1,
-    radius: float = 40.0,
-    length_x: float = 1.0,
+    gap: float = TECH.gap_strip,
+    radius: float = TECH.radius_strip,
+    length_x: float = 4.0,
+    length_extension: float | None = 10.0,
     p: float = 0,
     wl0: float = 0,
     loss_dB: float = 0.0,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
-    """Ring coupler model."""
+    """Include the bus extension at each port and approximate the bends as circular."""
+    if length_extension is None:
+        # An explicit None selects gf.c.coupler_ring's extension at each end.
+        length_extension = radius + 3.0
     return _dispatch("coupler_ring", **locals())
 
 
@@ -452,40 +454,84 @@ def mmi2x2(
     return _dispatch("mmi2x2", **locals())
 
 
+def _template_response(
+    name: str, cross_section: CrossSectionSpec, **kwargs
+) -> sax.SDict:
+    """Check the original profile before dispatch reduces it to strip or rib."""
+    if not isinstance(cross_section, str):
+        cross_section = gf.get_cross_section(cross_section).name
+    response = _dispatch(name, cross_section, **kwargs)
+    if cross_section in ("strip_cband", "strip_oband", "rib_cband", "rib_oband"):
+        return response
+    return {ports: jnp.full_like(t, jnp.nan) for ports, t in response.items()}
+
+
 def grating_coupler_rectangular_strip(
     *,
     wl: Float = 1.55,
+    period: Float | None = None,
+    n_periods: int | None = None,
+    fill_factor: Float = 0.5,
+    length_taper: Float = 350.0,
+    width_grating: Float = 10.0,
+    length_grating: Float = 42.0,
+    grating_offset: Float | None = None,
+    grating_overhang: Float = 0.5,
+    length_straight: Float | None = None,
+    slab_taper_start: Float | None = None,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
     """Grating coupler rectangular strip model."""
-    return _dispatch("grating_coupler_rectangular_strip", **locals())
+    return _template_response("grating_coupler_rectangular_strip", **locals())
 
 
 def grating_coupler_rectangular_rib(
     *,
     wl: Float = 1.55,
+    period: Float | None = None,
+    n_periods: int | None = None,
+    fill_factor: Float = 0.5,
+    length_taper: Float = 350.0,
+    width_grating: Float = 10.0,
+    length_grating: Float = 42.0,
+    grating_offset: Float | None = None,
+    grating_overhang: Float = 0.5,
+    length_straight: Float | None = None,
+    slab_taper_start: Float | None = None,
     cross_section: CrossSectionSpec = "rib_cband",
 ) -> sax.SDict:
     """Grating coupler rectangular rib model."""
-    return _dispatch("grating_coupler_rectangular_rib", **locals())
+    return _template_response("grating_coupler_rectangular_rib", **locals())
 
 
 def grating_coupler_rectangular(
     *,
     wl: Float = 1.55,
+    period: Float | None = None,
+    n_periods: int | None = None,
+    fill_factor: Float = 0.5,
+    length_taper: Float = 350.0,
+    width_grating: Float = 10.0,
+    length_grating: Float = 42.0,
+    grating_offset: Float | None = None,
+    grating_overhang: Float = 0.5,
+    length_straight: Float | None = None,
+    slab_taper_start: Float | None = None,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
-    """Grating coupler rectangular model."""
-    return _dispatch("grating_coupler_rectangular", **locals())
+    """Measured Run 50 response. Non-template dimensions return NaN."""
+    return _template_response("grating_coupler_rectangular", **locals())
 
 
 def grating_coupler_elliptical(
     *,
     wl: Float = 1.55,
+    wavelength: Float = 1.55,
+    grating_line_width: Float = 0.35,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
-    """Grating coupler elliptical model."""
-    return _dispatch("grating_coupler_elliptical", **locals())
+    """Nominal elliptical grating estimate. Changed dimensions return NaN."""
+    return _template_response("grating_coupler_elliptical", **locals())
 
 
 def straight_heater_metal(
@@ -493,7 +539,7 @@ def straight_heater_metal(
     wl: Float = 1.55,
     voltage: float = 0.0,
     vpi: float = 1.0,
-    length: float = 10.0,
+    length: float = TECH.phase_shifter_length,
     loss_dB_cm: float = 3.0,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
@@ -506,7 +552,7 @@ def straight_heater_meander(
     wl: Float = 1.55,
     voltage: float = 0.0,
     vpi: float = 1.0,
-    length: float = 10.0,
+    length: float = TECH.phase_shifter_length,
     loss_dB_cm: float = 3.0,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
@@ -517,19 +563,21 @@ def straight_heater_meander(
 def crossing_rib(
     *,
     wl: Float = 1.55,
+    length_straight: float = 0.0,
     cross_section: CrossSectionSpec = "rib_cband",
 ) -> sax.SDict:
-    """Rib crossing model with the foundry's measured insertion loss."""
-    return _dispatch("crossing_rib", **locals())
+    """Rib crossing with straight extensions. Custom cross-sections return NaN."""
+    return _template_response("crossing_rib", **locals())
 
 
 def crossing(
     *,
     wl: Float = 1.55,
+    length_straight: float = 0.0,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> sax.SDict:
-    """Crossing model with the foundry's measured insertion loss."""
-    return _dispatch("crossing", **locals())
+    """Crossing with straight extensions. Custom cross-sections return NaN."""
+    return _template_response("crossing", **locals())
 
 
 def bend_circular(
@@ -601,13 +649,20 @@ def ysplitter(
     length: float = 40.0,
     output_pitch: float = 20.0,
 ) -> sax.SDict:
-    """1x2 Y-splitter model: an ideal 50/50 split, flat in wavelength.
+    """Ideal 50/50 Y-splitter with wavelength-independent excess loss.
 
-    ``loss_dB`` is the excess loss on top of the 3 dB split; ``None`` uses the
-    foundry measurement of the band. The loss is measured only at the
-    default geometry and stays constant when length or output pitch changes.
+    The measured loss applies to the 40 um long Run 50 splitter with a
+    20 um output pitch and the standard C- or O-band strip. Other geometries
+    return NaN unless you supply an excess loss in dB via ``loss_dB``.
     """
-    return _dispatch("ysplitter", **locals())
+    # Keep the original name before band dispatch reduces custom strips to "strip".
+    if not isinstance(cross_section, str):
+        cross_section = gf.get_cross_section(cross_section).name
+    return _dispatch(
+        "ysplitter",
+        **locals(),
+        template_strip=cross_section in ("strip_cband", "strip_oband"),
+    )
 
 
 def get_models() -> dict[str, Callable[..., sax.SDict]]:

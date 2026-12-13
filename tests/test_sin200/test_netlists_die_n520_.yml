@@ -13,7 +13,10 @@ instances:
     settings:
       bend: bend_euler
       centered: true
-      cross_section: xs_n520
+      cross_section:
+        cross_section: xs_n520
+        settings:
+          width: 0.35
       grating_coupler: grating_coupler_rectangular_n520
       mirror_grating_coupler: false
       n: 14
@@ -29,7 +32,10 @@ instances:
     settings:
       bend: bend_euler
       centered: true
-      cross_section: xs_n520
+      cross_section:
+        cross_section: xs_n520
+        settings:
+          width: 0.35
       grating_coupler: grating_coupler_rectangular_n520
       mirror_grating_coupler: false
       n: 14
@@ -47,7 +53,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad10:
     component: pad
     info:
@@ -56,7 +65,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad11:
     component: pad
     info:
@@ -65,7 +77,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad12:
     component: pad
     info:
@@ -74,7 +89,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad13:
     component: pad
     info:
@@ -83,7 +101,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad14:
     component: pad
     info:
@@ -92,7 +113,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad15:
     component: pad
     info:
@@ -101,7 +125,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad16:
     component: pad
     info:
@@ -110,7 +137,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad17:
     component: pad
     info:
@@ -119,7 +149,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad18:
     component: pad
     info:
@@ -128,7 +161,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad19:
     component: pad
     info:
@@ -137,7 +173,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad2:
     component: pad
     info:
@@ -146,7 +185,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad20:
     component: pad
     info:
@@ -155,7 +197,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad21:
     component: pad
     info:
@@ -164,7 +209,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad22:
     component: pad
     info:
@@ -173,7 +221,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad23:
     component: pad
     info:
@@ -182,7 +233,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad24:
     component: pad
     info:
@@ -191,7 +245,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad25:
     component: pad
     info:
@@ -200,7 +257,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad26:
     component: pad
     info:
@@ -209,7 +269,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad27:
     component: pad
     info:
@@ -218,7 +281,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad28:
     component: pad
     info:
@@ -227,7 +293,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad29:
     component: pad
     info:
@@ -236,7 +305,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad3:
     component: pad
     info:
@@ -245,7 +317,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad30:
     component: pad
     info:
@@ -254,7 +329,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad31:
     component: pad
     info:
@@ -263,7 +341,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad32:
     component: pad
     info:
@@ -272,7 +353,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad33:
     component: pad
     info:
@@ -281,7 +365,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad34:
     component: pad
     info:
@@ -290,7 +377,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad35:
     component: pad
     info:
@@ -299,7 +389,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad36:
     component: pad
     info:
@@ -308,7 +401,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad37:
     component: pad
     info:
@@ -317,7 +413,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad38:
     component: pad
     info:
@@ -326,7 +425,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad39:
     component: pad
     info:
@@ -335,7 +437,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad4:
     component: pad
     info:
@@ -344,7 +449,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad40:
     component: pad
     info:
@@ -353,7 +461,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad41:
     component: pad
     info:
@@ -362,7 +473,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad42:
     component: pad
     info:
@@ -371,7 +485,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad43:
     component: pad
     info:
@@ -380,7 +497,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad44:
     component: pad
     info:
@@ -389,7 +509,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad45:
     component: pad
     info:
@@ -398,7 +521,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad46:
     component: pad
     info:
@@ -407,7 +533,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad47:
     component: pad
     info:
@@ -416,7 +545,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad48:
     component: pad
     info:
@@ -425,7 +557,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad49:
     component: pad
     info:
@@ -434,7 +569,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad5:
     component: pad
     info:
@@ -443,7 +581,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad50:
     component: pad
     info:
@@ -452,7 +593,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad51:
     component: pad
     info:
@@ -461,7 +605,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad52:
     component: pad
     info:
@@ -470,7 +617,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad53:
     component: pad
     info:
@@ -479,7 +629,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad54:
     component: pad
     info:
@@ -488,7 +641,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad55:
     component: pad
     info:
@@ -497,7 +653,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad56:
     component: pad
     info:
@@ -506,7 +665,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad57:
     component: pad
     info:
@@ -515,7 +677,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad58:
     component: pad
     info:
@@ -524,7 +689,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad59:
     component: pad
     info:
@@ -533,7 +701,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad6:
     component: pad
     info:
@@ -542,7 +713,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad60:
     component: pad
     info:
@@ -551,7 +725,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad61:
     component: pad
     info:
@@ -560,7 +737,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad62:
     component: pad
     info:
@@ -569,7 +749,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad7:
     component: pad
     info:
@@ -578,7 +761,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad8:
     component: pad
     info:
@@ -587,7 +773,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
   pad9:
     component: pad
     info:
@@ -596,7 +785,10 @@ instances:
       - 100
       xsize: 100
       ysize: 100
-    settings: {}
+    settings:
+      size:
+      - 100
+      - 100
 nets: []
 placements:
   die_frame:

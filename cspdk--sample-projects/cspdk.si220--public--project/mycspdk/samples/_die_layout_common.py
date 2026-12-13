@@ -25,10 +25,10 @@ edge_coupler_strip = partial(
     gf.c.edge_coupler_silicon,
     length=300.0,
     width1=0.45,
-    width2=0.2,
+    width2=0.35,  # Si220 Run 50 minimum strip width, in µm.
     cross_section="strip_cband",
 )
-"""Default edge coupler: gdsfactory inverse taper at cspdk strip width."""
+"""Example inverse taper for die routing. Facet coupling is uncharacterised."""
 
 Column = tuple[float, list[tuple[gf.Port, float]]]
 """(column_x_min, deepest-first list of (heater_port, shelf_y))."""

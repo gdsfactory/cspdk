@@ -59,10 +59,14 @@ bend_s:
   wl: 1.55
 coupler:
   cross_section: xs_sc340
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 1.55
 coupler_rc:
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
@@ -73,6 +77,8 @@ coupler_rc:
   wl0: 1.55
 coupler_sc:
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
@@ -83,6 +89,8 @@ coupler_sc:
   wl0: 1.55
 coupler_so:
   fwhm: 0.2
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
@@ -116,29 +124,73 @@ grating_coupler_elliptical_so:
   wl: 1.31
   wl0: 1.31
 grating_coupler_rectangular:
+  bandwidth: null
   cross_section: xs_sc340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
   wl: 1.55
+  wl0: null
 grating_coupler_rectangular_rc:
-  bandwidth: 0.06072575604209279
-  loss: 6.0
+  bandwidth: null
+  cross_section: xs_rc340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
   reflection: 0.0
   reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
   wl: 1.55
-  wl0: 1.56
+  wl0: null
 grating_coupler_rectangular_sc:
-  bandwidth: 0.06072575604209279
-  loss: 6.0
+  bandwidth: null
+  cross_section: xs_sc340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
   reflection: 0.0
   reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
   wl: 1.55
-  wl0: 1.56
+  wl0: null
 grating_coupler_rectangular_so:
-  bandwidth: 0.035
-  loss: 6.0
+  bandwidth: null
+  cross_section: xs_so340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
   reflection: 0.0
   reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
   wl: 1.31
-  wl0: 1.31
+  wl0: null
 mmi1x2:
   cross_section: xs_sc340
   loss_dB: 0.3

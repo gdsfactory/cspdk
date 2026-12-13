@@ -7,10 +7,12 @@ import tomllib
 from functools import partial
 
 import gdsfactory as gf
+import jax
 import jax.numpy as jnp
 import klayout.db as kdb
 import numpy as np
 import pytest
+import sax
 from _run50 import template, template_region
 from _schematic_checks import schematic_driven_cells
 
@@ -297,10 +299,26 @@ def test_ysplitter_resized_arms(cross_section: str) -> None:
         (face,) = wg.edges().interacting(_marker(x, y)).each()
         assert face.length() * c.kcl.dbu == pytest.approx(c.ports[name].width)
 
-    # The SAX model accepts the layout settings and keeps the band's measured loss.
+    # A resized splitter is drawable, but has no Run 50 cutback data.
     s = models.ysplitter(**c.settings.model_dump())
-    expected = models.ysplitter(cross_section=cross_section)
-    assert s["o1", "o2"] == pytest.approx(expected["o1", "o2"])
+    assert all(np.isnan(t) for t in s.values())
+    circuit = gf.Component()
+    splitter = circuit << c
+    circuit.add_ports(splitter.ports)
+    simulate, _ = sax.circuit(circuit.get_netlist(), models=PDK.models)
+    assert np.isnan(simulate()["o1", "o2"])
+
+
+@pytest.mark.parametrize("cross_section", ["strip_cband", "strip_oband"])
+def test_ysplitter_odd_pitch(cross_section: str) -> None:
+    """Both edges of the output face must snap with the port centre."""
+    c = cells.ysplitter(cross_section, output_pitch=19.999)
+    edges = c.get_region(LAYER.WG).edges()
+    for name in ("o2", "o3"):
+        port = c.ports[name]
+        (face,) = edges.interacting(_marker(port.dx, port.dy)).each()
+        assert face.length() == port.iwidth
+        assert face.bbox().center().y == port.iy
 
 
 def test_ysplitter_rejects_invalid_geometry() -> None:
@@ -513,10 +531,33 @@ def test_ysplitter_model_matches_measured_loss(
     }
 
 
-def test_ysplitter_loss_can_be_overridden() -> None:
-    """``loss_dB`` sets the excess loss on top of the 3 dB split."""
-    s = PDK.models["ysplitter"](wl=1.31, loss_dB=0.0, cross_section="strip_oband")
-    assert np.abs(np.asarray(s["o1", "o2"])) ** 2 == pytest.approx(0.5)
+@pytest.mark.parametrize("cross_section", ["strip_cband", "strip_oband"])
+def test_ysplitter_geometry_sweep(cross_section: str) -> None:
+    """A JIT sweep uses the measured loss only at the template dimensions."""
+    model = jax.jit(partial(models.ysplitter, cross_section=cross_section))
+    settings = {
+        "length": jnp.array([40.0, 55.0, 40.0]),
+        "output_pitch": jnp.array([20.0, 20.0, 24.0]),
+    }
+    for value in model(**settings).values():
+        np.testing.assert_array_equal(np.isnan(value), [False, True, True])
+    # A supplied excess loss allows an ideal split for all three geometries.
+    for value in model(**settings, loss_dB=0.0).values():
+        np.testing.assert_allclose(np.abs(value) ** 2, np.full(3, 0.5))
+
+
+def test_ysplitter_custom_strip() -> None:
+    """A wider strip is outside the measured template even at nominal pitch."""
+    nominal = {"cross_section": "strip_oband", "settings": {}}
+    expected = models.ysplitter(cross_section="strip_oband")["o1", "o2"]
+    for spec in (nominal, gf.get_cross_section("strip_oband")):
+        result = models.ysplitter(wl=[1.30, 1.31], cross_section=spec)
+        np.testing.assert_allclose(result["o1", "o2"], [expected, expected])
+
+    xs = gf.get_cross_section("strip_cband", width=0.5)
+    c = cells.ysplitter(cross_section=xs)
+    for spec in (xs, c.settings.cross_section, "rib_cband"):
+        assert np.isnan(models.ysplitter(cross_section=spec)["o1", "o2"])
 
 
 @pytest.mark.parametrize("name", sorted(YSPLITTERS))
@@ -529,3 +570,13 @@ def test_ysplitter_schematic_links_its_model(name: str) -> None:
     assert entry["name"] == "ysplitter"
     assert entry["module"] == "cspdk.si220.models"
     assert entry["port_order"] == [p.name for p in component.ports]
+    assert entry["params"] == {
+        "cross_section": "cross_section",
+        "length": "length",
+        "output_pitch": "output_pitch",
+    }
+    model = PDK.models[entry["name"]]
+    settings = {param: component.settings[k] for k, param in entry["params"].items()}
+    assert np.isfinite(model(**settings)["o1", "o2"])
+    for key in ("length", "output_pitch"):
+        assert np.isnan(model(**{**settings, key: 50.0})["o1", "o2"])

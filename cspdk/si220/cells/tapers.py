@@ -6,6 +6,7 @@ from functools import partial
 import gdsfactory as gf
 from gdsfactory.typings import CrossSectionSpec
 
+from cspdk._cells import _slab_offset
 from cspdk.si220._schematic import (
     taper_metal_schematic,
     taper_mm2sm_schematic,
@@ -19,18 +20,20 @@ from cspdk.si220.tech import LAYER, TECH
 @gf.cell(tags=["tapers"], schematic_function=taper_schematic)
 def taper(
     length: float = 10.0,
-    width1: float = TECH.width,
+    width1: float | None = None,
     width2: float | None = None,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> gf.Component:
-    """Linear taper, which tapers only the main cross section section.
+    """Linear taper of the waveguide core.
 
     Args:
         length: taper length.
-        width1: width of the west/left port.
+        width1: input width. Defaults to the cross-section width.
         width2: width of the east/right port. Defaults to width1.
         cross_section: specification (CrossSection, string, CrossSectionFactory dict).
     """
+    if width1 is None:
+        width1 = gf.get_cross_section(cross_section).width
     return gf.c.taper(
         length=length,
         width1=width1,
@@ -98,11 +101,25 @@ def taper_strip_to_ridge(
             the rib slab on each side.
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    width = gf.get_cross_section(cross_section).width
-    width1 = width if width1 is None else width1
-    width2 = width if width2 is None else width2
+    xs = gf.get_cross_section(cross_section)
+    width1 = xs.width if width1 is None else width1
+    width2 = xs.width if width2 is None else width2
+    offset = _slab_offset(xs, LAYER.SLAB)
+    if offset is None:
+        offset = TECH.width_slab
+    else:
+        # The rectangular rib slab would cover the tapered slab at the strip end.
+        other_boxes = [
+            (layer, distance)
+            for layer, distance in zip(xs.bbox_layers, xs.bbox_offsets)
+            if gf.get_layer(layer) != LAYER.SLAB
+        ]
+        cross_section = xs.copy(
+            bbox_layers=tuple(layer for layer, _ in other_boxes),
+            bbox_offsets=tuple(distance for _, distance in other_boxes),
+        )
     w_slab1 = width1 if w_slab1 is None else w_slab1
-    w_slab2 = width2 + 2 * TECH.width_slab if w_slab2 is None else w_slab2
+    w_slab2 = width2 + 2 * offset if w_slab2 is None else w_slab2
     return gf.c.taper_strip_to_ridge(
         length=length,
         width1=width1,
@@ -207,7 +224,11 @@ def taper_rib_to_strip(
         width: core width (um). Defaults to the cross-section width.
         cross_section: rib cross-section giving the slab.
     """
-    width = gf.get_cross_section(cross_section).width if width is None else width
+    xs = gf.get_cross_section(cross_section)
+    offset = _slab_offset(xs, LAYER.SLAB)
+    if offset is None or offset <= 0:
+        raise ValueError("taper_rib_to_strip requires a rib cross-section with a slab")
+    width = xs.width if width is None else width
     total = length_rib + length + length_strip
     x_tip = length_rib + length
 

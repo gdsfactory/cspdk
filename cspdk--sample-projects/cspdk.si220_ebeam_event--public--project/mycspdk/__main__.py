@@ -1,5 +1,6 @@
 """Check the workshop layout and export the ring's simulated transmission."""
 
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -44,4 +45,11 @@ def main(output: Path = Path("build")) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("build"),
+        help="Directory for exported files (default: %(default)s).",
+    )
+    main(parser.parse_args().output)

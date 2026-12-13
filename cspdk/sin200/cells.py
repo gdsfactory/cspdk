@@ -1,10 +1,10 @@
 """This module contains the building blocks for the SiN200 technology."""
 
 from functools import partial
+from typing import Any
 
 import gdsfactory as gf
 from gdsfactory.component import Component
-from gdsfactory.cross_section import CrossSection
 from gdsfactory.typings import (
     ComponentSpec,
     CrossSectionSpec,
@@ -13,24 +13,36 @@ from gdsfactory.typings import (
     Size,
 )
 
-from cspdk._cells import _heater, _heater_gap
-from cspdk._checks import check_min
+from cspdk._cells import (
+    _band_grating_coupler,
+    _checked_mmi,
+    _coupler,
+    _grating_coupler_elliptical,
+    _grating_coupler_rectangular,
+    _heater,
+    _resolve_grating_defaults,
+    _resolve_taper_port,
+    _taper,
+)
+from cspdk._checks import NITRIDE_LONG_WIDTH, check_min, check_nitride_run, check_radius
+from cspdk._schematic import (
+    coupler_straight_schematic,
+    mzi_schematic,
+    pad_schematic,
+)
 from cspdk.sin200._schematic import (
     bend_euler_schematic,
     bend_s_schematic,
     coupler_schematic,
-    coupler_straight_schematic,
     grating_coupler_elliptical_schematic,
     grating_coupler_rectangular_schematic,
     mmi1x2_schematic,
     mmi2x2_schematic,
-    mzi_schematic,
-    pad_schematic,
     straight_schematic,
     taper_schematic,
     wire_corner_schematic,
 )
-from cspdk.sin200.tech import LAYER, TECH
+from cspdk.sin200.tech import _ELLIPTICAL, _RECTANGULAR, LAYER, TECH
 
 ################
 # Straights
@@ -41,7 +53,7 @@ from cspdk.sin200.tech import LAYER, TECH
 def straight(
     length: float = 10.0,
     cross_section: CrossSectionSpec = "xs_n780",
-    **kwargs,
+    **kwargs: Any,
 ) -> Component:
     """A straight waveguide.
 
@@ -50,7 +62,9 @@ def straight(
         cross_section: a cross section or its name or a function generating a cross section.
         kwargs: additional arguments to pass to the straight function.
     """
-    return gf.c.straight(length=length, cross_section=cross_section, **kwargs)
+    guide = gf.c.straight(length=length, cross_section=cross_section, **kwargs)
+    check_nitride_run(length, guide.info["width"], TECH.design_rules)
+    return guide
 
 
 straight_n780 = partial(straight, cross_section="xs_n780")
@@ -63,7 +77,9 @@ straight_n520 = partial(straight, cross_section="xs_n520")
 
 
 @gf.cell(tags=["cells"], schematic_function=wire_corner_schematic)
-def wire_corner(cross_section="metal_routing", **kwargs) -> gf.Component:
+def wire_corner(
+    cross_section: CrossSectionSpec = "metal_routing", **kwargs: Any
+) -> gf.Component:
     """A wire corner.
 
     A wire corner is a bend for electrical routes.
@@ -115,6 +131,7 @@ def bend_euler(
         width: the width of the waveguide forming the bend
         cross_section: a cross section or its name or a function generating a cross section.
     """
+    check_radius(radius)
     return gf.components.bend_euler(
         radius=radius,
         angle=angle,
@@ -137,6 +154,7 @@ bend_euler_n520 = partial(bend_euler, cross_section="xs_n520")
 ################
 
 
+@_resolve_taper_port
 @gf.cell(tags=["cells"], schematic_function=taper_schematic)
 def taper(
     length: float = 10.0,
@@ -145,26 +163,16 @@ def taper(
     port: gf.Port | None = None,
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
-    """A taper.
-
-    A taper is a transition between two waveguide widths
+    """Linear taper between two waveguide widths.
 
     Args:
-        length: the length of the taper
-        width1: the input width of the taper (defaults to the cross-section width)
-        width2: the output width of the taper (if not given, use port)
-        port: the port (with certain width) to taper towards (if not given, use width2)
-        cross_section: a cross section or its name or a function generating a cross section.
+        length: taper length in µm.
+        width1: input width in µm, defaulting to the cross-section width.
+        width2: output width in µm, defaulting to the input width.
+        port: use this port's width instead of width1.
+        cross_section: waveguide cross-section.
     """
-    if width1 is None:
-        width1 = gf.get_cross_section(cross_section).width
-    return gf.c.taper(
-        length=length,
-        width1=width1,
-        width2=width2,
-        port=port,
-        cross_section=cross_section,
-    )
+    return _taper(length, width1, width2, cross_section)
 
 
 taper_n780 = partial(taper, cross_section="xs_n780")
@@ -200,8 +208,11 @@ def mmi1x2(
         gap_mmi: the gap between the tapers at the mmi body
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min("gap_mmi", gap_mmi, TECH.gap_min, TECH.design_rules)
-    return gf.c.mmi1x2(
+    return _checked_mmi(
+        gf.c.mmi1x2,
+        width_min=TECH.width_min,
+        gap_min=TECH.gap_min,
+        design_rules=TECH.design_rules,
         width=width,
         width_taper=width_taper,
         length_taper=length_taper,
@@ -214,7 +225,7 @@ def mmi1x2(
     )
 
 
-# dimensions from the Visible MPW #4 GDS template (cspdk/sin200/gds)
+# dimensions from the Visible MPW #4 GDS template (tests/fixtures/foundry/sin200)
 mmi1x2_n780 = partial(mmi1x2, cross_section="xs_n780")
 mmi1x2_n638 = partial(
     mmi1x2,
@@ -257,8 +268,11 @@ def mmi2x2(
         gap_mmi: the gap between the tapers at the mmi body
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min("gap_mmi", gap_mmi, TECH.gap_min, TECH.design_rules)
-    return gf.c.mmi2x2(
+    return _checked_mmi(
+        gf.c.mmi2x2,
+        width_min=TECH.width_min,
+        gap_min=TECH.gap_min,
+        design_rules=TECH.design_rules,
         width=width,
         width_taper=width_taper,
         length_taper=length_taper,
@@ -271,7 +285,7 @@ def mmi2x2(
     )
 
 
-# dimensions from the Visible MPW #4 GDS template (cspdk/sin200/gds)
+# dimensions from the Visible MPW #4 GDS template (tests/fixtures/foundry/sin200)
 mmi2x2_n780 = partial(mmi2x2, cross_section="xs_n780")
 mmi2x2_n638 = partial(
     mmi2x2,
@@ -309,6 +323,12 @@ def coupler_straight(
         gap: the gap between the waveguides forming the straight part of the coupler
         cross_section: a cross section or its name or a function generating a cross section.
     """
+    check_nitride_run(
+        length,
+        gf.get_cross_section(cross_section).width,
+        TECH.design_rules,
+        gap=gap,
+    )
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
     return gf.c.coupler_straight(
         length=length,
@@ -325,19 +345,24 @@ def coupler(
     dx: float = 25.0,
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
-    """A coupler.
-
-    a coupler is a 2x2 splitter
+    """A symmetric directional coupler.
 
     Args:
         gap: the gap between the waveguides forming the straight part of the coupler
         length: the length of the coupler
-        dy: the height of the s-bend
+        dy: port pitch at the outer ends in um
         dx: the length of the s-bend
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min("gap", gap, TECH.gap_min, TECH.design_rules)
-    return gf.c.coupler(
+    check_nitride_run(
+        length,
+        gf.get_cross_section(cross_section).width,
+        TECH.design_rules,
+        gap=gap,
+    )
+    return _coupler(
+        gap_min=TECH.gap_min,
+        design_rules=TECH.design_rules,
         gap=gap,
         length=length,
         dy=dy,
@@ -356,32 +381,34 @@ coupler_n520 = partial(coupler, cross_section="xs_n520")
 ##############################
 
 
+_GRATING_PRESETS = {
+    "xs_n520": "grating_coupler_rectangular_n520",
+    "xs_n638": "grating_coupler_rectangular_n638",
+    "xs_n780": "grating_coupler_rectangular_n780",
+}
+
+
+@_resolve_grating_defaults(_RECTANGULAR)
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
 def grating_coupler_rectangular(
-    period: float = 0.668,
+    period: float | None = None,
     n_periods: int = 30,
-    fill_factor: float = 0.5,
+    fill_factor: float | None = None,
     length_taper: float = 200.0,
-    width_slab: float = 6.0,
-    width_grating: float = 7.0,
-    length_start: float = 3.594,
-    length_end: float = 10.0,
-    wavelength: float = 0.78,
-    fiber_angle: float = 22.0,
+    width_slab: float | None = None,
+    width_grating: float | None = None,
+    length_start: float | None = None,
+    length_end: float | None = None,
+    wavelength: float | None = None,
+    fiber_angle: float | None = None,
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
-    """A grating coupler with straight and parallel teeth.
+    """A visible grating coupler with straight, parallel trenches on GDS 204.
 
-    Draws the Cornerstone SiN200 visible grating couplers: a linear NITRIDE
-    taper from the waveguide width to a ``width_slab`` wide NITRIDE slab, with
-    ``n_periods`` etched trenches on NITRIDE_ETCH (GDS 204, dark field) that
-    overhang the slab on both sides. Defaults reproduce the Visible MPW #4
-    template's SiN200_780nm_TE_strip_GC exactly: 200 um taper to a 6 um slab,
-    30 trenches of 0.334 um on a 0.668 um pitch starting 3.594 um after the
-    taper, 7 um tall, and 10 um of slab after the last trench.
-
-    ``o1`` is the waveguide port at x=0; ``o2`` (the fibre port) sits at the
-    centre of the teeth.
+    The input cross-section selects the Visible MPW #4 template for 780,
+    638 or 520 nm. Explicit dimensions override individual template values.
+    The slab extends ``length_end`` beyond the last trench as the pitch or
+    trench count changes. The fibre port o2 stays centred over the trenches.
 
     Args:
         period: grating pitch in um.
@@ -396,89 +423,55 @@ def grating_coupler_rectangular(
         fiber_angle: fibre angle from vertical in degrees (foundry value).
         cross_section: waveguide cross-section at o1.
     """
-    xs = gf.get_cross_section(cross_section)
-    snap = gf.snap.snap_to_grid
-    width = xs.width
-    trench = snap(period * fill_factor)
-    x_teeth = [snap(length_taper + length_start + i * period) for i in range(n_periods)]
-    x_end = snap(x_teeth[-1] + trench + length_end)
-
-    c = gf.Component()
-    c.add_polygon(
-        [
-            (0, -width / 2),
-            (0, width / 2),
-            (length_taper, width_slab / 2),
-            (x_end, width_slab / 2),
-            (x_end, -width_slab / 2),
-            (length_taper, -width_slab / 2),
-        ],
-        layer=xs.layer,
+    c = _grating_coupler_rectangular(
+        period=period,
+        n_periods=n_periods,
+        fill_factor=fill_factor,
+        length_taper=length_taper,
+        width_grating=width_slab,
+        teeth_overhang=(width_grating - width_slab) / 2,
+        fiber_width=width_grating,
+        grating_offset=length_start,
+        length_end=length_end,
+        wavelength=wavelength,
+        fiber_angle=fiber_angle,
+        cross_section=cross_section,
+        layer_grating=LAYER.NITRIDE_ETCH,
+        trench_min=TECH.grating_trench_min,
+        long_limits=TECH.grating_long_limits,
+        gap_min=TECH.grating_gap_min,
+        design_rules=TECH.design_rules,
     )
-    for x in x_teeth:
-        c.add_polygon(
-            [
-                (x, -width_grating / 2),
-                (x, width_grating / 2),
-                (x + trench, width_grating / 2),
-                (x + trench, -width_grating / 2),
-            ],
-            layer=LAYER.NITRIDE_ETCH,
-        )
-    c.add_port("o1", center=(0, 0), orientation=180, cross_section=xs)
-    c.add_port(
-        "o2",
-        center=(snap((x_teeth[0] + x_teeth[-1] + trench) / 2), 0),
-        orientation=0,
-        width=width_grating,
-        layer=LAYER.NITRIDE_ETCH,
-        port_type="vertical_te",
-    )
-    xs.add_bbox(c)
-    c.info["polarization"] = "te"
-    c.info["wavelength"] = wavelength
-    c.info["fiber_angle"] = fiber_angle
     c.info["period"] = period
     return c
 
 
-# Geometry from the Visible MPW #4 GDS template (SiN200_<band>_TE_strip_GC, in
-# cspdk/sin200/gds/SiN200nm_<band>_TE_STRIP_Grating_Coupler.gds); fibre angles
-# from the MPW #4 standard-components PDF (780 nm: experimental optimum, 22 deg;
-# the simulated optimum is 24 deg). The PDF's 638 nm "filling factor 0.47" is
-# the unetched tooth: the template trench is 0.266 um of the 0.504 um pitch.
 grating_coupler_rectangular_n780 = partial(
-    grating_coupler_rectangular,
-    cross_section="xs_n780",
+    grating_coupler_rectangular, cross_section="xs_n780"
 )
-
 grating_coupler_rectangular_n638 = partial(
     grating_coupler_rectangular,
-    period=0.504,
-    fill_factor=0.5278,
-    length_taper=200.0,
-    width_slab=5.5,
-    width_grating=6.5,
-    length_start=3.538,
-    length_end=10.0,
-    wavelength=0.638,
-    fiber_angle=18.0,
     cross_section="xs_n638",
+    period=_RECTANGULAR["xs_n638"]["period"],
+    fill_factor=_RECTANGULAR["xs_n638"]["fill_factor"],
+    width_slab=_RECTANGULAR["xs_n638"]["width_slab"],
+    width_grating=_RECTANGULAR["xs_n638"]["width_grating"],
+    length_start=_RECTANGULAR["xs_n638"]["length_start"],
+    length_end=_RECTANGULAR["xs_n638"]["length_end"],
+    wavelength=_RECTANGULAR["xs_n638"]["wavelength"],
+    fiber_angle=_RECTANGULAR["xs_n638"]["fiber_angle"],
 )
-
 grating_coupler_rectangular_n520 = partial(
     grating_coupler_rectangular,
-    period=0.417,
-    fill_factor=0.5012,
-    n_periods=30,
-    length_taper=200.0,
-    width_slab=5.0,
-    width_grating=6.0,
-    length_start=5.035,
-    length_end=5.0,
-    wavelength=0.52,
-    fiber_angle=17.0,
     cross_section="xs_n520",
+    period=_RECTANGULAR["xs_n520"]["period"],
+    fill_factor=_RECTANGULAR["xs_n520"]["fill_factor"],
+    width_slab=_RECTANGULAR["xs_n520"]["width_slab"],
+    width_grating=_RECTANGULAR["xs_n520"]["width_grating"],
+    length_start=_RECTANGULAR["xs_n520"]["length_start"],
+    length_end=_RECTANGULAR["xs_n520"]["length_end"],
+    wavelength=_RECTANGULAR["xs_n520"]["wavelength"],
+    fiber_angle=_RECTANGULAR["xs_n520"]["fiber_angle"],
 )
 
 
@@ -487,12 +480,13 @@ grating_coupler_rectangular_n520 = partial(
 ##############################
 
 
+@_resolve_grating_defaults(_ELLIPTICAL)
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_elliptical_schematic)
 def grating_coupler_elliptical(
-    wavelength: float = 0.78,
-    grating_line_width: float = 0.334,
-    neff: float = 1.7082,
-    fiber_angle: float = 22.0,
+    wavelength: float | None = None,
+    grating_line_width: float | None = None,
+    neff: float | None = None,
+    fiber_angle: float | None = None,
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
     """A focusing grating coupler with elliptical trenches (not a foundry cell).
@@ -503,58 +497,47 @@ def grating_coupler_elliptical(
     fibre angle, and ``grating_line_width`` keeps the foundry unetched tooth
     width, so the elliptical and rectangular gratings share one design point.
 
+    The fibre port marks the central trench on the optical axis.
+
     Args:
         wavelength: the center wavelength for which the grating is designed
-        grating_line_width: width of the unetched SiN line between trenches
+        grating_line_width: width of the unetched SiN line in um. Leave more
+            than one layout grid unit per period for the etched trench.
         neff: grating effective index used by the gdsfactory ellipse equation
         fiber_angle: fibre angle in degrees
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    check_min(
-        "grating_line_width",
-        grating_line_width,
-        TECH.grating_gap_min,
-        TECH.design_rules,
-    )
-    return gf.c.grating_coupler_elliptical_trenches(
-        polarization="te",
+    return _grating_coupler_elliptical(
+        trench_min=TECH.grating_trench_min,
+        gap_min=TECH.grating_gap_min,
+        design_rules=TECH.design_rules,
         wavelength=wavelength,
         grating_line_width=grating_line_width,
-        taper_length=16.6,
-        taper_angle=30.0,
-        trenches_extra_angle=9.0,
         fiber_angle=fiber_angle,
         neff=neff,
-        ncladding=1.443,
         layer_trench=LAYER.NITRIDE_ETCH,
-        p_start=26,
-        n_periods=30,
-        end_straight_length=0.2,
         cross_section=cross_section,
     )
 
 
 grating_coupler_elliptical_n780 = partial(
-    grating_coupler_elliptical,
-    cross_section="xs_n780",
+    grating_coupler_elliptical, cross_section="xs_n780"
 )
-
 grating_coupler_elliptical_n638 = partial(
     grating_coupler_elliptical,
-    grating_line_width=0.238,
-    neff=1.7118,
-    fiber_angle=18.0,
-    wavelength=0.638,
     cross_section="xs_n638",
+    wavelength=_ELLIPTICAL["xs_n638"]["wavelength"],
+    grating_line_width=_ELLIPTICAL["xs_n638"]["grating_line_width"],
+    neff=_ELLIPTICAL["xs_n638"]["neff"],
+    fiber_angle=_ELLIPTICAL["xs_n638"]["fiber_angle"],
 )
-
 grating_coupler_elliptical_n520 = partial(
     grating_coupler_elliptical,
-    grating_line_width=0.208,
-    neff=1.6689,
-    fiber_angle=17.0,
-    wavelength=0.52,
     cross_section="xs_n520",
+    wavelength=_ELLIPTICAL["xs_n520"]["wavelength"],
+    grating_line_width=_ELLIPTICAL["xs_n520"]["grating_line_width"],
+    neff=_ELLIPTICAL["xs_n520"]["neff"],
+    fiber_angle=_ELLIPTICAL["xs_n520"]["fiber_angle"],
 )
 
 
@@ -570,46 +553,30 @@ grating_coupler_elliptical_n520 = partial(
 @gf.cell(tags=["cells"], schematic_function=mzi_schematic)
 def mzi(
     delta_length: float = 10.0,
-    bend="bend_euler_n780",
-    straight="straight_n780",
-    splitter="mmi1x2_n780",
-    combiner="mmi2x2_n780",
+    bend: ComponentSpec = "bend_euler_n780",
+    straight: ComponentSpec = "straight_n780",
+    splitter: ComponentSpec = "mmi1x2_n780",
+    combiner: ComponentSpec = "mmi2x2_n780",
     cross_section: CrossSectionSpec = "xs_n780",
 ) -> Component:
-    """A Mach-Zehnder Interferometer.
+    """Route a 1×2 splitter into a 2×2 combiner.
 
     Args:
-        delta_length: the difference in length between the upper and lower arms of the mzi
-        bend: the name of the default bend of the mzi
-        straight: the name of the default straight of the mzi
-        splitter: the name of the default splitter of the mzi
-        combiner: the name of the default combiner of the mzi
-        cross_section: a cross section or its name or a function generating a cross section.
+        delta_length: Extra length in µm on the lower arm, negative for the upper.
+        bend: 90° bend for the arms.
+        straight: Straight waveguide for the arms.
+        splitter: Input splitter with outputs o2 and o3.
+        combiner: Output coupler connected to the arms at o3 and o4.
+        cross_section: Waveguide cross section for both arms.
     """
-    return gf.c.mzi(
+    return gf.c.mzi1x2_2x2(
         delta_length=delta_length,
         length_y=2.0,
-        length_x=0.1,
-        straight_y=None,
-        straight_x_top=None,
-        straight_x_bot=None,
-        with_splitter=True,
-        port_e1_splitter="o2",
-        port_e0_splitter="o3",
-        port_e1_combiner="o3",
-        port_e0_combiner="o4",
-        nbends=2,
-        cross_section=cross_section,
-        cross_section_x_top=None,
-        cross_section_x_bot=None,
-        mirror_bot=False,
-        add_optical_ports_arms=False,
-        min_length=10e-3,
-        auto_rename_ports=True,
         bend=bend,
         straight=straight,
         splitter=splitter,
         combiner=combiner,
+        cross_section=cross_section,
     )
 
 
@@ -647,9 +614,13 @@ mzi_n520 = partial(
 
 
 @gf.cell(tags=["cells"], schematic_function=pad_schematic)
-def pad() -> Component:
-    """An electrical pad."""
-    return gf.c.pad(layer=LAYER.PAD, size=(100.0, 100.0))
+def pad(size: Size = (100.0, 100.0)) -> Component:
+    """A rectangular bond pad with four edge ports and a central probe pin.
+
+    Args:
+        size: Pad width and height in µm.
+    """
+    return gf.c.pad(layer=LAYER.PAD, size=size)
 
 
 @gf.cell(tags=["cells"])
@@ -679,21 +650,10 @@ def heater(
         pad_size: side of the square contact pads in um.
         pad_offset: distance from each filament end to its pad centre in um.
     """
-    check_min("width", width, TECH.heater_width_min, TECH.design_rules)
-    check_min("lead_width", lead_width, TECH.heater_width_min, TECH.design_rules)
-    check_min(
-        "gap between the heater pads",
-        _heater_gap(
-            length=length,
-            width=width,
-            lead_width=lead_width,
-            pad_size=pad_size,
-            pad_offset=pad_offset,
-        ),
-        TECH.pad_gap_min,
-        TECH.design_rules,
-    )
     return _heater(
+        width_min=TECH.heater_width_min,
+        pad_gap_min=TECH.pad_gap_min,
+        design_rules=TECH.design_rules,
         length=length,
         width=width,
         lead_height=lead_height,
@@ -707,7 +667,7 @@ def heater(
 
 
 @gf.cell(tags=["cells"])
-def rectangle(layer=LAYER.FLOORPLAN, **kwargs) -> gf.Component:
+def rectangle(layer: LayerSpec = LAYER.FLOORPLAN, **kwargs: Any) -> gf.Component:
     """A rectangle.
 
     Args:
@@ -746,37 +706,30 @@ def compass(
     )
 
 
-_BAND_GRATING_COUPLERS = {
-    "xs_n780": "grating_coupler_rectangular_n780",
-    "xs_n638": "grating_coupler_rectangular_n638",
-    "xs_n520": "grating_coupler_rectangular_n520",
-}
-
-
-def _band_grating_coupler(cross_section: CrossSectionSpec) -> str:
-    """Returns the rectangular grating coupler cell name for a band cross-section."""
+def _loopback_cross_section(cross_section: CrossSectionSpec) -> CrossSectionSpec:
+    """Keep the grating ports at their band width and taper into long routes."""
+    xs = gf.get_cross_section(cross_section)
+    if xs.width >= NITRIDE_LONG_WIDTH:
+        return cross_section
     if isinstance(cross_section, str):
-        name = cross_section
-    elif callable(cross_section):
-        name = cross_section().name
-    elif isinstance(cross_section, CrossSection):
-        name = cross_section.name
-    else:
-        name = ""
-    return _BAND_GRATING_COUPLERS.get(name, "grating_coupler_rectangular")
+        return {
+            "cross_section": cross_section,
+            "settings": {"width": NITRIDE_LONG_WIDTH},
+        }
+    return xs.copy(width=NITRIDE_LONG_WIDTH)
 
 
 @gf.cell(tags=["cells"])
 def grating_coupler_array(
     pitch: float = 127.0,
     n: int = 6,
-    cross_section="xs_n780",
-    centered=True,
-    grating_coupler=None,
-    port_name="o1",
-    rotation=-90,
-    straight_to_grating_spacing=10.0,
-    with_loopback=False,
+    cross_section: CrossSectionSpec = "xs_n780",
+    centered: bool = True,
+    grating_coupler: ComponentSpec | None = None,
+    port_name: str = "o1",
+    rotation: float = -90,
+    straight_to_grating_spacing: float = 10.0,
+    with_loopback: bool = False,
     radius: float | None = None,
     bend: ComponentSpec = "bend_euler",
     mirror_grating_coupler: bool = False,
@@ -798,7 +751,9 @@ def grating_coupler_array(
         mirror_grating_coupler: if True, mirrors the grating couplers.
     """
     if grating_coupler is None:
-        grating_coupler = _band_grating_coupler(cross_section)
+        grating_coupler = _band_grating_coupler(cross_section, _GRATING_PRESETS)
+    if with_loopback:
+        cross_section = _loopback_cross_section(cross_section)
     return gf.c.grating_coupler_array(
         grating_coupler=grating_coupler,
         pitch=pitch,
@@ -838,12 +793,20 @@ def die(cross_section: CrossSectionSpec = "xs_n780") -> Component:
     Args:
         cross_section: a cross section or its name or a function generating a cross section.
     """
+    loopback = _loopback_cross_section(cross_section)
+    width = gf.get_cross_section(cross_section).width
+    edge_distance = 150.0
+    if width < NITRIDE_LONG_WIDTH:
+        # The frame aligns the outside of the loopback. Compensate for the
+        # auto-taper and wider bend to keep the fibre array in place.
+        transition = taper(width1=width, width2=NITRIDE_LONG_WIDTH)
+        edge_distance += transition.xsize - (NITRIDE_LONG_WIDTH - width) / 2
     return gf.c.die_frame_with_pads(
         die_frame="die_frame",
-        cross_section=cross_section,
-        edge_to_grating_distance=150.0,
+        cross_section=loopback,
+        edge_to_grating_distance=edge_distance,
         edge_to_pad_distance=150.0,
-        grating_coupler=_band_grating_coupler(cross_section),
+        grating_coupler=_band_grating_coupler(cross_section, _GRATING_PRESETS),
         grating_pitch=250.0,
         ngratings=14,
         npads=31,
@@ -859,11 +822,11 @@ die_n520 = partial(die, cross_section="xs_n520")
 
 @gf.cell(tags=["cells"])
 def array(
-    component="pad",
+    component: ComponentSpec = "pad",
     columns: int = 6,
     rows: int = 1,
     add_ports: bool = True,
-    size=None,
+    size: Size | None = None,
     centered: bool = False,
     column_pitch: float = 150,
     row_pitch: float = 150,

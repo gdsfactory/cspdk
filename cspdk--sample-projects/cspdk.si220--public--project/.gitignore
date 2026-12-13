@@ -8,3 +8,6 @@ __pycache__/
 *.oas
 *.html
 uv.lock
+
+build/
+*.gsch.svg

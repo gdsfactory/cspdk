@@ -27,18 +27,15 @@ def _optical_model(model: Callable, inputs: int, outputs: int) -> Callable:
     optical keys. Inspect the returned keys because jitted models may retain
     a naming convention cached before the current strategy was selected.
     """
+    count = inputs + outputs
     port_map = {f"in{i}": f"o{i + 1}" for i in range(inputs)}
-    port_map.update({f"out{i}": f"o{inputs + outputs - i}" for i in range(outputs)})
+    port_map.update({f"out{i}": f"o{count - i}" for i in range(outputs)})
+    zero_based = port_map | {f"o{i}": f"o{i + 1}" for i in range(count)}
 
     @wraps(model)
     def optical(*args, **kwargs):
         result = model(*args, **kwargs)
-        mapping = port_map
-        if any("o0" in pair for pair in result):
-            mapping = {
-                **port_map,
-                **{f"o{i}": f"o{i + 1}" for i in range(inputs + outputs)},
-            }
+        mapping = zero_based if any("o0" in pair for pair in result) else port_map
         return {
             (mapping.get(p, p), mapping.get(q, q)): value
             for (p, q), value in result.items()
@@ -54,23 +51,160 @@ _grating_model = _optical_model(sm.grating_coupler, 1, 1)
 _mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
 _mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
 
+
+def _table_coordinate(value: Any, grid: jnp.ndarray) -> jnp.ndarray:
+    """Map each endpoint in the input precision to its exact table coordinate."""
+    x = jnp.asarray(value)
+    coordinate = x.astype(grid.dtype)
+    if jnp.issubdtype(x.dtype, jnp.floating) and x.dtype != grid.dtype:
+        # For example, float32 can round 0.7 below the Ge gap grid and
+        # 3.92 above its wavelength grid. Preserve the derivative.
+        for endpoint in (grid[0], grid[-1]):
+            rounded = endpoint.astype(x.dtype)
+            coordinate += jnp.where(x == rounded, endpoint - rounded, 0.0)
+    return coordinate
+
+
+def _supported_response(response: sax.SDict, valid: Any) -> sax.SDict:
+    """Return NaN at unsupported sweep points while preserving the model ports."""
+    return {ports: jnp.where(valid, t, jnp.nan) for ports, t in response.items()}
+
+
+def _coupler_estimate(centre: float, nominal_gap: float) -> Callable[..., sax.SDict]:
+    """Keep the SAX splitter controls for band aliases without extrapolating geometry."""
+
+    def estimate(
+        wl: sax.FloatArrayLike = centre,
+        wl0: sax.FloatArrayLike = centre,
+        fwhm: sax.FloatArrayLike = 0.2,
+        loss_dB: sax.FloatArrayLike = 0.3,
+        shift: sax.FloatArrayLike = 0.0,
+        loss_dB_cross: sax.FloatArrayLike | None = None,
+        loss_dB_thru: sax.FloatArrayLike | None = None,
+        splitting_ratio_cross: sax.FloatArrayLike = 0.5,
+        splitting_ratio_thru: sax.FloatArrayLike = 0.5,
+        *,
+        gap: float = nominal_gap,
+        length: float = 20.0,
+    ) -> sax.SDict:
+        """Estimate only the nominal coupling region. No gap sweep data is available."""
+        response = _mmi2x2_model(
+            wl=jnp.asarray(wl),
+            wl0=wl0,
+            fwhm=fwhm,
+            loss_dB=loss_dB,
+            shift=shift,
+            loss_dB_cross=loss_dB_cross,
+            loss_dB_thru=loss_dB_thru,
+            splitting_ratio_cross=splitting_ratio_cross,
+            splitting_ratio_thru=splitting_ratio_thru,
+        )
+        valid = (gap == nominal_gap) & (length == 20.0)
+        return _supported_response(response, valid)
+
+    return estimate
+
+
 # Foundry grating data give the 1 dB full width. SAX takes the power FWHM.
 _ONE_DB_PER_FWHM = float(np.sqrt(np.log(10**0.1) / np.log(2)))
 
 
+WaveguideSpec = str | Mapping[str, Any]
+
+
+def _waveguide_spec(
+    cross_section: WaveguideSpec, radius: float | None = None
+) -> tuple[str, float | None]:
+    """Read a named waveguide and its bend radius from layout settings.
+
+    A cell's explicit radius overrides the cross-section default. Only radius
+    settings leave the mode-solved profile unchanged. Resolve the name locally
+    so simulation does not depend on which layout PDK happens to be active.
+    """
+    if isinstance(cross_section, str):
+        return cross_section, radius
+    if not isinstance(cross_section, Mapping):
+        raise ValueError("Expected a named cross_section or a layout settings mapping")
+    name = cross_section.get("cross_section")
+    settings = cross_section.get("settings", {})
+    if not isinstance(name, str) or not isinstance(settings, Mapping):
+        raise ValueError(f"Invalid waveguide cross_section={cross_section!r}")
+    unsupported = settings.keys() - {"radius", "radius_min"}
+    if unsupported:
+        raise ValueError(
+            f"No {name} waveguide model for cross_section settings {sorted(unsupported)}"
+        )
+    return name, settings.get("radius") if radius is None else radius
+
+
+def _soi_rectangular_grating(
+    default_xs: str,
+    templates: Mapping[str, Mapping[str, float]],
+    spectra: Mapping[str, Mapping[str, float]],
+) -> Callable[..., sax.SDict]:
+    """Bind the 60-tooth Si340 or Si500 mask to its band-specific fit."""
+
+    def grating_coupler_rectangular(
+        wl: sax.FloatArrayLike = 1.55,
+        cross_section: WaveguideSpec = default_xs,
+        *,
+        period: float | None = None,
+        n_periods: int = 60,
+        fill_factor: float | None = None,
+        length_taper: float = 350.0,
+        width_grating: float = 10.0,
+        length_grating: float = 42.0,
+        grating_offset: float | None = None,
+        teeth_overhang: float = 0.5,
+        wavelength: float | None = None,
+        wl0: float | None = None,
+        loss: float | None = None,
+        bandwidth: float | None = None,
+        reflection: float = 0.0,
+        reflection_fiber: float = 0.0,
+    ) -> sax.SDict:
+        """Use the nominal mask only. A change in the drawn teeth returns NaN."""
+        name, _ = _waveguide_spec(cross_section)
+        if name not in templates:
+            raise ValueError(f"No rectangular grating model for {name!r}")
+        mask = templates[name]
+        fit = spectra[name]
+        # Layout netlists round the fill fraction to three decimal places.
+        # Compare the etched width on the same 1 nm grid as the layout.
+        pitch_nm = mask["period"] * 1000
+        valid = (
+            (period is None or period == mask["period"])
+            & (
+                fill_factor is None
+                or jnp.rint(pitch_nm * fill_factor)
+                == round(pitch_nm * mask["fill_factor"])
+            )
+            & (grating_offset is None or grating_offset == mask["grating_offset"])
+            & (wavelength is None or wavelength == mask["wavelength"])
+            & (n_periods == 60)
+            & (length_taper == 350.0)
+            & (width_grating == 10.0)
+            & (length_grating == 42.0)
+            & (teeth_overhang == 0.5)
+        )
+        response = _grating_model(
+            wl=jnp.asarray(wl),
+            wl0=fit["wl0"] if wl0 is None else wl0,
+            loss=fit["loss"] if loss is None else loss,
+            bandwidth=fit["bandwidth"] if bandwidth is None else bandwidth,
+            reflection=reflection,
+            reflection_fiber=reflection_fiber,
+        )
+        return _supported_response(response, valid)
+
+    return grating_coupler_rectangular
+
+
 def _euler_length(radius: Any, angle: Any, p: Any) -> Any:
-    """Centre-line length of ``gf.path.euler(radius, angle, p, use_eff=True)``.
+    """Length of gf.path.euler(use_eff=True) with angle in degrees.
 
-    This is the PDK Euler bend (``with_arc_floorplan=True``): the unit
-    clothoid/arc/clothoid curve has length ``s0`` and is scaled so its end
-    points match an arc of ``radius``. The Fresnel integrals use a 32-point
-    Gauss-Legendre rule (agrees with gdsfactory to ~1e-8 um for p in
-    [0.05, 1], angles up to 180 degrees and radii up to 300 um).
-
-    Args:
-        radius: effective bend radius in um.
-        angle: bend angle in degrees.
-        p: fraction of the bend that is an Euler curve; p -> 0 is a circular arc.
+    Scale the unit clothoid/arc/clothoid curve to match an arc of the
+    requested radius. The Euler fraction p tends to zero for a circular arc.
     """
     angle_rad = jnp.deg2rad(jnp.abs(angle))
     # A zero-angle bend has zero length; evaluate the curve at a safe angle
@@ -95,17 +229,7 @@ def _euler_length(radius: Any, angle: Any, p: Any) -> Any:
 
 
 def _bend_s_length(dx: Any, dy: Any, npoints: int = 99) -> Any:
-    """Centre-line length of ``gf.components.bend_s(size=(dx, dy))``.
-
-    gdsfactory draws the cubic Bezier with control points (0, 0), (dx/2, 0),
-    (dx/2, dy), (dx, dy) as an ``npoints`` polyline (99 by default) and
-    reports that polyline's length, which this reproduces exactly.
-
-    Args:
-        dx: S-bend length in um.
-        dy: S-bend height in um.
-        npoints: number of polyline points (not traced).
-    """
+    """Match the length of the sampled cubic Bezier in gf.components.bend_s."""
     t = np.linspace(0, 1, npoints)
     x = (3 * (1 - t) ** 2 * t + 3 * (1 - t) * t**2) * dx / 2 + t**3 * dx
     y = (3 * (1 - t) * t**2 + t**3) * dy
@@ -115,12 +239,7 @@ def _bend_s_length(dx: Any, dy: Any, npoints: int = 99) -> Any:
 def _sdict_models(
     namespace: Mapping[str, Any], exclude: Iterable[str] = ()
 ) -> dict[str, Callable]:
-    """Return the public callables of a models module annotated ``-> SDict``.
-
-    Args:
-        namespace: the module's ``globals()``.
-        exclude: public names to leave out.
-    """
+    """Discover public SAX models by their SDict return annotation."""
     exclude = set(exclude)
     models = {}
     for name, func in list(namespace.items()):

@@ -15,7 +15,8 @@ uv run --project ../.. --extra dev python -m pytest -q
 ```
 
 The `--project ../..` option selects the repository's environment while
-keeping the sample directory as the working directory.
+keeping the sample directory as the working directory. Add `--help` after
+`mycspdk` to list options or `--output build/trial` to save a separate run.
 
 The local checks and simulation run without a viewer. Only the optional
 `uv run gfp test` command requires a [GDSFactory+](https://gdsfactory.com)
@@ -48,5 +49,8 @@ Keep `ring_die_exposure.gds` for inspection. Use the original drawn design
 as the input to the event checks. See [ring_die.py](mycspdk/samples/ring_die.py)
 for the layout and SAX sweep.
 
-In GDSFactory+ v2, open the [ring and loopback](mycspdk/ring_die.gsch)
-to edit the schematic.
+In GDSFactory+ v2, open [ring_through.gsch](mycspdk/ring_through.gsch)
+and sweep transmission from o1 to o2. Compare the dips with the CSV.
+Use [ring_die.gsch](mycspdk/ring_die.gsch) to edit the full layout.
+Its grating connections are internal to the die, so it has no external
+simulation ports.

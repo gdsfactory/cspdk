@@ -16,13 +16,19 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import jax.numpy as jnp
-import numpy as np
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length, _optical_model, _sdict_models
-from cspdk.si220_ebeam_event.tech import TECH, nm
+from cspdk._models import (
+    _ONE_DB_PER_FWHM,
+    _bend_s_length,
+    _euler_length,
+    _grating_model,
+    _sdict_models,
+    _straight_model,
+    _supported_response,
+)
+from cspdk.si220_ebeam_event.tech import GRATING_TEMPLATE, TECH, nm
 
 FloatArray = NDArray[jnp.floating]
 Float = float | FloatArray
@@ -32,9 +38,6 @@ NEFF = 2.54  # placeholder
 NG = 3.85
 LOSS_DB_CM = 2.5
 
-# 1 dB full width of a Gaussian in units of its 3 dB full width.
-_ONE_DB_PER_FWHM = float(np.sqrt(np.log(10**0.1) / np.log(2)))
-
 GRATING_WL0 = 1.565
 GRATING_LOSS_DB = 6.0
 GRATING_BANDWIDTH = 35 * nm / _ONE_DB_PER_FWHM
@@ -42,9 +45,6 @@ GRATING_BANDWIDTH = 35 * nm / _ONE_DB_PER_FWHM
 # Placeholder power coupling ratios.
 COUPLER_COUPLING = 0.5
 COUPLER_RING_COUPLING = 0.1
-
-_straight_model = _optical_model(sm.straight, 1, 1)
-_grating_model = _optical_model(sm.grating_coupler, 1, 1)
 
 
 def _transmission(wl: Float, length: Float, loss: float) -> Float:
@@ -211,6 +211,7 @@ def coupler_ring(
     wl: Float = WL0,
     radius: float = TECH.radius_rib,
     length_x: float = 4.0,
+    length_extension: float | None = None,
     coupling: float = COUPLER_RING_COUPLING,
     loss: float = LOSS_DB_CM,
     cross_section: str = "rib",
@@ -218,26 +219,30 @@ def coupler_ring(
     """Returns the S-matrix of a ring coupler (placeholder coupling).
 
     Bus o1 to o4; ring ports o2 and o3 at the ends of the quarter-circle bends.
-    The bus extensions are not modelled.
+    Each bus extension contributes propagation up to its port.
 
     Args:
         wl: Wavelength in um.
         radius: Ring bend radius in um.
         length_x: Length of the straight coupling section in um.
+        length_extension: Bus length per end in um. Defaults to radius + 5.
         coupling: Power coupling ratio between bus and ring (0 to 1).
         loss: Propagation loss in dB/cm.
         cross_section: Cross section of the coupler.
     """
     del cross_section
+    if length_extension is None:
+        length_extension = radius + 5.0
+    bus = _transmission(wl, length_extension, loss)
     t = _transmission(wl, length_x, loss)
     bend = _transmission(wl, jnp.pi * radius / 2, loss)
     tau = jnp.sqrt(1 - coupling) * t
     kappa = 1j * jnp.sqrt(coupling) * t
     return sax.reciprocal(
         {
-            ("o1", "o4"): tau,
-            ("o1", "o3"): kappa * bend,
-            ("o2", "o4"): bend * kappa,
+            ("o1", "o4"): bus * tau * bus,
+            ("o1", "o3"): bus * kappa * bend,
+            ("o2", "o4"): bend * kappa * bus,
             ("o2", "o3"): bend * tau * bend,
         }
     )
@@ -253,20 +258,33 @@ def grating_coupler(
     wl: Float = WL0,
     loss: float = GRATING_LOSS_DB,
     bandwidth: float = GRATING_BANDWIDTH,
-    cross_section: str = "rib",
+    period: float = GRATING_TEMPLATE.period,
+    fill_factor: float = GRATING_TEMPLATE.fill_factor,
+    n_periods: int = GRATING_TEMPLATE.n_periods,
+    length_taper: float = GRATING_TEMPLATE.length_taper,
+    width_grating: float = GRATING_TEMPLATE.width_grating,
+    length_end: float = GRATING_TEMPLATE.length_end,
+    cross_section: str = GRATING_TEMPLATE.cross_section,
 ) -> sax.SDict:
-    """Returns the S-matrix of the grating coupler (student-batch datasheet).
+    """Estimate the nominal event grating only. Other layouts return NaN.
 
     Args:
         wl: Wavelength in um.
         loss: Peak coupling loss in dB.
         bandwidth: 3 dB (full width at half maximum) bandwidth in um.
+        period: Tooth pitch in um.
+        fill_factor: Etched fraction of the pitch.
+        n_periods: Number of teeth.
+        length_taper: Taper length in um.
+        width_grating: Grating width in um.
+        length_end: Unetched length after the final tooth in um.
         cross_section: Cross section of the grating's waveguide port.
     """
-    del cross_section
-    return _grating_model(
+    valid = GRATING_TEMPLATE.matches(locals())
+    response = _grating_model(
         wl=jnp.asarray(wl), wl0=GRATING_WL0, loss=loss, bandwidth=bandwidth
     )
+    return _supported_response(response, valid)
 
 
 ################

@@ -1,15 +1,13 @@
 """Bend models carry the drawn bend's path length, with no ``info`` transport.
 
-A layout netlist carries a cell's *settings*, never its ``info`` dictionary, and no engine
-(sax, sox, socklu) merges ``info`` into ``settings``. A bend model that expects its path
-length to arrive as info therefore simulates the drawn bend at whatever default it has:
-before this migration the si220 ``bend_euler`` model was a 10.0 um straight, so a ring's
-FSR came out 9.250 nm instead of 7.708 nm -- 16.7 % off, identically on every engine.
+Some SAX versions forward the rounded path length from layout instance metadata.
+Settings-only simulations still need to derive that length from the bend geometry.
+Before this migration the si220 ``bend_euler`` model defaulted to a 10.0 um straight,
+so a ring's FSR came out 9.250 nm instead of 7.708 nm, a 16.7 % error.
 
 These models instead take the geometry (``radius``/``angle``/``p`` for Euler bends,
 ``size`` for S-bends) and derive the same path length the cell puts in ``info["length"]``.
-The check is exact rather than approximate: the derivation and the cell's own length must
-produce the same S-matrix.
+The two S-matrices must agree within the tolerance for rounding the drawn length.
 """
 
 from __future__ import annotations

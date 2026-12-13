@@ -82,7 +82,7 @@ pitch, at least 500 µm apart).
 | Model | Source |
 |-------|--------|
 | straight, bends | n_g 3.85 and 2.5 dB/cm from CORNERSTONE; neff 2.54 is a placeholder. |
-| `grating_coupler` | Student-batch grating datasheet: 6 dB at 1.565 µm, 61 nm FWHM. |
+| `grating_coupler` | The nominal 670 nm period and 50% fill factor use the student estimate of 6 dB at 1.565 µm and 61 nm FWHM. Other geometries return NaN. |
 | `coupler`, `coupler_ring` | Placeholders: the coupling is a parameter, independent of gap. |
 
 ## Open

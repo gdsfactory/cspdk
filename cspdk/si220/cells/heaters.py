@@ -6,12 +6,13 @@ from functools import partial
 import gdsfactory as gf
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec, LayerSpec, Size
 
+from cspdk._checks import check_min
 from cspdk.si220._schematic import (
     heater_schematic,
     straight_heater_meander_schematic,
     straight_heater_metal_schematic,
 )
-from cspdk.si220.tech import LAYER, get_band, strip_heater_metal
+from cspdk.si220.tech import LAYER, TECH, get_band, strip_heater_metal
 
 
 @gf.cell(tags=["heaters"], schematic_function=heater_schematic)
@@ -35,7 +36,8 @@ def heater(
     the heater and the pad layer so the two overlap. A taper of
     ``pad_taper_length`` then widens the lead to the pad. As on the foundry cell,
     a disc of radius ``width / 2`` sits on the inner corner where each lead
-    leaves the filament.
+    leaves the filament. The two contacts on GDS 41, including the leads,
+    must stay at least 10 um apart.
 
     Args:
         length: filament length (um).
@@ -45,11 +47,26 @@ def heater(
         pad_size: pad width and height (um).
         pad_pitch: distance between the pad centres (um), centred on the filament.
         pad_taper_length: length of the taper from the lead to the pad (um); 0
-            puts the pad on the lead.
+            puts the pad directly on the lead and requires their edges to overlap.
         layer_heater: filament layer.
         layer_pad: pad layer.
     """
     pad_width, pad_height = pad_size
+    if min(width, lead_width, lead_length, pad_width, pad_height) <= 0:
+        raise ValueError("Heater width, lead dimensions and pad size must be positive")
+    if pad_taper_length < 0:
+        raise ValueError("pad_taper_length must be non-negative")
+
+    # The gap varies linearly along each lead and taper, so its minimum is
+    # at the filament, at the lead-to-taper junction or at the pads.
+    gap = min(length - 2 * width, length - width - lead_width, pad_pitch - pad_width)
+    if gf.get_layer(layer_pad) == LAYER.PAD:
+        check_min(
+            "gap between heater contacts", gap, TECH.pad_gap_min, TECH.design_rules
+        )
+    elif gap <= 0:
+        raise ValueError("Heater contacts must be separate")
+
     y_stub = width / 2
     y_lead = y_stub + lead_length
     y_pad = y_lead + pad_taper_length
@@ -63,6 +80,14 @@ def heater(
     for sign, x_end, pin, name in ((1, 0.0, "l", "e1"), (-1, length, "r", "e2")):
         x_lead = x_end + sign * width / 2
         x_pad = length / 2 - sign * pad_pitch / 2
+        if c.kcl.to_dbu(y_pad) == c.kcl.to_dbu(y_lead):
+            left = max(x_lead - lead_width / 2, x_pad - pad_width / 2)
+            right = min(x_lead + lead_width / 2, x_pad + pad_width / 2)
+            if c.kcl.to_dbu(left) >= c.kcl.to_dbu(right):
+                raise ValueError(
+                    "Heater pad and lead must overlap without a pad taper. "
+                    "Adjust pad_pitch or increase pad_taper_length."
+                )
         lead = [
             (x_end, y_stub),
             (x_end + sign * width, y_stub),
@@ -114,7 +139,7 @@ def heater(
 
 @gf.cell(tags=["heaters"], schematic_function=straight_heater_metal_schematic)
 def straight_heater_metal(
-    length: float = 320.0,
+    length: float = TECH.phase_shifter_length,
     length_undercut_spacing: float = 6.0,
     length_undercut: float = 30.0,
     length_straight: float = 0.1,
@@ -171,7 +196,7 @@ def straight_heater_metal(
 
 @gf.cell(tags=["heaters"], schematic_function=straight_heater_meander_schematic)
 def straight_heater_meander(
-    length: float = 320.0,
+    length: float = TECH.phase_shifter_length,
     heater_width: float = 2.5,
     spacing: float = 2,
     cross_section: CrossSectionSpec = "strip_cband",

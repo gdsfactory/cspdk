@@ -8,10 +8,13 @@ keeps its east-facing input and is compared directly in test_si220_run50_fixed.
 from __future__ import annotations
 
 import gdsfactory as gf
+import jax
+import jax.numpy as jnp
 import klayout.db as kdb
 import numpy as np
 import pytest
 from _run50 import template_region
+from _schematic_checks import schematic_driven_cells
 
 from cspdk import si220
 
@@ -66,6 +69,61 @@ def test_rib_partial_is_the_cband_rib_grating() -> None:
     assert component.info["period"] == 0.63
     assert component.info["n_periods"] == 60
     _assert_grating_matches(component, "SOI220_cband_TE_rib_GC")
+
+
+@pytest.mark.parametrize("length_straight", [0.0, 0.01, 0.042])
+def test_oband_rib_slab_at_short_input(length_straight: float) -> None:
+    """The O-band slab starts flush with o1 even with less than 42 nm of input."""
+    component = si220.cells.grating_coupler_rectangular(
+        cross_section="rib_oband", length_straight=length_straight
+    )
+    slab = _region(component, (5, 0))
+    assert slab.bbox().left == component.kcl.to_dbu(component.ports["o1"].x)
+    assert _width(slab, 250).is_empty()
+
+
+@pytest.mark.parametrize("start", [-0.001, 355.0])
+def test_rib_slab_start_outside_taper(start: float) -> None:
+    """An explicit slab start must lie between the input port and the miter."""
+    with pytest.raises(ValueError, match="slab_taper_start"):
+        si220.cells.grating_coupler_rectangular(
+            cross_section="rib_oband", slab_taper_start=start
+        )
+
+
+@pytest.mark.parametrize(
+    ("settings", "message"),
+    [
+        ({"n_periods": 0}, "n_periods"),
+        ({"n_periods": 80}, "length_grating"),
+        ({"period": 0.701, "cross_section": "rib_cband"}, "length_grating"),
+        ({"period": 0}, "period"),
+        ({"fill_factor": 1}, "fill_factor"),
+        ({"length_grating": 37.826}, "length_grating"),  # last tooth 1 nm past WG
+        ({"grating_offset": -0.1}, "grating_offset"),
+        ({"grating_overhang": -0.1}, "grating_overhang"),
+        ({"length_straight": -0.1}, "length_straight"),
+        ({"length_taper": 0}, "length_taper"),
+        ({"width_grating": 0}, "width_grating"),
+    ],
+)
+def test_rectangular_grating_rejects_invalid_array(
+    settings: dict, message: str
+) -> None:
+    """Every tooth must lie over the full-width section of silicon."""
+    with pytest.raises(ValueError, match=message):
+        si220.cells.grating_coupler_rectangular(**settings)
+
+
+def test_rectangular_grating_fits_longer_array() -> None:
+    """The 80th C-band tooth can end exactly at the end of the silicon."""
+    component = si220.cells.grating_coupler_rectangular(
+        n_periods=80, length_grating=50.427
+    )
+    teeth = _region(component, (6, 0))
+    core = _region(component, (3, 0))
+    assert (teeth & core).count() == 80
+    assert teeth.bbox().right == core.bbox().right
 
 
 def test_focusing_grating_custom_profile() -> None:
@@ -277,3 +335,71 @@ def test_grating_models_match_template_data(
     assert -20 * np.log10(abs(peak)) == pytest.approx(loss)
     edge = model(wl=wl0 + one_db_width / 2, cross_section=cross_section)["o1", "o2"]
     assert -20 * np.log10(abs(edge)) == pytest.approx(loss + 1, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("shape", "change"),
+    [
+        ("rectangular", {"period": 0.625}),
+        ("rectangular", {"n_periods": 58}),
+        ("rectangular", {"fill_factor": 0.48}),
+        ("rectangular", {"length_taper": 375}),
+        ("rectangular", {"width_grating": 11}),
+        ("rectangular", {"length_grating": 44}),
+        ("rectangular", {"grating_offset": 0.5}),
+        ("rectangular", {"grating_overhang": 0.6}),
+        ("rectangular", {"length_straight": 10}),
+        ("rectangular", {"slab_taper_start": 4}),
+        ("elliptical", {"wavelength": 1.50}),
+        ("elliptical", {"grating_line_width": 0.36}),
+    ],
+)
+def test_grating_schematic_rejects_unmeasured_geometry(shape, change):
+    """A layout edit cannot silently reuse the nominal spectrum."""
+    pdk = si220.PDK
+    name = f"grating_coupler_{shape}"
+    (entry,) = dict(schematic_driven_cells(pdk))[name].get_metadata().models
+    settings = pdk.cells[name](cross_section="rib_cband", **change).settings
+    params = {param: settings[key] for key, param in entry["params"].items()}
+    result = pdk.models[entry["name"]](wl=jnp.array([1.55, 1.565]), **params)
+    for value in result.values():
+        assert np.isnan(value).all()
+
+
+@pytest.mark.parametrize(
+    "shape", ["rectangular", "rectangular_strip", "rectangular_rib", "elliptical"]
+)
+@pytest.mark.parametrize(
+    "profile,change",
+    [("strip_cband", {"width": 0.7}), ("rib_oband", {"bbox_offsets": (3.0,)})],
+)
+def test_grating_model_requires_template_cross_section(shape, profile, change):
+    """Changing the input core or slab invalidates the measured fit."""
+    model = si220.PDK.models[f"grating_coupler_{shape}"]
+    nominal = gf.get_cross_section(profile)
+    assert np.isfinite(model(cross_section=nominal)["o1", "o2"]).all()
+    spec = {"cross_section": profile, "settings": change}
+    custom = gf.get_cross_section(spec)
+    for xs in (spec, custom, custom.name):
+        response = model(wl=jnp.array([1.31, 1.55]), cross_section=xs)
+        assert all(np.isnan(value).all() for value in response.values())
+
+
+@pytest.mark.parametrize("kind", ["strip", "rib"])
+@pytest.mark.parametrize("band,period,count", [("cband", 0.63, 60), ("oband", 0.5, 80)])
+def test_grating_period_sweep(kind, band, period, count):
+    """An explicit template matches the band default, including under JIT."""
+    xs = f"{kind}_{band}"
+    models = si220.PDK.models
+    model = models["grating_coupler_rectangular"]
+    wl = 1.565 if band == "cband" else 1.315
+
+    def sweep(p):
+        return model(wl=wl, cross_section=xs, period=p, n_periods=count)["o1", "o2"]
+
+    nominal = model(wl=wl, cross_section=xs)["o1", "o2"]
+    values = jax.jit(sweep)(jnp.array([period, period - 0.001]))
+    np.testing.assert_allclose(values[0], nominal)
+    assert np.isnan(values[1])
+    alias = models[f"grating_coupler_rectangular_{kind}"]
+    assert np.isnan(alias(cross_section=xs, n_periods=count - 1)["o1", "o2"]).all()

@@ -266,12 +266,13 @@ def _coupler_ring_coupling_area(
     )
 
 
-def _coupler_ring(  # this is not the complete model!!!!
+def _coupler_ring(
     *,
     wl: float = 1.55,
-    gap: float = 0.1,
-    radius: float = 40.0,
-    length_x: float = 1.0,
+    gap: float = TECH.gap_strip,
+    radius: float = TECH.radius_strip,
+    length_x: float = 4.0,
+    length_extension: float = 10.0,
     p: float = 0,
     wl0: float = 0,  # this is not used in the model
     loss_dB: float = 0.0,
@@ -291,13 +292,15 @@ def _coupler_ring(  # this is not the complete model!!!!
         gap: gap between the two waveguides [µm]; between 0.05 and 1.05 µm.
         radius: radius of the ring [µm]; between 5 and 245 µm.
         length_x: length of the ring coupler [µm]; between 0 and 28 µm.
-        p: ignored; circular bends are assumed.
+        length_extension: straight bus length at each end in µm.
+        p: ignored. Circular bends are assumed.
         wl0: center wavelength (um).
         loss_dB: excess loss of the coupling region [dB].
         cross_section: cross section of the waveguide.
         band: "cband" or "oband" coupling table and waveguide models.
     """
     # Quarter-circle bends sit on ports o2 and o3 only; o1 and o4 are the bus.
+    bus = _STRAIGHT[band, cross_section](wl=wl, length=length_extension)["o1", "o2"]
     quarter_circle = jnp.pi * radius / 2
     bend_sdict = _BEND[band](wl=wl, length=quarter_circle, cross_section=cross_section)
     bend = bend_sdict["o1", "o2"]
@@ -312,9 +315,9 @@ def _coupler_ring(  # this is not the complete model!!!!
     )
     return sax.reciprocal(
         {
-            ("o1", "o4"): c["o1", "o4"],
-            ("o1", "o3"): c["o1", "o3"] * bend,
-            ("o2", "o4"): bend * c["o2", "o4"],
+            ("o1", "o4"): bus * c["o1", "o4"] * bus,
+            ("o1", "o3"): bus * c["o1", "o3"] * bend,
+            ("o2", "o4"): bend * c["o2", "o4"] * bus,
             ("o2", "o3"): bend * c["o2", "o3"] * bend,
         }
     )

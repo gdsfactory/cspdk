@@ -1,5 +1,7 @@
 """This module contains cells that contain other cells."""
 
+from typing import Any
+
 import gdsfactory as gf
 from gdsfactory.component import Component
 from gdsfactory.typings import (
@@ -19,10 +21,10 @@ pack_doe_grid = gf.c.pack_doe_grid
 @gf.cell(tags=["containers"])
 def add_fiber_array(
     component: ComponentSpec = "straight",
-    grating_coupler=gc,
+    grating_coupler: ComponentSpec = gc,
     gc_port_name: str = "o1",
     cross_section: CrossSectionSpec = "strip_cband",
-    **kwargs,
+    **kwargs: Any,
 ) -> Component:
     """Returns component with south routes and grating_couplers.
 
@@ -61,14 +63,14 @@ def add_fiber_array(
 @gf.cell(tags=["containers"])
 def add_fiber_single(
     component: ComponentSpec = "straight",
-    grating_coupler=gc,
+    grating_coupler: ComponentSpec = gc,
     gc_port_name: str = "o1",
     cross_section: CrossSectionSpec = "strip_cband",
     input_port_names: list[str] | tuple[str, ...] | None = None,
     pitch: float = 70,
     with_loopback: bool = True,
     loopback_spacing: float = 100.0,
-    **kwargs,
+    **kwargs: Any,
 ) -> Component:
     """Returns component with south routes and grating_couplers.
 
@@ -126,7 +128,7 @@ def add_pads_top(
     allow_width_mismatch: bool = True,
     fanout_length: float | None = 80,
     route_width: float | list[float] = 0,
-    **kwargs,
+    **kwargs: Any,
 ) -> Component:
     """Returns new component with ports connected top pads.
 

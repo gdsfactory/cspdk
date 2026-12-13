@@ -84,7 +84,7 @@ def test_metadata_isolation() -> None:
     entry["params"].clear()
     factory.get_schematic().info["models"][0]["port_order"].reverse()
     (fresh,) = factory.get_metadata().models
-    assert fresh["params"] == {"length": "length"}
+    assert fresh["params"] == {"length": "length", "cross_section": "cross_section"}
     assert fresh["port_order"] == ["o1", "o2"]
 
 

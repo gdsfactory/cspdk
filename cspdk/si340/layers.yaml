@@ -26,6 +26,20 @@ LayerViews:
     transparent: true
     width: 1
     color: "blue"
+  GRA_EBL:
+    layer: [60, 0]
+    layer_in_name: true
+    hatch_pattern: coarsely dotted
+    transparent: true
+    width: 1
+    color: "#3269cb"
+  GRA_END:
+    layer: [61, 0]
+    layer_in_name: true
+    hatch_pattern: coarsely dotted
+    transparent: true
+    width: 1
+    color: "#45a4be"
   HEATER:
     layer: [39, 0]
     layer_in_name: true

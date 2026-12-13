@@ -2,18 +2,12 @@
 
 from __future__ import annotations
 
-from cspdk._schematic import (
-    _2X2,
-    _MZI_1X2,
-    _PAD,
-    Schematic,
-    sax_symbol,
-)
+from cspdk._schematic import sax_symbol
 
 _MODULE = "cspdk.sin300.models"
 
 
-straight_schematic = sax_symbol(_MODULE, "straight", params={"length": "length"})
+straight_schematic = sax_symbol(_MODULE, "straight")
 bend_euler_schematic = sax_symbol(_MODULE, "bend_euler")
 bend_circular_schematic = sax_symbol(_MODULE, "bend_circular")
 bend_s_schematic = sax_symbol(_MODULE, "bend_s")
@@ -21,16 +15,26 @@ wire_corner_schematic = sax_symbol(_MODULE, "wire_corner")
 taper_schematic = sax_symbol(_MODULE, "taper")
 mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2")
 mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2")
+crossing_schematic = sax_symbol(_MODULE, "crossing")
 coupler_schematic = sax_symbol(_MODULE, "coupler")
-coupler_straight_schematic = Schematic(
-    "coupler",
-    ["coupler", "straight"],
-    _2X2,
-    # No calibrated model is available for this individual coupler section.
-)
 grating_coupler_rectangular_schematic = sax_symbol(
-    _MODULE, "grating_coupler_rectangular"
+    _MODULE,
+    "grating_coupler_rectangular",
+    params={
+        key: key
+        for key in (
+            "cross_section",
+            "period",
+            "n_periods",
+            "fill_factor",
+            "length_taper",
+            "width_grating",
+            "length_grating",
+            "grating_offset",
+            "teeth_overhang",
+            "wavelength",
+            "fiber_angle",
+        )
+    },
 )
 grating_coupler_elliptical_schematic = sax_symbol(_MODULE, "grating_coupler_elliptical")
-mzi_schematic = Schematic("mzi-1x2", ["mzi"], _MZI_1X2)
-pad_schematic = Schematic("pad", ["pad"], _PAD)

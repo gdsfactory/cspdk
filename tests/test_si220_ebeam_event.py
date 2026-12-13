@@ -9,6 +9,7 @@ import jsondiff
 import kfactory as kf
 import numpy as np
 import pytest
+from _schematic_checks import schematic_driven_cells
 from conftest import difftest
 from pytest_regressions.data_regression import DataRegressionFixture
 
@@ -560,7 +561,40 @@ def test_models_follow_wavelength_arrays(name: str) -> None:
         assert np.shape(value) == (3,), name
 
 
-def test_grating_model_peak() -> None:
-    """6 dB peak loss at 1.565 um (student-batch rib grating)."""
-    s21 = models.grating_coupler(wl=1.565)["o1", "o2"]
-    assert -20 * np.log10(abs(s21)) == pytest.approx(6.0)
+def test_grating_model_sweep() -> None:
+    """Only the nominal loopback row has a student grating proxy."""
+    periods, fills = np.asarray(cells.grating_coupler_sweep().info["rows"]).T
+    s = models.grating_coupler(wl=1.565, period=periods, fill_factor=fills)
+    nominal = (periods == 0.67) & (fills == 0.5)
+    assert nominal.sum() == 1
+    np.testing.assert_allclose(-20 * np.log10(abs(s["o1", "o2"][nominal])), 6.0)
+    assert all(np.isnan(t[~nominal]).all() for t in s.values())
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"period": 0.68},
+        {"fill_factor": 0.45},
+        {"n_periods": 50},
+        {"length_taper": 310},
+        {"width_grating": 11},
+        {"length_end": 5},
+        {"cross_section": {"cross_section": "rib", "settings": {"width": 0.50}}},
+    ],
+)
+def test_grating_model_geometry(settings):
+    """The editor forwards grating changes to the model at every wavelength."""
+    cell = cells.grating_coupler(**settings)
+    symbol = dict(schematic_driven_cells(PDK))["grating_coupler"].get_schematic()
+    params = symbol.info["models"][0]["params"]
+    kwargs = {param: cell.settings[key] for key, param in params.items()}
+    s = models.grating_coupler(wl=np.array([1.55, 1.565]), **kwargs)
+    assert all(np.isnan(t).all() for t in s.values())
+
+
+@pytest.mark.parametrize("factory", [cells.coupler_ring, cells.ring_single])
+def test_ring_needs_bus(factory):
+    """The two bus ports must not coincide."""
+    with pytest.raises(ValueError, match="bus"):
+        factory(length_x=0, length_extension=0)

@@ -19,12 +19,15 @@ import inspect
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 import pytest
 import sax
 from circulax import attach_testbench, compile_circuit
 from circulax.components.electronic import Resistor
 from circulax.components.photonic import OpticalSource
 from circulax.s_transforms import sax_component
+
+from cspdk.model_sources import model_sources
 
 FLAVOURS = [
     "si220",
@@ -35,6 +38,7 @@ FLAVOURS = [
     "si_sus",
     "ge_on_si",
     "si220_ebeam_event",
+    "si220_student",
 ]
 
 # None means "take it from the cross-section or band" (bend radius, band loss and
@@ -45,10 +49,55 @@ NONE_DEFAULTS_ALLOWED = {"radius", "length", "loss", "bandwidth"}
 NONE_DEFAULTS_ALLOWED |= {"loss_dB_cross", "loss_dB_thru"}
 # si220 couplers derive their geometry from the cross-section, and si220 MMIs use the
 # foundry-measured loss of their band and type unless given ``loss_dB``.
-NONE_DEFAULTS_ALLOWED_SI220 = NONE_DEFAULTS_ALLOWED | {
+NONE_DEFAULTS_ALLOWED_SI220 = {
+    "radius",
+    "length",
     "offset",
     "bend_radius",
     "loss_dB",
+}
+
+# These parameters are resolved by the selected band or drawn geometry, before
+# any numeric broadcasting. The entries also cover each family's band aliases.
+_SOI_GRATING = {"period", "fill_factor", "grating_offset", "wavelength", "wl0"}
+_BAND_DEFAULTS = {
+    ("ge_on_si", "taper"): {"width2"},
+    ("si_sus", "taper"): {"width2"},
+    ("si220_ebeam_event", "coupler_ring"): {"length_extension"},
+    ("si220", "grating_coupler_rectangular"): {
+        "period",
+        "n_periods",
+        "grating_offset",
+        "length_straight",
+        "slab_taper_start",
+    },
+    ("si340", "grating_coupler_rectangular"): _SOI_GRATING,
+    ("si500", "grating_coupler_rectangular"): _SOI_GRATING,
+    ("si500", "mmi1x2"): {"loss_dB", "width", "wl0"},
+    ("si500", "mmi2x2"): {"loss_dB", "width", "wl0"},
+    ("sin200", "grating_coupler_rectangular"): {
+        "period",
+        "fill_factor",
+        "width_slab",
+        "width_grating",
+        "length_start",
+        "length_end",
+        "wavelength",
+        "fiber_angle",
+    },
+    ("sin200", "grating_coupler_elliptical"): {
+        "wavelength",
+        "grating_line_width",
+        "neff",
+        "fiber_angle",
+    },
+    ("sin300", "grating_coupler_rectangular"): {
+        "fiber_angle",
+        "wl0",
+        "period",
+        "length_grating",
+        "wavelength",
+    },
 }
 
 # Band-alias suffix -> band centre wavelength (um). si220 has its own band checks
@@ -71,9 +120,10 @@ def _flavour_models():
             yield flavour, name, model
 
 
-def _sax_models():
-    for flavour, name, model in _flavour_models():
-        yield pytest.param(model, id=f"{flavour}-{name}")
+SAX_MODELS = [
+    pytest.param(model, id=f"{flavour}-{name}")
+    for flavour, name, model in _flavour_models()
+]
 
 
 def _band_aliases():
@@ -88,13 +138,72 @@ def _wl0(model) -> float:
     return inspect.signature(model).parameters["wl"].default
 
 
-@pytest.mark.parametrize("model", _sax_models())
+@pytest.mark.parametrize("flavour", FLAVOURS)
+def test_model_sources(flavour: str) -> None:
+    """Each public model must have an evidence row, possibly shared with its band aliases."""
+    module = importlib.import_module(f"cspdk.{flavour}")
+    sources = model_sources(flavour)
+    assert sources.keys() == module.PDK.models.keys()
+    for name, source in sources.items():
+        assert source.basis and source.notes, name
+        if source.intervals_nm:
+            centre = 1000 * _wl0(module.PDK.models[name])
+            assert source.sweep_nm(centre) is not None, name
+            assert all(0 < low < high for low, high in source.intervals_nm)
+
+
+def test_source_rejects_foreign_band(monkeypatch):
+    """A visible-band suffix cannot borrow evidence from a Si340 model."""
+    models = importlib.import_module("cspdk.si340").PDK.models
+    monkeypatch.setitem(models, "straight_n520", models["straight"])
+    with pytest.raises(ValueError, match=r"si340\.straight_n520"):
+        model_sources("si340")
+
+
+def test_source_bands():
+    """Separate measured bands and distinguish single-point data from a sweep."""
+    models = model_sources("sin300")
+    assert models["grating_coupler_rectangular_no"].sweep_nm(1310) == (1260, 1335)
+    assert models["grating_coupler_rectangular_nc"].sweep_nm(1550) == (1530, 1600)
+    assert models["grating_coupler_rectangular"].sweep_nm(1400) is None
+    assert models["grating_coupler_elliptical"].basis == "Placeholder"
+    ge = model_sources("ge_on_si")
+    assert ge["coupler"].sweep_nm(3800) == (3680, 3920)
+    assert ge["edge_coupler"].sweep_nm(3800) is None
+
+
+@pytest.mark.parametrize(
+    ("flavour", "name", "model"),
+    [
+        pytest.param(f, n, m, id=f"{f}-{n}")
+        for f, n, m in _flavour_models()
+        if f in BAND_CENTRES
+    ],
+)
+@pytest.mark.parametrize("sweep", [False, True], ids=["scalar", "sweep"])
+def test_band_model_ports_and_shape(flavour, name, model, sweep):
+    """Band-specific models keep port names and wavelength shape under JIT."""
+    if flavour == "sin200":
+        wl = np.linspace(0.5, 0.8, 7) if sweep else 0.638
+    else:
+        wl = np.linspace(1.28, 1.58, 7) if sweep else 1.55
+    result = jax.jit(model)(wl=wl)
+    prefix = "e" if name == "wire_corner" else "o"
+    assert result
+    for ports, value in result.items():
+        assert isinstance(ports, tuple) and len(ports) == 2
+        assert all(port.startswith(prefix) for port in ports)
+        assert np.shape(value) == np.shape(wl)
+        assert np.isfinite(value).all()
+
+
+@pytest.mark.parametrize("model", SAX_MODELS)
 def test_model_evaluates_with_defaults(model) -> None:
     """Every parameter has a usable default."""
     assert sax.get_ports(model())
 
 
-@pytest.mark.parametrize("model", _sax_models())
+@pytest.mark.parametrize("model", SAX_MODELS)
 def test_model_takes_wavelength_arrays_under_jit(model) -> None:
     """A wavelength array gives one value per wavelength, also when jitted."""
     wl0 = _wl0(model)
@@ -104,7 +213,7 @@ def test_model_takes_wavelength_arrays_under_jit(model) -> None:
         assert jnp.shape(value) in ((), (3,))
 
 
-@pytest.mark.parametrize("model", _sax_models())
+@pytest.mark.parametrize("model", SAX_MODELS)
 def test_model_runs_in_a_circulax_dc_sweep(model) -> None:
     """Drive the first port, load the rest, and sweep wl like GDSFactory+ does."""
     first, *rest = sorted(sax.get_ports(model()))
@@ -125,17 +234,26 @@ def test_model_runs_in_a_circulax_dc_sweep(model) -> None:
     assert bool(jnp.all(jnp.isfinite(solution)))
 
 
-@pytest.mark.parametrize("model", _sax_models())
-def test_model_defaults_work_in_circulax(model, request) -> None:
+@pytest.mark.parametrize(
+    "flavour,name,model",
+    [
+        pytest.param(flavour, name, model, id=f"{flavour}-{name}")
+        for flavour, name, model in _flavour_models()
+    ],
+)
+def test_model_defaults_work_in_circulax(flavour, name, model) -> None:
     """The model wraps as a circulax component; only unbroadcast params are None."""
     component = sax_component(model)
     defaults = {f.name: f.default for f in dataclasses.fields(component)}
     if "wl" in defaults:
         jnp.full_like(defaults["wl"], 1.31)
-    flavour = request.node.callspec.id.split("-", 1)[0]
     allowed = (
         NONE_DEFAULTS_ALLOWED_SI220 if flavour == "si220" else NONE_DEFAULTS_ALLOWED
     )
+    for (platform, family), parameters in _BAND_DEFAULTS.items():
+        if flavour == platform and (name == family or name.startswith(f"{family}_")):
+            allowed = allowed | parameters
+            break
     none_defaults = {k for k, v in defaults.items() if v is None}
     assert none_defaults <= allowed, none_defaults
 
