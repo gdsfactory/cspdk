@@ -2,7 +2,6 @@
 docs_dir = "."
 nav = [
   { "Home" = "index.md" },
-  { "Layout browser" = "browser.md" },
   { "Guides" = [
     { "MPW Run 50 submission (si220)" = "mpw50_submission.md" }
   ] },

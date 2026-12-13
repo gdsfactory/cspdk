@@ -57,7 +57,6 @@ notebooks:
 docs-content:
 	for f in $(FLAVOURS); do uv run python .github/write_cells.py $$f || exit 1; done
 	for f in $(FLAVOURS); do uv run python .github/write_models.py $$f || exit 1; done
-	uv run python .github/write_browser.py $(FLAVOURS)
 	uv run --extra docs python .github/write_notebooks.py
 	uv run python .github/write_layer_stack.py
 	cp CHANGELOG.md docs/changelog.md

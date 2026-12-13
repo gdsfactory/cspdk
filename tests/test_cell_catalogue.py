@@ -58,44 +58,6 @@ def test_fixed_aliases():
     assert catalogue._groups(module)["Fixed foundry cells"] == ["alias", "original"]
 
 
-def test_layout_browser(tmp_path, monkeypatch):
-    """Keep same-named projects, schematics, cells and plots distinct."""
-    spec = spec_from_file_location(
-        "write_browser", script.with_name("write_browser.py")
-    )
-    browser = module_from_spec(spec)
-    spec.loader.exec_module(browser)
-    monkeypatch.setattr(browser, "DOCS", tmp_path)
-
-    def layout(folder):
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "example.gds").touch()
-        (folder / "example.png").touch()
-
-    def export_samples(flavour, output):
-        layout(output / "projects")
-        layout(output / "schematics")
-        (output / "schematics/example.gsch").touch()
-
-    monkeypatch.setattr(browser, "export_samples", export_samples)
-    cells = tmp_path / "kwasm/gds/si220"
-    layout(cells)
-    (tmp_path / "kwasm/viewer_si220.html").touch()
-    models = tmp_path / "models/si220"
-    models.mkdir(parents=True)
-    (models / "example.png").touch()
-    assert browser.catalogue("si220") == {
-        "label": "Si220",
-        "projects": ["example"],
-        "schematics": ["example"],
-        "cells": ["example"],
-        "models": ["example"],
-    }
-    (cells / "broken.gds").touch()
-    with pytest.raises(FileNotFoundError, match="broken.png"):
-        browser.catalogue("si220")
-
-
 @pytest.mark.parametrize("flavour", sorted(catalogue.TITLES))
 def test_schematic_symbols(flavour):
     """Each public factory, including presets, has artwork or a native symbol."""

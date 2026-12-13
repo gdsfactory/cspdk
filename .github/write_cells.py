@@ -5,7 +5,6 @@ Usage: python .github/write_cells.py <flavour>, e.g. si220 or sin300.
 
 import importlib
 import inspect
-import shutil
 import sys
 import tempfile
 from functools import partial
@@ -276,9 +275,6 @@ def main(flavour: str) -> None:
     filepath = paths.repo / "docs" / f"cells_{flavour}.md"
     kwasm_dir = filepath.parent / "kwasm"
     gds_dir = kwasm_dir / "gds" / flavour
-    # Only current factories should appear in the layout browser.
-    if gds_dir.exists():
-        shutil.rmtree(gds_dir)
     gds_dir.mkdir(parents=True, exist_ok=True)
     viewer_name = f"viewer_{flavour}.html"
     _setup_kwasm_viewer(kwasm_dir, viewer_name, paths)
