@@ -32,6 +32,7 @@ class Profile(NamedTuple):
     guess: float
     nitride: bool = False
     gaps: tuple[float, ...] = _GAPS
+    dy: float = 4.0
 
     @property
     def steps(self) -> tuple[float, float]:
@@ -42,13 +43,13 @@ class Profile(NamedTuple):
 
     @property
     def separations(self) -> tuple[float, ...]:
-        """Include the 4 µm port pitch as the isolated-guide phase reference."""
+        """Include the port pitch as the isolated-guide phase reference."""
         tail = (0.5, 0.65, 0.85, 1.15, 1.5)
         if self.slab:
             tail += (2.0, 2.75)
         elif self.nitride:
             tail = (*tail[1:], 2.0, 2.5) if self.height == 0.3 else (*tail, 2.0)
-        return (*self.gaps, *tail, 4 - self.width)
+        return (*self.gaps, *tail, self.dy - self.width)
 
 
 _C = (1.50, 1.55, 1.60)
@@ -136,7 +137,7 @@ def phases(profile: Profile, gap: float, wl: float, modes: np.ndarray) -> np.nda
     """Compute differential and common phase terms for a symmetric coupler."""
     # Same 99-point centreline and control points as gf.c.bend_s.
     span = profile.span
-    offset = (4 - profile.width - gap) / 2
+    offset = (profile.dy - profile.width - gap) / 2
     x, y = bezier_curve(
         np.linspace(0, 1, 99),
         ((0, 0), (span / 2, 0), (span / 2, offset), (span, offset)),
@@ -195,6 +196,7 @@ def write_table(flavour: str, tables: dict[str, np.ndarray]) -> None:
                 f'        "gaps": {profile.gaps},',
                 f'        "width": {profile.width},',
                 f'        "span": {float(profile.span)},',
+                f'        "dy": {profile.dy},',
                 f'        "wavelengths": {profile.wavelengths},',
                 '        "phases": (',
             ]

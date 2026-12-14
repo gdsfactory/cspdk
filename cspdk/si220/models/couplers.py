@@ -9,7 +9,12 @@ import jax.numpy as jnp
 import numpy as np
 import sax
 
-from cspdk._models import _bend_s_length, _coupler_fields, _supported_response
+from cspdk._models import (
+    _bend_s_length,
+    _coupler_fields,
+    _matches_dimension,
+    _supported_response,
+)
 from cspdk.si220.tech import TECH
 
 from . import foundry, oband
@@ -116,7 +121,7 @@ def _directional_coupler_no_phase(
     )
     valid = (offset > 0) & (offset <= 2 * bend_radius)
     if width is not None:
-        valid = valid & (width == fit["core_width_um"])
+        valid = valid & _matches_dimension(width, fit["core_width_um"])
     return _coupler_fields(jnp.where(valid, phase, jnp.nan))
 
 

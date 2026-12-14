@@ -53,6 +53,7 @@ from cspdk._models import (
     _euler_length,
     _fem_coupler,
     _grating_model,
+    _matches_dimension,
     _mmi1x2_model,
     _mmi2x2_model,
     _mmi_presets,
@@ -152,7 +153,7 @@ def straight(
     )
     if width is None:
         return response
-    return _supported_response(response, jnp.asarray(width) == xs["width"])
+    return _supported_response(response, _matches_dimension(width, xs["width"]))
 
 
 straight_sc = partial(straight, cross_section="xs_sc340")
@@ -331,7 +332,7 @@ def taper_rib_to_strip(
         (width_slab, rib["width"] + 2 * TECH.width_slab),
     ):
         if width is not None:
-            valid = valid & (jnp.asarray(width) == nominal)
+            valid = valid & _matches_dimension(width, nominal)
     response = _straight_model(
         wl=jnp.asarray(wl),
         length=length,

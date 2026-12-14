@@ -59,6 +59,7 @@ from cspdk._models import (
     _euler_length,
     _fem_coupler,
     _grating_model,
+    _matches_dimension,
     _mmi1x2_model,
     _mmi2x2_model,
     _sdict_models,
@@ -155,7 +156,7 @@ def straight(
     )
     if width is None:
         return response
-    return _supported_response(response, jnp.asarray(width) == xs["width"])
+    return _supported_response(response, _matches_dimension(width, xs["width"]))
 
 
 straight_rc = partial(straight, cross_section="xs_rc500")
@@ -310,7 +311,7 @@ def _mmi_access(width, width_mmi, length_taper, width_taper, cross_section):
     """The two foundry MMIs have identical body, taper and rib widths."""
     nominal = TECH.width_rc if cross_section == "xs_rc500" else TECH.width_ro
     return (
-        (width is None or width == nominal)
+        (width is None or _matches_dimension(width, nominal))
         & (width_mmi == TECH.mmi_width)
         & (length_taper == TECH.mmi_taper_length)
         & (width_taper == TECH.mmi_taper_width)

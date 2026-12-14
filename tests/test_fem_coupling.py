@@ -10,6 +10,7 @@ import shapely as sh
 from _schematic_checks import schematic_driven_cells
 
 from cspdk import si340, si500, sin200, sin300
+from cspdk._models import _fem_coupler
 from scripts.coupler_fem import PROFILES, phases, supermodes
 
 GUIDES = {xs: profile for group in PROFILES.values() for xs, profile in group.items()}
@@ -140,8 +141,25 @@ def test_coupler_limits(pdk, band, xs):
         "gap": [start - 0.001, start, end, end + 0.001],
         "length": [-1, 10, 30, -0.1],
         "dx": [span - 1, span, span, span + 1],
-        "dy": [3, 4, 4, 5],
+        "dy": [profile.dy - 0.001, profile.dy, profile.dy, profile.dy + 0.001],
     }.items():
         result = model(**{key: jnp.array(sweep, dtype=jnp.float32)})
         for field in result.values():
             np.testing.assert_array_equal(np.isnan(field), [True, False, False, True])
+
+
+def test_coupler_table_pitch():
+    """Only the pitch specified by the selected table can use its coefficients."""
+    xs = "xs_sc340"
+    table = {**si340.models.TABLES[xs], "dy": 5.0}
+    model = _fem_coupler(si340.models.straight, {xs: table})
+    result = model(
+        1.55,
+        cross_section=xs,
+        loss_dB=0,
+        length=20,
+        gap=0.25,
+        dx=None,
+        dy=jnp.array([4.0, 5.0]),
+    )
+    np.testing.assert_array_equal(np.isfinite(result["o1", "o4"]), [False, True])

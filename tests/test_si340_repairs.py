@@ -371,7 +371,7 @@ def test_rib_to_strip_nominal_profile_sweep():
             cross_section_rib=xs,
         )
     )
-    field = model(jnp.array([10.8, 8.0]))["o1", "o2"]
+    field = model(jnp.array([np.nextafter(10.8, 0), 8.0]))["o1", "o2"]
     expected = np.exp(2j * np.pi * 200.013 * (3.022 + 2.661) / (2 * 1.55))
     np.testing.assert_allclose(field[0], expected)
     assert np.isnan(field[1])

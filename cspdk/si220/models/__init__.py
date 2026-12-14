@@ -11,7 +11,7 @@ import sax
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec
 from numpy.typing import NDArray
 
-from cspdk._models import _supported_response, _waveguide_spec
+from cspdk._models import _matches_dimension, _supported_response, _waveguide_spec
 from cspdk.si220.tech import _LENGTH_STRAIGHT_RIB, _MMI_DEFAULTS, TECH, get_band, is_rib
 
 from . import couplers, foundry, gratings, oband, waveguides
@@ -119,7 +119,7 @@ def _waveguide_response(
     nominal = (
         TECH.width_oband if get_band(cross_section) == "oband" else TECH.width_cband
     )
-    return _supported_response(response, jnp.asarray(width) == nominal)
+    return _supported_response(response, _matches_dimension(width, nominal))
 
 
 def straight_strip(
@@ -372,7 +372,7 @@ def coupler_ring(
                 if get_band(cross_section) == "oband"
                 else TECH.width_cband
             )
-            valid = valid & (settings["width"] == width)
+            valid = valid & _matches_dimension(settings["width"], width)
         bend = bend.get("component") or bend.get("function")
     if not isinstance(bend, str):
         bend = getattr(bend, "__name__", None)

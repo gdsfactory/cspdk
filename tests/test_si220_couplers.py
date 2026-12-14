@@ -108,7 +108,7 @@ def test_coupler_support():
     result = jax.jit(models.coupler)(
         wl=jnp.array([1.5, 1.6, 1.61, 1.55, 1.55]),
         gap=jnp.array([0.2, 0.5, 0.25, 0.51, 0.25]),
-        width=jnp.array([0.45, 0.45, 0.45, 0.45, 0.46]),
+        width=jnp.array([np.nextafter(0.45, 1), 0.45, 0.45, 0.45, 0.46]),
     )
     for t in result.values():
         np.testing.assert_array_equal(np.isfinite(t), [True, True, False, False, False])
@@ -192,7 +192,7 @@ def test_ring_bend_settings():
         spec = {"component": "bend_euler", "settings": settings}
         return models.coupler_ring(bend=spec)["o2", "o3"]
 
-    assert np.isfinite(response(width=0.45, angle=90))
+    assert np.isfinite(response(width=np.nextafter(0.45, 0), angle=90))
     assert np.isnan(response(width=0.55))
     assert np.isnan(response(angle=45))
 

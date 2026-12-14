@@ -355,7 +355,7 @@ def test_waveguide_width(flavour, name):
     params = {param: cell.settings[key] for key, param in entry["params"].items()}
     model = pdk.models[entry["name"]]
     assert np.isnan(model(**params)["o1", "o2"])
-    sweep = jax.jit(model)(width=jnp.array([width, width + 0.05]))
+    sweep = jax.jit(model)(width=jnp.array([np.nextafter(width, 0), width + 0.001]))
     np.testing.assert_allclose(sweep["o1", "o2"][0], model()["o1", "o2"])
     assert np.isnan(sweep["o1", "o2"][1])
 

@@ -17,6 +17,7 @@ from cspdk._models import (
     _euler_length,
     _fem_coupler,
     _grating_model,
+    _matches_dimension,
     _mmi1x2_model,
     _mmi2x2_model,
     _mmi_presets,
@@ -91,9 +92,7 @@ def _straight(
     )
     if width is None:
         return response
-    return _supported_response(
-        response, jnp.abs(jnp.asarray(width) - nominal_width) < 1e-9
-    )
+    return _supported_response(response, _matches_dimension(width, nominal_width))
 
 
 straight_nc = partial(

@@ -151,6 +151,11 @@ def _supported_response(response: sax.SDict, valid: Any) -> sax.SDict:
     return {ports: jnp.where(valid, t, jnp.nan) for ports, t in response.items()}
 
 
+def _matches_dimension(value: Any, nominal: float) -> jnp.ndarray:
+    """Allow rounding when converting layout dimensions to µm, well below one DBU."""
+    return jnp.abs(jnp.asarray(value) - nominal) < 1e-9
+
+
 def _mmi_presets(*cells: Callable) -> dict[str, dict]:
     """Read band presets once without activating a PDK or building any masks."""
     presets = {}
@@ -168,9 +173,8 @@ def _mmi_response(
     for key, nominal in preset.items():
         value = settings[key]
         if value is not None:
-            # Converting a 950 nm port to µm can yield 0.9500000000000001.
             target = width if key == "width" else nominal
-            valid = valid & (jnp.abs(jnp.asarray(value) - target) < 1e-9)
+            valid = valid & _matches_dimension(value, target)
     return _supported_response(response, valid)
 
 
@@ -218,9 +222,9 @@ def _fem_coupler(
         path = length + 2 * _bend_s_length(span, offset)
         # loss_dB is the lumped device loss. Use the straight for phase only.
         reference = straight(wl=wl, length=path, cross_section=name, loss=0)["o1", "o2"]
-        valid = (dy == 4) & (length >= 0) & (loss_dB >= 0)
+        valid = _matches_dimension(dy, table["dy"]) & (length >= 0) & (loss_dB >= 0)
         if dx is not None:
-            valid = valid & (dx == span)
+            valid = valid & _matches_dimension(dx, span)
         field = reference * jnp.exp(1j * shift) * 10 ** (-loss_dB / 20)
         return _coupler_fields(phase, jnp.where(valid, field, jnp.nan))
 
