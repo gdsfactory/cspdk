@@ -29,7 +29,7 @@ jobs:
           else
             echo "::warning::GFLVS_TOKEN is not available (fork or Dependabot PR?), so the gflvs LVS tests are skipped"
           fi
-      - name: Install with the lvs extra (gflvs dev, kfnetlist main)
+      - name: Install with the lvs extra (gflvs PR branch, oxymorph main)
         if: steps.token.outputs.available == 'true'
         # gflvs is private. The token rewrites only doplaydo/gflvs URLs, through env-scoped git config that lives
         # only in this step. --upgrade-package moves both to the tip of their branch, not the commit in uv.lock.
@@ -37,7 +37,7 @@ jobs:
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.GFLVS_TOKEN }}@github.com/doplaydo/gflvs.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/doplaydo/gflvs
-        run: uv sync --extra dev --extra lvs --upgrade-package gflvs --upgrade-package kfnetlist
+        run: uv sync --extra dev --extra lvs --upgrade-package gflvs --upgrade-package oxymorph
       - name: Run LVS tests
         if: steps.token.outputs.available == 'true'
         run: |

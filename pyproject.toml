@@ -28,7 +28,6 @@ requires-python = ">=3.12,<3.15"
 version = "2.2.0"
 
 [project.optional-dependencies]
-lvs = ["gflvs", "kfnetlist", "pymoo>=0.6.0"]  # pymoo: gflvs imports it but only lists it as a dev dep
 dev = [
   "doroutes",
   "jsondiff",
@@ -49,6 +48,7 @@ docs = [
   "mkdocstrings[python]>=0.27.0",
   "zensical>=0.0.40,<0.1.0"
 ]
+lvs = ["gflvs>=0.3.2", "gfschema>=0.2.0", "oxymorph"]
 
 [tool.codespell]
 ignore-words-list = "te, te/tm, te, ba, fpr, fpr_spacing, ro, nd, donot, schem, euclidian"
@@ -140,8 +140,7 @@ strict = true
 
 [tool.pytest.ini_options]
 # addopts = --tb=no
-addopts = '--tb=short -m "not slow"'
-markers = ["slow: waveguide fits; run with -m slow"]
+addopts = '--tb=short'
 norecursedirs = ["extra/*.py"]
 python_files = ["test_*.py"]
 testpaths = ["tests"]
@@ -275,12 +274,12 @@ title_format = "## [{version}](https://github.com/gdsfactory/cspdk/releases/tag/
 underlines = ["", "", ""]
 
 [tool.uv]
-# gflvs (`lvs` extra) needs kfnetlist main (0.4.x, protobuf>=7.36) and numpy>=2.5.1. These lift circulax's
-# kfnetlist<0.4 pin, vlsir's protobuf cap and tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
+# gflvs (`lvs` extra) needs protobuf>=7.35.1 (gfschema) and numpy>=2.5.1. These lift vlsir's protobuf cap and
+# tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
 # also covers CVE-2026-0994.
-override-dependencies = ["protobuf>=7.36", "kfnetlist>=0.4.1", "numpy>=2.5.1"]
+override-dependencies = ["protobuf>=7.36", "numpy>=2.5.1"]
 
 [tool.uv.sources]
-gflvs = { git = "https://github.com/doplaydo/gflvs.git", branch = "dev" }
-# rev (not branch) must match gflvs's own kfnetlist source, or uv sees two URLs
-kfnetlist = { git = "https://github.com/gdsfactory/kfnetlist.git", rev = "main" }
+gflvs = { git = "https://github.com/doplaydo/gflvs", branch = "feat/216-layer-table-and-pins" }
+# oxymorph (a gflvs dependency) is not on PyPI; uv reads only the root project's sources
+oxymorph = { git = "https://github.com/gdsfactory/oxymorph", branch = "main" }

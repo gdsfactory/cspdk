@@ -10,15 +10,32 @@ import pytest
 
 gflvs = pytest.importorskip("gflvs")
 
-import gdstk  # noqa: E402
-from gflvs.gflvs_refactor import (  # noqa: E402
-    ElectricalDeviceExtractionPolicy,
-    WaveguideDeviceExtractionPolicy,
+import gdsfactory as gf  # noqa: E402
+from gflvs import (  # noqa: E402
+    DEVICE_TEMPLATE_BLACKBOX_PROPERTY,
+    DEVICE_TEMPLATE_PASSTHROUGH_PROPERTY,
+    LvsRunMode,
+    ReferenceDeviceMapping,
 )
-from gflvs.gflvs_schema import LayerBooleanOperation, LvsRunMode  # noqa: E402
-from result import Ok  # noqa: E402
+from gfschema import LayerBooleanOperation  # noqa: E402
 
 from cspdk.lvs import rules  # noqa: E402
+
+
+def _device_names(config: Any) -> set[str]:
+    """Names of the config's device templates, passthroughs left out."""
+    return {
+        t.device_name
+        for t in config.device_templates
+        if DEVICE_TEMPLATE_PASSTHROUGH_PROPERTY not in t.properties
+    }
+
+
+def _layout_to_netlist(component: gf.Component, tmp_path: Path, config: Any) -> Any:
+    """LayoutToNetlist and report of ``component`` as the top cell."""
+    library = gflvs.layout_component_to_gdstk_library(component, tmp_path)
+    _, layout_to_netlist, report = gflvs.layout_to_netlist(library, config)
+    return layout_to_netlist, report
 
 
 def test_default_config_builds() -> None:
@@ -37,13 +54,13 @@ def test_connectivity_symmetric() -> None:
 
 @pytest.mark.parametrize("process", rules.PROCESSES)
 def test_template_layers_in_pdk(process: str) -> None:
-    """Every layer used by templates, tracer and fitter is a layer of the sub-PDK."""
+    """Every layer used by templates and tracers is a layer of the sub-PDK."""
     r = rules.process_rules(process)
     pdk_layers = {(layer.layer, layer.datatype) for layer in r.layer_map}
     used = (
-        rules._leaf_layers(*r.heater_templates)
+        rules.template_layers(r.heater_templates)
         | set(r.connectivity)
-        | r.tracer_layers
+        | r.galvanic_layers
         | r.waveguide_layers
     )
     assert used <= pdk_layers
@@ -57,7 +74,7 @@ def test_terminals_use_markers(process: str) -> None:
         if template.device_name in rules.NO_MARKER_TEMPLATES:
             continue
         for terminal in template.device_terminal_template:
-            assert _positive_leaves(terminal.layer_composed_op) & r.marker_layers, (
+            assert _positive_leaves(terminal.computed_layer) & r.marker_layers, (
                 template.device_name,
                 terminal.terminal_name,
             )
@@ -74,7 +91,7 @@ def _positive_leaves(op: Any) -> set[tuple[int, int]]:
         if op.WhichOneof(f"layer_{side}") == f"layer_ref_{side}":
             ref = getattr(op, f"layer_ref_{side}")
             return {(ref.layer.layer, ref.layer.datatype)}
-        return _positive_leaves(getattr(op, f"layer_op_{side}"))
+        return _positive_leaves(getattr(op, f"computed_layer_{side}"))
 
     left = leaves("left")
     if op.WhichOneof("operation") != "bool_op":
@@ -96,53 +113,54 @@ def test_unknown_process_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_flags_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each flag switches its piece of the config."""
     default = rules.build_lvs_config()
-    assert default.netlist_tracer_config.galvanic_drawing_layers
-    assert default.netlist_tracer_config.waveguide_drawing_layers
-    assert default.waveguide_device_extraction_config.pcell_generators
+    assert default.electrical_connectivity_policies.galvanic_layers
+    assert default.waveguide_connectivity_policies.waveguide_layers
+    # no pin layer in cspdk (TODO(gflvs#216) in rules.py); optical ports from kfactory
+    assert default.electrical_connectivity_policies.pin_layers == ()
+    assert default.waveguide_connectivity_policies.port_layers == ()
     assert default.run_mode == LvsRunMode.LVS_RUN_MODE_FLAT
     heater_names = {t.device_name for t in rules.HEATER_TEMPLATES}
     waveguide_names = {t.device_name for t in rules.WAVEGUIDE_TEMPLATES}
-    assert {t.device_name for t in default.device_templates} == (
-        heater_names | waveguide_names
-    )
+    assert _device_names(default) == heater_names | waveguide_names
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_ELECTRICAL_TRACING", False)
-        assert (
-            not rules.build_lvs_config().netlist_tracer_config.galvanic_drawing_layers
-        )
+        cfg = rules.build_lvs_config()
+        assert not cfg.electrical_connectivity_policies.galvanic_layers
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_WAVEGUIDE_TRACING", False)
-        assert (
-            not rules.build_lvs_config().netlist_tracer_config.waveguide_drawing_layers
-        )
+        cfg = rules.build_lvs_config()
+        assert not cfg.waveguide_connectivity_policies.waveguide_layers
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_DEVICE_EXTRACTION", False)
-        cfg = rules.build_lvs_config()
-        assert cfg.device_templates == []
-        assert not cfg.waveguide_device_extraction_config.pcell_generators
+        assert _device_names(rules.build_lvs_config()) == set()
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_PARAMETER_CHECK", False)
         cfg = rules.build_lvs_config()
-        assert cfg.device_templates
-        assert all(t.properties["blackbox"] == "true" for t in cfg.device_templates)
-    assert all("blackbox" not in t.properties for t in rules.HEATER_TEMPLATES)
-    assert all("blackbox" not in t.properties for t in rules.WAVEGUIDE_TEMPLATES)
+        templates = [
+            t
+            for t in cfg.device_templates
+            if DEVICE_TEMPLATE_PASSTHROUGH_PROPERTY not in t.properties
+        ]
+        assert templates
+        assert all(
+            t.properties[DEVICE_TEMPLATE_BLACKBOX_PROPERTY] == "true" for t in templates
+        )
+    assert all(
+        DEVICE_TEMPLATE_BLACKBOX_PROPERTY not in t.properties
+        for t in rules.DEVICE_TEMPLATES
+    )
 
     with monkeypatch.context() as m:
         m.setattr(rules, "ENABLE_HEATER_TEMPLATES", False)
-        names = {t.device_name for t in rules.build_lvs_config().device_templates}
-        assert names == waveguide_names
+        assert _device_names(rules.build_lvs_config()) == waveguide_names
 
     with monkeypatch.context() as m:
-        m.setattr(rules, "ENABLE_WAVEGUIDE_DEVICE_FITTING", False)
-        cfg = rules.build_lvs_config()
-        assert {t.device_name for t in cfg.device_templates} == heater_names
-        assert not cfg.waveguide_device_extraction_config.pcell_generators
-        assert cfg.parameter_relative_tolerance == rules.PARAMETER_RELATIVE_TOLERANCE
+        m.setattr(rules, "ENABLE_WAVEGUIDE_DEVICE_TEMPLATES", False)
+        assert _device_names(rules.build_lvs_config()) == heater_names
 
     with monkeypatch.context() as m:
         m.setattr(rules, "HIERARCHICAL_RUN", True)
@@ -151,10 +169,7 @@ def test_flags_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
     with monkeypatch.context() as m:
         m.setattr(rules, "PROCESS", "sin300")
         cfg = rules.build_lvs_config()
-        assert cfg.waveguide_device_extraction_config.waveguide_layers == {
-            (203, 0),
-            (204, 0),
-        }
+        assert cfg.waveguide_connectivity_policies.waveguide_layers == {(203, 0)}
 
 
 # pcell -> why its PIN terminal names differ from its logical pins (TODO in rules.py)
@@ -165,51 +180,35 @@ PIN_NAME_MISMATCH = {
 
 
 @pytest.mark.parametrize(
-    "pcell, kwargs, device, n_terminals, params",
+    "pcell, kwargs, n_terminals, params",
     [
-        (
-            "straight_heater_metal",
-            {"length": 320},
-            "straight_heater",
-            3,
-            {"length": 320.0},
-        ),
-        (
-            "straight_heater_metal",
-            {"length": 100},
-            "straight_heater",
-            3,
-            {"length": 100.0},
-        ),
-        ("heater", {"length": 150}, "straight_heater", 2, {"length": 150.0}),
-        ("spiral_racetrack_heater", {}, "straight_heater", 3, {}),
+        ("straight_heater_metal", {"length": 320}, 3, {"length": 320.0}),
+        ("straight_heater_metal", {"length": 100}, 3, {"length": 100.0}),
+        ("heater", {"length": 150}, 2, {"length": 150.0}),
+        ("spiral_racetrack_heater", {}, 3, {}),
     ],
 )
 def test_pcell_extracts(
     pcell: str,
     kwargs: dict[str, Any],
-    device: str,
     n_terminals: int,
     params: dict[str, float],
     tmp_path: Path,
 ) -> None:
     """A heater PCell extracts exactly one device with the verified terminals and parameters."""
     cfg = rules.build_lvs_config()  # si220_cband
-    pdk = rules.process_rules(rules.PROCESS).pdk
-    pdk.activate()  # build_lvs_config() has no side effects
-    component = pdk.get_component(pcell, **kwargs)
-    assert not component.name.lower().startswith(rules.PASSTHROUGH_DEVICE_CLASS_NAMES)
-    gds = tmp_path / "cell.gds"
-    component.write_gds(gds)
-    top = next(c for c in gdstk.read_gds(str(gds)).cells if c.name == component.name)
-    assert isinstance(top, gdstk.Cell)
-    results = ElectricalDeviceExtractionPolicy().execute(
-        top, rules.DEVICE_TEMPLATES, cfg.electrical_device_extraction_config
-    )
-    devices = [r.ok_value for r in results if isinstance(r, Ok)]
-    assert len(devices) == 1, results
+    rules.process_rules(
+        rules.PROCESS
+    ).pdk.activate()  # build_lvs_config() has no side effects
+    component = gf.get_component(pcell, **kwargs)
+    assert component.function_name not in rules.PASSTHROUGH_CLASS_NAMES
+    layout_to_netlist, report = _layout_to_netlist(component, tmp_path, cfg)
+    assert report.summary.ok, report.items
+    devices = [
+        d for d in layout_to_netlist.devices if d.class_name == "straight_heater"
+    ]
+    assert len(devices) == 1, layout_to_netlist.devices
     (extracted,) = devices
-    assert extracted.class_name == device
     assert len(extracted.terminals) == n_terminals
     values = {p.name: p.value for p in extracted.parameters}
     for name, expected in params.items():
@@ -223,162 +222,164 @@ def test_pcell_extracts(
         )
 
 
-def test_heater_terminals_on_traced_nets(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """Tracer plus extraction: the heater's two pins sit on two distinct PAD nets."""
-    monkeypatch.setattr(rules, "ENABLE_WAVEGUIDE_DEVICE_FITTING", False)
+@pytest.mark.parametrize("shorted", [False, True])
+def test_heater_terminals_on_traced_nets(shorted: bool, tmp_path: Path) -> None:
+    """Tracer plus extraction: PAD drawn on the heater pads joins its pins to PAD nets.
+
+    A box on each pad gives two nets; one box over both pads shorts them.
+    """
     cfg = rules.build_lvs_config()
-    pdk = rules.process_rules(rules.PROCESS).pdk
-    pdk.activate()
-    component = pdk.get_component("straight_heater_metal")
-    gds = tmp_path / "heater.gds"
-    component.write_gds(gds)
-    _, l2n, _ = gflvs.layout_to_netlist(
-        gdstk.read_gds(str(gds)),
-        component.name,
-        device_templates=cfg.device_templates,
-        nettracer_config=cfg.netlist_tracer_config,
-        electrical_device_extraction_config=cfg.electrical_device_extraction_config,
-        waveguide_device_extraction_config=cfg.waveguide_device_extraction_config,
-        run_mode=cfg.run_mode,
-    )
-    (heater,) = [d for d in l2n.devices if d.class_name == "straight_heater"]
-    pins = [t for t in heater.terminals if t.terminal_type == rules.PIN]
+    rules.process_rules(rules.PROCESS).pdk.activate()
+    component = gf.Component()
+    heater = component.add_ref(gf.get_component("straight_heater_metal"))
+    left, right = heater.ports["l_e2"].center, heater.ports["r_e2"].center
+    for (x0, y0), (x1, y1) in (
+        [(left, right)] if shorted else [(left, left), (right, right)]
+    ):
+        component.add_polygon(
+            [(x0 - 5, y0 - 5), (x1 + 5, y0 - 5), (x1 + 5, y1 + 5), (x0 - 5, y1 + 5)],
+            layer=rules.LAYER.PAD,
+        )
+    layout_to_netlist, report = _layout_to_netlist(component, tmp_path, cfg)
+    assert report.summary.ok, report.items
+    (heater_device,) = [
+        d for d in layout_to_netlist.devices if d.class_name == "straight_heater"
+    ]
+    pins = [t for t in heater_device.terminals if t.terminal_type == rules.PIN]
     assert [t.name for t in pins] == ["l", "r"]  # the PCell's electrical pin names
-    pin_nets = [t.parent_net.net_name for t in pins]
-    assert len(pin_nets) == 2 and all(pin_nets), pin_nets
-    assert len(set(pin_nets)) == 2, pin_nets
+    pin_nets = {t.parent_net.net_name for t in pins}
+    assert len(pin_nets) == (1 if shorted else 2), pin_nets
     # a floating terminal (leftmost layer not traced) gets a shapeless Net$ net
-    traced = {net.name for net in l2n.nets if net.connected_shapes}
-    assert set(pin_nets) <= traced, (pin_nets, traced)
+    pad = rules.key(rules.LAYER.PAD)
+    traced = {
+        net.name
+        for net in layout_to_netlist.nets
+        for shape in net.connected_shapes
+        if (shape.polygon.layer.layer, shape.polygon.layer.datatype) == pad
+    }
+    assert pin_nets <= traced, (pin_nets, traced)
 
 
-@pytest.mark.parametrize("process", rules.PROCESSES)
-def test_waveguide_bounds_build(process: str) -> None:
-    """No generator raises at any bounds corner or the centre."""
-    rules.check_bounds(rules.process_rules(process).waveguide_devices)
-
-
-@pytest.mark.slow
 @pytest.mark.parametrize(
-    "process, device, true_params",
+    "process, device_name",
     [
+        (process, template.device_name)
+        for process in rules.PROCESSES
+        for template in rules.process_rules(process).waveguide_templates
+    ],
+)
+def test_waveguide_black_box(
+    process: str, device_name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A placed photonic PCell extracts as one black box with its declared ports."""
+    monkeypatch.setattr(rules, "PROCESS", process)
+    cfg = rules.build_lvs_config()
+    r = rules.process_rules(process)
+    r.pdk.activate()
+    (template,) = [t for t in r.waveguide_templates if t.device_name == device_name]
+    declared = [t.terminal_name for t in template.device_terminal_template]
+    component = gf.Component()
+    reference = component.add_ref(gf.get_component(device_name))
+    for name in declared:
+        component.add_port(name, port=reference.ports[name])
+    layout_to_netlist, report = _layout_to_netlist(component, tmp_path, cfg)
+    assert report.summary.ok, report.items
+    (device,) = [d for d in layout_to_netlist.devices if d.class_name == device_name]
+    assert [t.name for t in device.terminals] == declared
+
+
+def _heater_terminal(port_name: str) -> str | None:
+    if port_name.startswith("l_e"):
+        return "l"
+    if port_name.startswith("r_e"):
+        return "r"
+    return "o" if port_name.startswith("o") else None
+
+
+REFERENCE_DEVICES = (
+    ReferenceDeviceMapping(
+        "mmi1x2", "mmi1x2", (), lambda p: p if p.startswith("o") else None
+    ),
+    ReferenceDeviceMapping(
+        "straight_heater_metal", "straight_heater", ("length",), _heater_terminal
+    ),
+)
+
+
+@gf.cell
+def splitter_heaters(
+    open_route: bool = False,
+    heater_length: float = 320,
+    electrical_port: bool = False,
+) -> gf.Component:
+    """mmi1x2 feeding a heater on each arm; optical ports only, as cspdk has no pin layer.
+
+    Each heater output runs through a straight: a top port on the heater itself lies
+    inside a device cell, on no traced waveguide net.
+    """
+    c = gf.Component()
+    mmi = c.add_ref(gf.get_component("mmi1x2"), name="mmi")
+    c.add_port("o1", port=mmi.ports["o1"])
+    for index, (mmi_port, y, length) in enumerate(
+        [("o2", 150, 320), ("o3", -150, heater_length)]
+    ):
+        heater = c.add_ref(
+            gf.get_component("straight_heater_metal", length=length), name=f"h{index}"
+        )
+        heater.move((100, y))
+        if not (open_route and mmi_port == "o3"):
+            gf.routing.route_single(
+                c, mmi.ports[mmi_port], heater.ports["o1"], cross_section="strip_cband"
+            )
+        out = c.add_ref(
+            gf.get_component("straight", length=10, cross_section="strip_cband")
+        )
+        out.connect("o1", heater.ports["o2"])
+        c.add_port(f"o{index + 2}", port=out.ports["o2"])
+        if electrical_port and index == 0:
+            c.add_port("e1", port=heater.ports["l_e2"])
+    return c
+
+
+@pytest.mark.parametrize(
+    "layout_kwargs, reference_kwargs, expected_ok, expected_category",
+    [
+        ({}, {}, True, None),
+        ({"open_route": True}, {}, False, "LVS/terminal_name_mismatch"),
+        ({"heater_length": 200}, {}, False, "LVS/parameter_mismatch"),
+        # no pin layer (TODO(gflvs#216)): an electrical top port has no layout pin
         (
-            "si220_cband",
-            "mmi1x2",
-            {
-                "length_mmi": 27.3,
-                "width_mmi": 5.0,
-                "gap_mmi": 1.3,
-                "length_taper": 12.0,
-                "width_taper": 1.2,
-            },
-        ),
-        (
-            "si220_cband",
-            "mmi2x2",
-            {
-                "length_mmi": 45.0,
-                "width_mmi": 6.0,
-                "gap_mmi": 0.6,
-                "length_taper": 15.0,
-                "width_taper": 1.4,
-            },
-        ),
-        ("si220_cband", "coupler", {"length": 20.0, "gap": 0.3}),
-        ("si220_cband", "coupler_rib", {"length": 25.0, "gap": 0.3}),
-        (
-            "si220_cband",
-            "coupler_ring",
-            {"length_x": 6.0, "gap": 0.22, "radius": 12.0, "length_extension": 5.0},
-        ),
-        (
-            "si220_cband",
-            "grating_coupler_elliptical",
-            {"wavelength": 1.5, "grating_line_width": 0.3},
-        ),
-        (
-            "si220_oband",
-            "mmi1x2",
-            {
-                "length_mmi": 30.0,
-                "width_mmi": 5.0,
-                "gap_mmi": 1.2,
-                "length_taper": 12.0,
-                "width_taper": 1.2,
-            },
-        ),
-        ("si340", "coupler", {"length": 20.0, "gap": 0.25, "n_variant": 2}),
-        (
-            "si340",
-            "mmi1x2",
-            {
-                "width": 0.4,
-                "length_mmi": 42.6,
-                "width_mmi": 6.0,
-                "gap_mmi": 1.51,
-                "length_taper": 20.0,
-                "width_taper": 1.5,
-            },
-        ),
-        (
-            "si340",
-            "grating_coupler_elliptical",
-            {"wavelength": 1.31, "grating_line_width": 0.35, "n_variant": 1},
-        ),
-        (
-            "si500",
-            "mmi2x2",
-            {
-                "width": 0.4,
-                "length_mmi": 50.2,
-                "width_mmi": 6.0,
-                "gap_mmi": 0.4,
-                "length_taper": 20.0,
-                "width_taper": 1.6,
-            },
-        ),
-        (
-            "sin200",
-            "mmi1x2",
-            {
-                "width": 0.27,
-                "length_mmi": 21.6,
-                "width_mmi": 3.4,
-                "gap_mmi": 0.4,
-                "length_taper": 40.0,
-                "width_taper": 1.3,
-            },
-        ),
-        ("sin200", "coupler", {"length": 20.0, "gap": 0.3, "n_variant": 1}),
-        ("sin300", "coupler", {"length": 20.0, "gap": 0.25, "n_variant": 0}),
-        (
-            "sin300",
-            "grating_coupler_elliptical",
-            {"wavelength": 1.31, "grating_line_width": 0.482, "n_variant": 1},
+            {"electrical_port": True},
+            {"electrical_port": True},
+            False,
+            "LVS/missing_pin",
         ),
     ],
 )
-def test_waveguide_fit(
-    process: str, device: str, true_params: dict[str, float]
+def test_run_lvs(
+    layout_kwargs: dict[str, Any],
+    reference_kwargs: dict[str, Any],
+    expected_ok: bool,
+    expected_category: str | None,
+    tmp_path: Path,
 ) -> None:
-    """A cell generated with *true_params* is fitted back to them."""
-    r = rules.process_rules(process)
-    template, generator = next(
-        d for d in r.waveguide_devices if d[0].device_name == device
+    """run_lvs on an mmi1x2 + heater circuit: clean, open, parameter and pin errors."""
+    cfg = rules.build_lvs_config()
+    rules.process_rules(rules.PROCESS).pdk.activate()
+    reference = gflvs.netlist_reference_from_component(
+        splitter_heaters(**reference_kwargs), REFERENCE_DEVICES
     )
-    cfg = rules.waveguide_config(r)
-    cell = generator(**true_params)
-    result = WaveguideDeviceExtractionPolicy().execute(
-        cell, [t for t, _ in r.waveguide_devices], cfg
+    library = gflvs.layout_component_to_gdstk_library(
+        splitter_heaters(**layout_kwargs), tmp_path
     )
-    assert isinstance(result, Ok), result
-    values = {p.name: p.value for p in result.ok_value.parameters}
-    for name, expected in true_params.items():
-        if name.startswith("n_"):  # gflvs reports the unsnapped index (B4), e.g. 1.879
-            assert rules.snap(name, values[name]) == expected, values
-            continue
-        assert math.isclose(
-            values[name], expected, rel_tol=rules.PHOTONIC_PARAMETER_RELATIVE_TOLERANCE
-        ), values
+    is_clean, _, _, report = gflvs.run_lvs(reference, library, cfg)
+    categories = {
+        item.category
+        for item in report.items
+        if item.severity == gflvs.gflvs_schema.LvsErrorSeverity.LVS_ERROR_SEVERITY_ERROR
+    }
+    assert is_clean == expected_ok, report.items
+    if expected_category is None:
+        assert not categories, categories
+    else:
+        assert expected_category in categories, categories
