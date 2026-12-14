@@ -1,6 +1,5 @@
 """Passive SiN300 O-band demultiplexer for a five-fibre array."""
 
-from inspect import signature
 from pathlib import Path
 
 import gdsfactory as gf
@@ -8,8 +7,6 @@ import numpy as np
 import sax
 from cspdk.sin300 import PDK, cells
 from gdsfactory.snap import snap_to_grid2x
-
-HAS_MMI_MODEL = "loss_dB_cross" in signature(PDK.models["mmi2x2"]).parameters
 
 
 @gf.cell
@@ -97,11 +94,6 @@ def demux_spectrum(
     component: gf.Component, wavelength_nm: np.ndarray
 ) -> dict[str, np.ndarray]:
     """Return fibre-to-fibre transmission in dB for the routed component."""
-    if not HAS_MMI_MODEL:
-        raise RuntimeError(
-            "The demultiplexer requires the updated O-band MMI and grating models. "
-            "Run this sample with the CSPDK checkout."
-        )
     netlist = component.get_netlist(recursive=True, on_dangling_port="error")
     circuit, _ = sax.circuit(netlist, models=PDK.models)
     response = circuit(wl=wavelength_nm / 1000)

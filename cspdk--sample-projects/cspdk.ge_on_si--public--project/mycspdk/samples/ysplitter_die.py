@@ -1,19 +1,12 @@
 """Experimental Ge-on-Si splitter sweep at 3.8 um. Not foundry verified."""
 
 from itertools import product
-from typing import Never
 
 import gdsfactory as gf
 import sax
 from cspdk.ge_on_si import LAYER, PDK, cells
 
 SWEEP = tuple(product((30, 40, 50), (0.7, 0.8, 0.9, 1.0)))
-REQUIRED = {"ysplitter", "edge_coupler"}
-AVAILABLE = REQUIRED <= PDK.cells.keys() and REQUIRED <= PDK.models.keys()
-UNAVAILABLE = (
-    "Skipping the splitter die. Install a CSPDK build with the Ge-on-Si "
-    "ysplitter and edge_coupler cells and SAX models. CSPDK 2.2.0 lacks them."
-)
 
 
 @gf.cell
@@ -66,15 +59,6 @@ def ysplitter_die() -> gf.Component:
     return c
 
 
-# Mosaic discovers module-level cells. Keep the old wheel from advertising
-# a layout it cannot build.
-if not AVAILABLE:
-
-    def ysplitter_die() -> Never:
-        """Explain the missing factories without registering an unusable cell."""
-        raise RuntimeError(UNAVAILABLE)
-
-
 def normalized_powers() -> dict[int, tuple[float, float]]:
     """Return simulated upper and lower power relative to row 0 at 3.8 um."""
     PDK.activate()
@@ -93,9 +77,6 @@ def normalized_powers() -> dict[int, tuple[float, float]]:
 
 
 if __name__ == "__main__":
-    if not AVAILABLE:
-        print(UNAVAILABLE)
-        raise SystemExit(0)
     PDK.activate()
     for row, powers in normalized_powers().items():
         print(row, SWEEP[row - 1], powers)

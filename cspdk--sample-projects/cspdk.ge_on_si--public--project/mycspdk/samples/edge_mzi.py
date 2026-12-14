@@ -6,8 +6,7 @@ import gdsfactory as gf
 import numpy as np
 import sax
 from cspdk.ge_on_si import PDK, cells
-
-from mycspdk.samples.ysplitter_die import AVAILABLE
+from gdsfactoryplus import symbol_for
 
 
 @gf.cell
@@ -71,13 +70,7 @@ def edge_mzi(upper_rise: float = 800.0, lower_drop: float = 400.0) -> gf.Compone
     return c
 
 
-# Keep unavailable cells out of the Python catalogue on the pinned 2.2.0 wheel.
-if AVAILABLE:
-    from gdsfactoryplus import symbol_for
-
-    symbol_for(f"{__name__}.edge_mzi", "cspdk:symbols/interferometer.svg")
-else:
-    del edge_mzi
+symbol_for(f"{__name__}.edge_mzi", "cspdk:symbols/interferometer.svg")
 
 
 def write_spectrum(chip: gf.Component, path: Path) -> None:

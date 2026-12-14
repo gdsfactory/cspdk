@@ -7,7 +7,6 @@ from cspdk.ge_on_si import LAYER, PDK, cells
 from mycspdk.samples import edge_mzi
 
 
-@pytest.mark.skipif(not edge_mzi.AVAILABLE, reason="Requires the Ge-on-Si Y model")
 def test_edge_mzi_fits_die():
     """The upper edge of the rib, including its half-width, must fit the die."""
     PDK.activate()
@@ -17,7 +16,6 @@ def test_edge_mzi_fits_die():
         edge_mzi.edge_mzi(upper_rise=7715.401)
 
 
-@pytest.mark.skipif(not edge_mzi.AVAILABLE, reason="Requires the Ge-on-Si Y model")
 def test_edge_mzi(tmp_path):
     """The facets stay fixed when changing from unequal to equal arm lengths."""
     PDK.activate()

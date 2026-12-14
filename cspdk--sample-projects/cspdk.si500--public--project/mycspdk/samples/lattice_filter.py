@@ -1,7 +1,6 @@
 """A two-stage passive Si500 lattice filter with paired TE fibre ports."""
 
 import csv
-from inspect import signature
 from pathlib import Path
 
 import gdsfactory as gf
@@ -9,8 +8,6 @@ import numpy as np
 import sax
 from cspdk.si500 import PDK, cells
 from gdsfactoryplus import symbol_for
-
-HAS_GAP_MODEL = "gap" in signature(PDK.models["coupler"]).parameters
 
 
 @gf.cell
@@ -106,11 +103,6 @@ def transmission(
     chip: gf.Component, wavelength_nm: np.ndarray
 ) -> dict[str, np.ndarray]:
     """Return W1 to E1 and E2 power fractions from the routed layout, including gratings."""
-    if not HAS_GAP_MODEL:
-        raise RuntimeError(
-            "The lattice sweep requires a geometry-dependent coupler model. "
-            "Run this sample with the CSPDK checkout."
-        )
     netlist = chip.get_netlist(recursive=True, on_dangling_port="error")
     circuit, _ = sax.circuit(netlist, models=PDK.models, backend="filipsson_gunnar")
     scattering = circuit(wl=wavelength_nm / 1000)

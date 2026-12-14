@@ -5,16 +5,7 @@ import csv
 from pathlib import Path
 
 import numpy as np
-
-try:
-    from cspdk.si220_student import PDK
-except ModuleNotFoundError as error:
-    if error.name != "cspdk.si220_student":
-        raise
-    raise SystemExit(
-        "Student MPW 9 requires the CSPDK checkout. From this project inside "
-        "the repository, use uv run --project ../.. python -m mycspdk."
-    ) from error
+from cspdk.si220_student import PDK
 
 from mycspdk.samples.mzi_die import mzi_die, transmission
 

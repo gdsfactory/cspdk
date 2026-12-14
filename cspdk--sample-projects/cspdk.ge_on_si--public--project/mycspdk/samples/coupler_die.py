@@ -11,7 +11,6 @@ from cspdk.ge_on_si import LAYER, PDK, cells
 
 # Within each four-row block, increase the straight coupling length south to north.
 SWEEP = tuple(product((0.7, 0.8, 0.9, 1.0), (60, 110, 155, 210)))
-AVAILABLE = {"coupler", "edge_coupler"} <= PDK.cells.keys() and "coupler" in PDK.models
 
 
 def _add_facet(
@@ -66,12 +65,6 @@ def coupler_die() -> gf.Component:
         label = chip << gf.c.text_rectangular(text, size=4, layer=LAYER.LBL)
         label.dcenter = (-1000, y + 185)
     return chip
-
-
-# Mosaic discovers module-level cells. Keep the old wheel from advertising
-# a layout it cannot build.
-if not AVAILABLE:
-    del coupler_die
 
 
 def write_spectra(path: Path) -> None:

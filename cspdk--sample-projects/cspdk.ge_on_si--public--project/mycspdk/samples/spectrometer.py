@@ -58,10 +58,6 @@ def spectrometer() -> gf.Component:
     return chip
 
 
-if not edge_mzi.AVAILABLE:
-    del spectrometer
-
-
 def calibration(chip: gf.Component, wavelength_nm: np.ndarray) -> np.ndarray:
     """Return the facet-to-facet power transfer per row and wavelength."""
     netlist = chip.get_netlist(recursive=True, on_dangling_port="error")
@@ -97,10 +93,6 @@ def reconstruct(response: np.ndarray, readout: np.ndarray) -> np.ndarray:
 
 def write_spectrometer(output: Path) -> None:
     """Export the mask, measurement map and a synthetic two-peak reconstruction."""
-    if not edge_mzi.AVAILABLE:
-        raise RuntimeError(
-            "The spectrometer needs the Ge-on-Si splitter and facet models."
-        )
     chip = spectrometer()
     print(chip.write_gds(output / "spectrometer.gds"))
     with (output / "spectrometer_ports.csv").open(

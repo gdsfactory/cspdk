@@ -14,7 +14,7 @@ def main(output: Path = Path("build")) -> None:
     if TECH.trench_width != 3.0 or TECH.max_exposure_area != 1_500_000:
         raise RuntimeError(
             "The December dry run requires 3 µm bias and a 1.5 mm² exposure limit. "
-            "Run 'uv run --project ../.. python -m mycspdk' in the repository sample."
+            "Run 'uv sync' in the sample folder to install the pinned CSPDK release."
         )
     PDK.activate()
     chip = ring_die()

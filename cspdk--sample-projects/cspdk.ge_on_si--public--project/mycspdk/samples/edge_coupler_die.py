@@ -13,20 +13,6 @@ SWEEP = tuple(product((10.0, 10.5, 11.0), (250, 500, 1000)))
 BARE_OVERLAP = 0.325049
 
 
-def _facet(width: float, length: float) -> gf.Component:
-    """Use the PDK cell when available, with the same layout on CSPDK 2.2.0."""
-    if "edge_coupler" in PDK.cells:
-        return cells.edge_coupler(facet_width=width, taper_length=length)
-
-    c = gf.Component()
-    transition = c << cells.taper(length=length, width2=width)
-    tip = c << cells.straight(length=50, width=width)
-    tip.connect("o1", transition.ports["o2"])
-    c.add_port("o1", port=transition.ports["o1"])
-    c.add_port("o2", port=tip.ports["o2"])
-    return c
-
-
 @gf.cell
 def edge_coupler_die() -> gf.Component:
     """Place a bare rib reference and nine pairs of experimental facets.
@@ -50,7 +36,7 @@ def edge_coupler_die() -> gf.Component:
     add_label(0, "REF")
 
     for row, (width, length) in enumerate(SWEEP, start=1):
-        facet = _facet(width, length)
+        facet = cells.edge_coupler(facet_width=width, taper_length=length)
         rib = c << cells.straight(length=die.dxsize - 2 * facet.dxsize)
         rib.dmove((die.dxmin + facet.dxsize, y0 + row * pitch))
         for side, port in (("west", "o1"), ("east", "o2")):

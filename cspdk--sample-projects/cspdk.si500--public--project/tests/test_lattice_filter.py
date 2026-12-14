@@ -8,7 +8,7 @@ import pytest
 from cspdk.si500 import LAYER, PDK
 
 from mycspdk.__main__ import main
-from mycspdk.samples.lattice_filter import HAS_GAP_MODEL, lattice_filter, transmission
+from mycspdk.samples.lattice_filter import lattice_filter, transmission
 
 
 def test_lattice_layout():
@@ -39,10 +39,6 @@ def test_lattice_layout():
 
 def test_lattice_export(tmp_path):
     """Check all three gap variants against power conservation and expected fringes."""
-    if not HAS_GAP_MODEL:
-        with pytest.raises(RuntimeError, match="CSPDK checkout"):
-            main(tmp_path, lattice=True)
-        return
     main(tmp_path, lattice=True)
     assert (tmp_path / "lattice_filter.gds").stat().st_size
     assert (tmp_path / "lattice_spectra.png").stat().st_size
@@ -75,10 +71,6 @@ def test_lattice_export(tmp_path):
             assert 0.01 < centre < 0.04
 
 
-@pytest.mark.skipif(
-    not HAS_GAP_MODEL,
-    reason="The lattice sweep requires a geometry-dependent coupler model.",
-)
 def test_delay_changes_output():
     """Increasing the vertical legs switches the dominant port at 1550 nm."""
     PDK.activate()
