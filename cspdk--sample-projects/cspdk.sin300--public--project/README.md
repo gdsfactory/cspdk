@@ -65,3 +65,36 @@ can shift the passbands.
 In GDSFactory+ v2, open [demux.gsch](mycspdk/demux.gsch), change the
 project's C-band sweep to 1.302–1.318 µm and compare the Layout
 simulation with `build/demux_spectra.csv`.
+
+## WDM link characterisation die
+
+Run `uv run --project ../.. python -m mycspdk --wdm-die` to add the
+[55-site WDM die](mycspdk/samples/wdm_die.py) to the heater exports.
+Open `build/wdm_die.gds`. The 335 fibre centres in `build/wdm_die.csv`
+are in µm from the centre of the 11.47 × 15.45 mm outline. Crosses on
+the label layer mark (±5400, ±7400) µm.
+
+![Five WDM channel spacings with standalone receivers, short and long links and straight references](docs/images/wdm_die.png)
+
+From south to north the five groups target channel spacings of 1, 2, 3,
+4 and 6 nm around 1310 nm. Each group has three rows. `M100`, `Z` and
+`P100` change the first receiver MZI's path imbalance by −100, 0 and
++100 nm. The transmitter stays fixed. Use TE light and a 7° fibre tilt.
+
+1. Start with `D4_REF500_in` and `D4_REF500_out`. This straight reference
+   matches the grating separation of the adjacent 500 µm bus links.
+2. Check the standalone `D4_RX_Z` as for the demultiplexer above.
+   On `D4_B500_Z`, launch 1304 nm at `tx2` on the west bank and read
+   `rx2` and its three neighbours on the east bank. Each bank has
+   four fibres numbered south to north at 127 µm pitch. A reciprocal
+   transmitter combines the inputs onto one strip feeding the receiver.
+3. Compare the shifted rows and repeat on `B2000` with `REF2000`.
+   Compare reference losses across the extra 1.5 mm to check propagation
+   loss. The straight model assumes zero loss.
+
+The checkout writes `build/wdm_channels.csv` with SAX predictions at
+each of the 120 nominal launches. Isolation is the target transmission
+minus the strongest unwanted transmission in dB. The model predicts
+over 31 dB for matched links and about 10–11 dB for shifted links.
+Sweep around each target to check fabrication shifts. CSPDK 2.2.0
+exports the die and port map only for this example.

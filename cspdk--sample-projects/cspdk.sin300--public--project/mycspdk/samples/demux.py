@@ -18,6 +18,7 @@ def demux(
     delta_length: float = 105.846,
     upper_delta_length: float = 53.024,
     lower_delta_length: float = 52.822,
+    fold_input: bool = True,
 ) -> gf.Component:
     """Interleave two channel pairs and separate each pair with another MZI.
 
@@ -26,6 +27,7 @@ def demux(
         delta_length: First-stage lower-arm excess length in µm.
         upper_delta_length: Upper second-stage imbalance in µm.
         lower_delta_length: Lower second-stage imbalance in µm.
+        fold_input: Route the input to the fifth grating. False exposes the west bus.
     """
     # Each excess length is divided between two straights on a 1 nm grid.
     grating_pitch = snap_to_grid2x(grating_pitch)
@@ -70,6 +72,10 @@ def demux(
         or c.dymax >= 2.5 * grating_pitch - grating.dysize / 2
     ):
         raise ValueError("Increase grating_pitch to clear the MZIs")
+
+    if not fold_input:
+        c.add_port("in", port=split.ports["o1"])
+        return c
 
     # Double back above the MZIs so the input has the same tilt as the outputs.
     bend = cells.bend_euler_no()

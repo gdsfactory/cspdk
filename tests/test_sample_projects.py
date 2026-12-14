@@ -36,13 +36,19 @@ EXAMPLES = {
         "sample_lidar",
         "transceiver_mzi",
     ),
-    "si220_student": (1.55, "mzi_die", "student_mzi"),
+    "si220_student": (1.55, "mzi_die", "student_mzi", "lab_die"),
     "si220_ebeam_event": (1.55, "ring_die"),
     "si340": (1.55, "thermal_mzi_die", "optical_hybrid", "hybrid_die"),
-    "si500": (1.55, "coupler_gap_sweep", "thermal_mzi_die", "lattice_filter"),
+    "si500": (
+        1.55,
+        "coupler_gap_sweep",
+        "thermal_mzi_die",
+        "lattice_filter",
+        "filter_bank",
+    ),
     "si_sus": (3.8, "loss_die", "absorption_sensor"),
     "sin200": (0.78, "visible_cutback", "splitter_tree", "phased_array", "visible_die"),
-    "sin300": (1.55, "heater_die", "demux"),
+    "sin300": (1.55, "heater_die", "demux", "wdm_die"),
 }
 
 # Expect each heated export even if a regression drops both the GDS and its map.
@@ -54,7 +60,7 @@ HEATERS = {
         "switch_test_die": 23,
     },
     "si340": {"thermal_mzi_die": 9},
-    "si500": {"thermal_mzi_die": 3},
+    "si500": {"thermal_mzi_die": 3, "filter_bank": 4},
     "sin300": {"heater_die": 12},
 }
 
@@ -122,6 +128,9 @@ def test_standalone_project(flavour: str, tmp_path: Path) -> None:
         "ge_on_si": "--spectrometer",
         "si340": "--hybrid-die",
         "sin200": "--visible-die",
+        "si220_student": "--lab-die",
+        "si500": "--filter-bank",
+        "sin300": "--wdm-die",
     }.get(flavour)
     if option:
         command.append(option)

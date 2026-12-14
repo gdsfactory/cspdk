@@ -1,4 +1,4 @@
-"""Export the SiN300 heater die or O-band demultiplexer."""
+"""Export the SiN300 heater die and optional O-band WDM structures."""
 
 import argparse
 import csv
@@ -48,12 +48,29 @@ def _write_layout(chip: gf.Component, destination: Path) -> None:
 
 
 def main(
-    output: Path = Path("build"), *, spectra: bool = False, demux: bool = False
+    output: Path = Path("build"),
+    *,
+    spectra: bool = False,
+    demux: bool = False,
+    wdm_die: bool = False,
 ) -> None:
     """Write the selected layouts, port maps and spectra."""
     PDK.activate()
     output.mkdir(parents=True, exist_ok=True)
     _write_layout(heater_die(), output / "heater_die.gds")
+    if wdm_die:
+        from mycspdk.samples.demux import HAS_MMI_MODEL
+        from mycspdk.samples.wdm_die import wdm_die as build_die
+        from mycspdk.samples.wdm_die import write_wdm_channels
+
+        die = build_die()
+        _write_layout(die, output / "wdm_die.gds")
+        if HAS_MMI_MODEL:
+            channels = output / "wdm_channels.csv"
+            write_wdm_channels(die, channels)
+            print(channels)
+        else:
+            print("Use the CSPDK checkout to also generate wdm_channels.csv.")
     if demux:
         from mycspdk.samples.demux import demux as build_demux
         from mycspdk.samples.demux import write_demux_spectrum
@@ -86,5 +103,10 @@ if __name__ == "__main__":
         action="store_true",
         help="Also export the 1×4 O-band demultiplexer and its simulated spectra.",
     )
+    parser.add_argument(
+        "--wdm-die",
+        action="store_true",
+        help="Also export the 55-site WDM die, fibre map and modelled channels.",
+    )
     args = parser.parse_args()
-    main(args.output, spectra=args.spectra, demux=args.demux)
+    main(args.output, spectra=args.spectra, demux=args.demux, wdm_die=args.wdm_die)

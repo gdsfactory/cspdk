@@ -1,4 +1,4 @@
-"""Export both Si500 dies and their fibre and probe coordinates."""
+"""Export Si500 layouts and their fibre and probe coordinates."""
 
 import argparse
 import csv
@@ -10,7 +10,9 @@ from mycspdk.samples.coupler_gap_sweep import coupler_gap_sweep, write_measureme
 from mycspdk.samples.thermal_mzi_die import thermal_mzi_die
 
 
-def main(output: Path = Path("build"), *, lattice: bool = False) -> None:
+def main(
+    output: Path = Path("build"), *, lattice: bool = False, filter_bank: bool = False
+) -> None:
     """Write GDS and port maps in µm relative to each layout origin."""
     PDK.activate()
     output.mkdir(parents=True, exist_ok=True)
@@ -19,6 +21,10 @@ def main(output: Path = Path("build"), *, lattice: bool = False) -> None:
         from mycspdk.samples.lattice_filter import lattice_filter, write_spectra
 
         factories.append(lattice_filter)
+    if filter_bank:
+        from mycspdk.samples import filter_bank as bank
+
+        factories.append(bank.filter_bank)
     for factory in factories:
         chip = factory()
         layout = chip.write_gds(output / f"{factory.__name__}.gds")
@@ -34,6 +40,10 @@ def main(output: Path = Path("build"), *, lattice: bool = False) -> None:
         if factory is coupler_gap_sweep:
             paths = output / "coupler_paths.csv"
             write_measurements(chip, paths)
+            print(paths)
+        elif filter_bank and factory is bank.filter_bank:
+            paths = output / "filter_bank_paths.csv"
+            bank.write_filter_paths(chip, paths)
             print(paths)
     if lattice:
         write_spectra(output)
@@ -53,5 +63,10 @@ if __name__ == "__main__":
         action="store_true",
         help="Also export the two-stage lattice filter and its simulated spectra.",
     )
+    parser.add_argument(
+        "--filter-bank",
+        action="store_true",
+        help="Also export four heated MZIs, two passive lattices and their measurement map.",
+    )
     args = parser.parse_args()
-    main(args.output, lattice=args.lattice)
+    main(args.output, lattice=args.lattice, filter_bank=args.filter_bank)

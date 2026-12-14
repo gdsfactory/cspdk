@@ -45,6 +45,7 @@ def lattice_filter(
     outer_length: float = 2.134,
     middle_length: float = 9.673,
     leg_length: float = 3.860,
+    with_gratings: bool = True,
 ) -> gf.Component:
     """Connect three directional couplers through two identical delay stages.
 
@@ -53,6 +54,7 @@ def lattice_filter(
         outer_length: Parallel length in µm of the first and last coupler.
         middle_length: Parallel length in µm of the shared coupler.
         leg_length: Length in µm of each vertical straight in the upper arms.
+        with_gratings: Set false to expose o1–o4 for routing on a packaging die.
     """
     if not 0.200 <= gap <= 0.400:
         raise ValueError("Use a gap between 0.200 and 0.400 µm")
@@ -74,6 +76,13 @@ def lattice_filter(
         upper.connect("o1", previous.ports["o3"])
         previous = c.add_ref(coupler, name=f"dc{stage + 1}")
         previous.connect("o1", lower.ports["o2"])
+
+    if not with_gratings:
+        for name in ("o1", "o2"):
+            c.add_port(name, port=first.ports[name])
+        for name in ("o3", "o4"):
+            c.add_port(name, port=previous.ports[name])
+        return c
 
     # Spread 4 µm coupler pitch to two 127 µm fibre arrays.
     for name, port, offset in (

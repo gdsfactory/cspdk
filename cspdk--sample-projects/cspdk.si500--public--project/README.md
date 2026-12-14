@@ -61,3 +61,37 @@ supermodes including the curved approaches, 0.3 dB assumed loss per
 coupler, lossless guides and a Gaussian grating response. Stay within
 200–400 nm gaps and 1500–1600 nm wavelengths. The predicted notch depth
 is sensitive to fabrication variation and has no wafer calibration.
+
+## Tunable filter bank
+
+```bash
+uv run --project ../.. python -m mycspdk --filter-bank
+```
+
+The [filter bank](mycspdk/samples/filter_bank.py) adds `build/filter_bank.gds`
+to the default exports. Its 11.47 × 4.9 mm die holds four independently heated
+MZIs and two passive two-stage lattices. `filter_bank.csv` gives the fibre
+and probe centres in µm. `filter_bank_paths.csv` maps each launch to its
+outputs, pads, arm imbalance per stage and estimated free spectral range
+(FSR) near 1550 nm. The estimate uses λ²/(n<sub>g</sub> ΔL) with group index 3.881.
+
+![Si500 filter bank with independent heaters and passive lattice filters](docs/images/filter_bank.png)
+
+| Filter | West inputs | East outputs | Pads | ΔL per stage (µm) | FSR (nm) |
+| --- | --- | --- | --- | ---: | ---: |
+| L1 | W1, W2 | E1, E2 | — | 64.8 | 9.55 |
+| L2 | W3, W4 | E3, E4 | — | 129.6 | 4.78 |
+| H1 | W5, W6 | E5, E6 | N4, N5 | 32.4 | 19.11 |
+| H2 | W7, W8 | E7, E8 | N11, N12 | 64.8 | 9.55 |
+| H3 | W9, W10 | E9, E10 | N18, N19 | 129.6 | 4.78 |
+| H4 | W11, W12 | E11, E12 | N25, N26 | 259.2 | 2.39 |
+
+Align on the outer loopbacks and measure the straight references W0 to E0
+and W13 to E13. Launch TE light into one input at a time and sweep both
+outputs with the heaters off. Compare H2 with L1 and H3 with L2 to see how
+a second stage changes the passband at similar fringe spacing.
+
+Track one MZI minimum while tuning its pad pair within independently
+established limits. A shift of half the measured FSR corresponds to about
+π radians of differential phase. Record voltage and current separately.
+The sample has no calibrated heater power or temperature model.
