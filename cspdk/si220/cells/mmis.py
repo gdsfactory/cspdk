@@ -7,24 +7,14 @@ from gdsfactory.typings import CrossSectionSpec
 
 from cspdk._cells import _mmi
 from cspdk.si220._schematic import mmi1x2_schematic, mmi2x2_schematic
-from cspdk.si220.tech import LAYER, TECH, get_band, is_rib
-
-# Foundry defaults, keyed by (ports, band, rib): (MMI length, gap between the
-# access tapers at the MMI body). From the SOI220_{band}_TE_{kind}_{1x2,2x2}_MMI
-# cells of references/october-2026/CORNERSTONE-MPW-Run-50-GDSII-Template.gds and
-# the 50th-call Standard Components PDF (pp. 8, 9, 15, 16, 39, 40, 43, 44).
-_MMI_DEFAULTS: dict[tuple[str, str, bool], tuple[float, float]] = {
-    ("1x2", "cband", False): (31.8, 1.64),
-    ("1x2", "cband", True): (32.7, 1.64),
-    ("1x2", "oband", False): (40.1, 1.55),
-    ("1x2", "oband", True): (40.8, 1.55),
-    ("2x2", "cband", False): (42.5, 0.53),
-    ("2x2", "cband", True): (44.8, 0.53),
-    ("2x2", "oband", False): (53.5, 0.53),
-    ("2x2", "oband", True): (55.0, 0.53),
-}
-# Rib MMIs end in a straight so the ports sit in a full rib cross-section.
-_LENGTH_STRAIGHT_RIB = 5.0
+from cspdk.si220.tech import (
+    _LENGTH_STRAIGHT_RIB,
+    _MMI_DEFAULTS,
+    LAYER,
+    TECH,
+    get_band,
+    is_rib,
+)
 
 
 def _defaults(

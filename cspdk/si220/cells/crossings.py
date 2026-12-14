@@ -116,10 +116,10 @@ def crossing_rib(
 ) -> gf.Component:
     """Return the foundry rib waveguide crossing for the cross-section's band.
 
-    The same geometry as ``crossing`` with a rib cross-section.
+    The default is rib. An explicit strip selection draws a strip crossing.
 
     Args:
-        cross_section: rib C- or O-band cross-section.
+        cross_section: strip or rib, C- or O-band cross-section.
         length_straight: Additional straight length in µm at each of the four ports.
     """
     return crossing(cross_section=cross_section, length_straight=length_straight)

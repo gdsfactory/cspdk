@@ -230,6 +230,16 @@ def xs_n520(
     return xs
 
 
+def xs_n520_350(width=NITRIDE_LONG_WIDTH, **kwargs) -> gf.CrossSection:
+    """350 nm guide used by the 520 nm long-route tapers."""
+    return xs_n520(width=width, **kwargs)
+
+
+def xs_n520_360(width=0.36, **kwargs) -> gf.CrossSection:
+    """360 nm guide used for the visible cutback and splitter tree."""
+    return xs_n520(width=width, **kwargs)
+
+
 def metal_routing(width=10.0, **kwargs) -> gf.CrossSection:
     """Returns metal routing cross-section."""
     kwargs["layer"] = kwargs.get("layer", LAYER.PAD)

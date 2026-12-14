@@ -13,20 +13,23 @@ settings, not ``info["length"]``. No bend radiation loss is modelled.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 import jax.numpy as jnp
 import sax
+from gdsfactory.typings import ComponentSpec
 from numpy.typing import NDArray
 
 from cspdk._models import (
     _ONE_DB_PER_FWHM,
+    WaveguideSpec,
     _bend_s_length,
     _euler_length,
     _grating_model,
     _sdict_models,
     _straight_model,
     _supported_response,
+    _waveguide_spec,
 )
 from cspdk.si220_ebeam_event.tech import GRATING_TEMPLATE, TECH, nm
 
@@ -47,9 +50,21 @@ COUPLER_COUPLING = 0.5
 COUPLER_RING_COUPLING = 0.1
 
 
-def _transmission(wl: Float, length: Float, loss: float) -> Float:
+def _rib_spec(cross_section: WaveguideSpec, radius: float | None = None):
+    """Resolve routing overrides without applying the rib index to another profile."""
+    try:
+        return _waveguide_spec(cross_section, radius)
+    except ValueError:
+        return "", radius
+
+
+def _transmission(
+    wl: Float, length: Float, loss: float, cross_section: WaveguideSpec
+) -> Float:
     """Complex field transmission of the rib waveguide over ``length`` um."""
-    return straight(wl=wl, length=length, loss=loss)["o1", "o2"]
+    return straight(wl=wl, length=length, loss=loss, cross_section=cross_section)[
+        "o1", "o2"
+    ]
 
 
 def _coupler_sdict(through: Float, cross: Float) -> sax.SDict:
@@ -77,7 +92,8 @@ def straight(
     wl: Float = WL0,
     length: float = 10.0,
     loss: float = LOSS_DB_CM,
-    cross_section: str = "rib",
+    width: Float | None = TECH.width_rib,
+    cross_section: WaveguideSpec = "rib",
 ) -> sax.SDict:
     """Returns the S-matrix of a straight rib waveguide.
 
@@ -85,15 +101,18 @@ def straight(
         wl: Wavelength in um.
         length: Length of the waveguide in um.
         loss: Propagation loss in dB/cm.
+        width: Only the nominal 450 nm rib is supported.
         cross_section: Cross section of the waveguide (only rib exists).
     """
-    del cross_section
+    profile, _ = _rib_spec(cross_section)
+    width = TECH.width_rib if width is None else width
+    valid = (profile == "rib") & (jnp.asarray(width) == TECH.width_rib)
     return _straight_model(
         wl=jnp.asarray(wl),
         length=length,
         loss_dB_cm=loss,
         wl0=WL0,
-        neff=NEFF,
+        neff=jnp.where(valid, NEFF, jnp.nan),
         ng=NG,
     )
 
@@ -109,7 +128,8 @@ def bend_circular(
     radius: float | None = None,
     angle: float = 90.0,
     loss: float = LOSS_DB_CM,
-    cross_section: str = "rib",
+    width: Float | None = TECH.width_rib,
+    cross_section: WaveguideSpec = "rib",
 ) -> sax.SDict:
     """Returns the S-matrix of a circular bend.
 
@@ -118,11 +138,15 @@ def bend_circular(
         radius: Centre-line radius in um (defaults to the 25 um rib radius).
         angle: Bend angle in degrees.
         loss: Propagation loss in dB/cm.
+        width: Only the nominal 450 nm rib is supported.
         cross_section: Cross section of the bend.
     """
+    cross_section, radius = _rib_spec(cross_section, radius)
     radius = TECH.radius_rib if radius is None else radius
     length = radius * jnp.deg2rad(jnp.abs(angle))
-    return straight(wl=wl, length=length, loss=loss, cross_section=cross_section)
+    return straight(
+        wl=wl, length=length, loss=loss, width=width, cross_section=cross_section
+    )
 
 
 def bend_euler(
@@ -132,7 +156,8 @@ def bend_euler(
     angle: float = 90.0,
     p: float = 0.5,
     loss: float = LOSS_DB_CM,
-    cross_section: str = "rib",
+    width: Float | None = TECH.width_rib,
+    cross_section: WaveguideSpec = "rib",
 ) -> sax.SDict:
     """Returns the S-matrix of an Euler bend.
 
@@ -142,10 +167,13 @@ def bend_euler(
         angle: Bend angle in degrees.
         p: Fraction of the bend that is an Euler curve.
         loss: Propagation loss in dB/cm.
+        width: Only the nominal 450 nm rib is supported.
         cross_section: Cross section of the bend.
     """
     length = _euler_length(radius, angle, p)
-    return straight(wl=wl, length=length, loss=loss, cross_section=cross_section)
+    return straight(
+        wl=wl, length=length, loss=loss, width=width, cross_section=cross_section
+    )
 
 
 def bend_s(
@@ -153,7 +181,7 @@ def bend_s(
     wl: Float = WL0,
     size: tuple[float, float] = (50.0, 5.0),
     loss: float = LOSS_DB_CM,
-    cross_section: str = "rib",
+    cross_section: WaveguideSpec = "rib",
 ) -> sax.SDict:
     """Returns the S-matrix of a Bezier S-bend.
 
@@ -181,7 +209,7 @@ def coupler(
     dy: float = 3.5,
     coupling: float = COUPLER_COUPLING,
     loss: float = LOSS_DB_CM,
-    cross_section: str = "rib",
+    cross_section: WaveguideSpec = "rib",
 ) -> sax.SDict:
     """Returns the S-matrix of a directional coupler (placeholder coupling).
 
@@ -198,12 +226,29 @@ def coupler(
         loss: Propagation loss in dB/cm.
         cross_section: Cross section of the coupler.
     """
-    del cross_section
     offset = (dy - gap - TECH.width_rib) / 2
-    arm = _transmission(wl, length + 2 * _bend_s_length(dx, offset), loss)
+    arm = _transmission(
+        wl, length + 2 * _bend_s_length(dx, offset), loss, cross_section
+    )
     return _coupler_sdict(
         through=jnp.sqrt(1 - coupling) * arm, cross=1j * jnp.sqrt(coupling) * arm
     )
+
+
+def _ring_turn_length(bend: ComponentSpec, radius: Float) -> Float:
+    """Resolve the event quarter turns, including saved Euler fractions."""
+    settings = {}
+    if isinstance(bend, Mapping):
+        settings = bend.get("settings", {})
+        bend = bend.get("component") or bend.get("function")
+    if not isinstance(bend, str):
+        bend = getattr(bend, "__name__", None)
+    if bend == "bend_circular" and not settings:
+        return jnp.pi * radius / 2
+    if bend == "bend_euler" and settings.keys() <= {"p"}:
+        p = settings.get("p", 0.5)
+        return jnp.where((p >= 0) & (p <= 1), _euler_length(radius, 90.0, p), jnp.nan)
+    return jnp.nan
 
 
 def coupler_ring(
@@ -212,13 +257,14 @@ def coupler_ring(
     radius: float = TECH.radius_rib,
     length_x: float = 4.0,
     length_extension: float | None = None,
+    bend: ComponentSpec = "bend_circular",
     coupling: float = COUPLER_RING_COUPLING,
     loss: float = LOSS_DB_CM,
-    cross_section: str = "rib",
+    cross_section: WaveguideSpec = "rib",
 ) -> sax.SDict:
     """Returns the S-matrix of a ring coupler (placeholder coupling).
 
-    Bus o1 to o4; ring ports o2 and o3 at the ends of the quarter-circle bends.
+    Bus o1 to o4; ring ports o2 and o3 at the ends of the quarter turns.
     Each bus extension contributes propagation up to its port.
 
     Args:
@@ -226,24 +272,24 @@ def coupler_ring(
         radius: Ring bend radius in um.
         length_x: Length of the straight coupling section in um.
         length_extension: Bus length per end in um. Defaults to radius + 5.
+        bend: Circular or Euler quarter turn, as drawn by the ring coupler.
         coupling: Power coupling ratio between bus and ring (0 to 1).
         loss: Propagation loss in dB/cm.
         cross_section: Cross section of the coupler.
     """
-    del cross_section
     if length_extension is None:
         length_extension = radius + 5.0
-    bus = _transmission(wl, length_extension, loss)
-    t = _transmission(wl, length_x, loss)
-    bend = _transmission(wl, jnp.pi * radius / 2, loss)
+    bus = _transmission(wl, length_extension, loss, cross_section)
+    t = _transmission(wl, length_x, loss, cross_section)
+    turn = _transmission(wl, _ring_turn_length(bend, radius), loss, cross_section)
     tau = jnp.sqrt(1 - coupling) * t
     kappa = 1j * jnp.sqrt(coupling) * t
     return sax.reciprocal(
         {
             ("o1", "o4"): bus * tau * bus,
-            ("o1", "o3"): bus * kappa * bend,
-            ("o2", "o4"): bend * kappa * bus,
-            ("o2", "o3"): bend * tau * bend,
+            ("o1", "o3"): bus * kappa * turn,
+            ("o2", "o4"): turn * kappa * bus,
+            ("o2", "o3"): turn * tau * turn,
         }
     )
 

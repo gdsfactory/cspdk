@@ -41,6 +41,21 @@ def test_ring_die_passes_event_rules() -> None:
     assert check(design) == []
 
 
+@pytest.mark.parametrize("gap,radius", [(0.2, 124.05), (0.25, 124.025), (0.3, 124.0)])
+def test_ring_loopback_clearance(gap, radius):
+    """Allow exactly 200 nm of edge clearance, and reject tighter spacing."""
+    wg = ring_die(gap=gap, radius=radius).get_region(LAYER.WG, merge=True)
+    assert sum(polygon.holes() for polygon in wg.each()) == 1
+    with pytest.raises(ValueError, match="loopback"):
+        ring_die(gap=gap, radius=radius + 0.001)
+
+
+def test_ring_loopback_collision():
+    """The ring cannot cross the straight reference on the next row."""
+    with pytest.raises(ValueError, match="loopback"):
+        ring_die(radius=150)
+
+
 @pytest.fixture(scope="module")
 def export(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Build the example once and inspect both output files."""

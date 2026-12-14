@@ -16,6 +16,7 @@ import gdsfactory as gf
 import numpy as np
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec, LayerSpec, Size
 
+from cspdk._cells import _resolve_taper_port, _taper
 from cspdk._checks import check_radius
 from cspdk.si_sus._schematic import (
     bend_circular_schematic,
@@ -363,6 +364,7 @@ def bend_circular(
     return _replace_slots(base, _curved_slots(path.points, base.info["width"]))
 
 
+@_resolve_taper_port
 @gf.cell(tags=["cells"], schematic_function=taper_schematic)
 def taper(
     length: float = 10.0,
@@ -380,17 +382,11 @@ def taper(
     Args:
         length: the length of the taper.
         width1: the input width of the taper.
-        width2: the output width of the taper (if not given, use port).
-        port: the port (with certain width) to taper towards (if not given, use width2).
+        width2: the output width of the taper (defaults to width1).
+        port: optional port that sets the input width.
         cross_section: a cross section or its name or a function generating a cross section.
     """
-    base = gf.c.taper(
-        length=length,
-        width1=width1,
-        width2=width2,
-        port=port,
-        cross_section=_core_cross_section(cross_section),
-    )
+    base = _taper(length, width1, width2, _core_cross_section(cross_section))
     w1, w2 = base.info["width1"], base.info["width2"]
     _check_suspended_width(w1)
     _check_suspended_width(w2)

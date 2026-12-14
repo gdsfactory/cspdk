@@ -53,62 +53,73 @@ contain assumed DC conductivities for exploratory extraction only.
 CORNERSTONE film data are [still needed](https://github.com/gdsfactory/cspdk/issues/458).
 These cards do not change the circuit models.
 
+### Updating saved coupler simulations from 2.2.0
+
+For an existing layout, extract a fresh netlist to pick up the drawn gap,
+coupling length and bends. For saved SAX calls, keep `wl` in µm and pass
+the other settings by keyword. Apply these changes only to couplers.
+
+| Models | Changes to saved settings |
+| --- | --- |
+| Si220 `coupler`, `coupler_strip`, `coupler_rib`, `directional_coupler`, `directional_coupler_no_phase` | Remove `width=1.0` if it came from the old model defaults. The fit uses 0.45 µm in C-band and 0.40 µm in O-band. A real 1 µm guide is outside the fit and returns `NaN`. |
+| Si340 `coupler_sc`, `coupler_so`, `coupler_rc`, Si500 `coupler_rc`, SiN300 `coupler_nc`, `coupler_no` | Remove `wl0`, `fwhm`, `shift`, `loss_dB_cross`, `loss_dB_thru`, `splitting_ratio_cross` and `splitting_ratio_thru`. Keep `loss_dB` for common excess loss. |
+| SiN200 `coupler`, `coupler_n520`, `coupler_n638`, `coupler_n780` | Remove `fwhm`. |
+
+For older Si220 settings such as `cross_section="strip"`, select the
+profile used by the layout, for example `strip_oband` for a 400 nm O-band
+strip at 1.30 µm. Recheck the output powers. The new models predict the
+split from geometry and wavelength. A manually fitted split or bandwidth
+has no direct equivalent.
+
 ## Sample projects
 
-Use Python 3.12 and uv. For the current designs, run these commands from
-a sample directory inside the CSPDK checkout. The checkout supplies the
-Student PDK, December e-beam rules, Si340 rib router and Ge-on-Si models
-that are missing from the 2.2.0 wheel.
+Choose a [sample folder](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/)
+and run these commands **from that folder** with Python 3.12 and uv.
+The first builds the default layouts and measurement tables in `build/`.
+Append a flag from the table for the application, or `--help` for all options.
 
 ```bash
 uv run --project ../.. python -m mycspdk
 uv run --project ../.. --extra dev python -m pytest -q
 ```
 
-The commands use the checkout while writing to the sample's `build/`
-directory. If you downloaded a standalone project, `uv run python -m mycspdk`
-uses the published version pinned in its `pyproject.toml`. The Student and
-December e-beam projects require the checkout until the next release.
+| Project | Export option | Open in `mycspdk/` | What to try |
+| --- | --- | --- | --- |
+| [Si220](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si220--public--project/) | `--all` | `mzi_heater_sweep.gsch` | Sweep 0–40 mA in **Advanced → DC** and watch the two outputs exchange power. The export includes a 1×16 switch and 46 probe pads. |
+| [Si340](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si340--public--project/) | `--hybrid` | `optical_hybrid.gsch` | Compare the four outputs during an I/Q phase scan. Use `--hybrid-die` for 48 hybrids and 12 reference banks. |
+| [Si500](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si500--public--project/) | `--lattice` | `lattice_filter.gsch` | Sweep 1.535–1.565 µm and compare three coupler gaps in the exported spectra. Use `--filter-bank` for four heated MZIs and two passive lattices. |
+| [SiN200](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.sin200--public--project/) | `--array` | `phased_array.gsch` | Compare eight emitters at 638 nm. Try `--array 780` or use `--visible-die` for 64 sites across all three bands. |
+| [SiN300](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.sin300--public--project/) | `--demux` | `demux.gsch` | Set the sweep to 1.302–1.318 µm and find the peak of each of four channels. Use `--wdm-die` to compare five channel spacings and two bus lengths. |
+| [Suspended Si](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si_sus--public--project/) | `--sensor` | `absorption_sensor.gsch` | Use the short and long paths to recover an illustrative absorption line at 3810 nm. |
+| [Ge-on-Si](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.ge_on_si--public--project/) | `--spectrometer` | `spectrometer.gsch` | Compare rows 0 and 17 over 3.7–3.9 µm, then reconstruct a synthetic spectrum from all 18 rows. |
+| [Student SOI](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si220_student--public--project/) | `--lab-die` | `delay.gsch` | Compare splitter ratios, MZI fringes, ring resonances and cutback loss across 12 sites. |
+| [E-beam event](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si220_ebeam_event--public--project/) | Default | `ring_through.gsch` | Locate a through-port resonance and find the loopback on the exposure test die. |
 
-For GDSFactory+ v2, open **one sample folder** in a new window. Each
-sample has its own `pyproject.toml` and package named `mycspdk`. From the
-repository root the editor can mistake the sample folder name for part
-of a Python import and omit components from the sidebar.
+### Open a sample in GDSFactory+ v2
 
-To try Si220 with the checkout, run this from the repository root.
+Open **one sample folder per window**. Each has its own PDK settings and
+a package named `mycspdk`. Opening the repository root can mix up the
+component libraries. To use the checkout in the editor, run these commands
+in the sample folder. Keep the resulting editable dependency and lockfile
+changes local.
 
 ```bash
-cd cspdk--sample-projects/cspdk.si220--public--project
 uv add --editable ../..
 code -n .
 ```
 
-Search for `transceiver_mzi` in the component sidebar or open
-`mycspdk/mzi_heater_sweep.gsch`. The editable install changes the sample's
-`pyproject.toml` and lockfile locally. Keep that path out of standalone copies.
+Use **Select PDK** to match the sample folder, then **Reload Schematic**
+if symbols appear as dashed boxes or SAX reports a missing model.
+For instance, the heated MZI needs `cspdk.si220` and the edge-coupled MZI
+needs `cspdk.ge_on_si`. Use **Refresh GDS** to update layer names and the
+four-corner fit button in Mosaic to show the whole circuit.
 
-GDSFactory+ v2 uses the selected PDK to name layers in the layout viewer.
-If a Si220 layout shows only `3/0`, use **Select PDK** to choose
-`cspdk.si220`, then **Refresh GDS**. Si220 uses `WG` on `3/0`.
-Ge-on-Si uses `WG` on `303/0`.
-
-Open `build/` for the layouts and measurement tables. Use `--help` to see
-project options without writing any files. The project README explains
-what to measure.
-For an optional exercise in diagnosing faulty wiring, see the
+Standalone copies use `uv run python -m mycspdk` and the version in their
+`pyproject.toml`. CSPDK 2.2.0 predates Student SOI, the December e-beam
+rules, Si340 rib routing and several Ge-on-Si and SiN200 models.
+Use the checkout for the full examples. The project READMEs explain the
+measurements and model assumptions. For a wiring exercise, see the
 [Si220 LVS workshop](https://github.com/gdsfactory/cspdk/tree/main/training/lvs_examples/).
-
-| Platform | Example |
-| --- | --- |
-| [Si220](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si220--public--project/) | Heated MZI. Use `--all` for a half die with a 1×16 switch, phased array, references and 46 probe pads |
-| [Si340](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si340--public--project/) | Heated interferometers and passive references on a half die |
-| [Si500](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si500--public--project/) | Coupler gap sweep and matched passive and heated interferometers with routed pads |
-| [SiN200](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.sin200--public--project/) | 1×8 splitter at 520 nm and cutbacks at 520, 638 and 780 nm |
-| [SiN300](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.sin300--public--project/) | Compare 0.9 and 2 µm heater filaments in both bands |
-| [Suspended Si](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si_sus--public--project/) | Separate propagation loss from bend loss with twelve paths |
-| [Ge-on-Si](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.ge_on_si--public--project/) | Edge-coupled MZI with simulated transmission at 3.7–3.9 µm, cutback and experimental coupler dies |
-| [Student SOI](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si220_student--public--project/) | Edit the MZI delay in `delay.gsch` and compare both die rows with a straight reference |
-| [E-beam event](https://github.com/gdsfactory/cspdk/tree/main/cspdk--sample-projects/cspdk.si220_ebeam_event--public--project/) | Ring die with a loopback and exposure checks |
 
 ## Installation
 

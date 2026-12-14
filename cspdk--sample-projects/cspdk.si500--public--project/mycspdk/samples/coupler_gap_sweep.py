@@ -1,6 +1,7 @@
 """Measure directional couplers on the Si500 grating-coupled packaging die."""
 
 import csv
+from math import isfinite, sqrt
 from pathlib import Path
 
 import gdsfactory as gf
@@ -108,6 +109,19 @@ def write_measurements(chip: gf.Component, path: Path) -> None:
             for launch, other in ((lower, upper), (upper, lower)):
                 ports = (f"W{launch}", f"E{launch}", f"E{other}")
                 writer.writerow(("coupler", *ports, gap_nm, settings.length, xs))
+
+
+def cross_fraction(
+    through_1: float, cross_1: float, through_2: float, cross_2: float
+) -> float:
+    """Estimate a symmetric coupler's split from two launches in linear power."""
+    powers = (through_1, cross_1, through_2, cross_2)
+    if not all(isfinite(p) and p > 0 for p in powers):
+        raise ValueError("Use finite, positive dark-subtracted powers.")
+    # Each geometric mean includes both launch gains and both collection gains.
+    through = sqrt(through_1) * sqrt(through_2)
+    cross = sqrt(cross_1) * sqrt(cross_2)
+    return cross / (through + cross)
 
 
 if __name__ == "__main__":

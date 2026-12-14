@@ -10,11 +10,13 @@ from cspdk.sin200 import LAYER, PDK, cells, tech
 @gf.cell
 def visible_cutback(
     arm_lengths_mm: tuple[float, ...] = (1, 3, 5, 7, 9),
+    with_frame: bool = True,
 ) -> gf.Component:
     """Group equal-bend cutbacks by wavelength, with the shortest as reference.
 
     Args:
         arm_lengths_mm: distances to the U-turn in mm, in increasing order.
+        with_frame: Include the die outline for a standalone coupon.
     """
     if not 2 <= len(arm_lengths_mm) <= 8 or any(
         b <= a for a, b in pairwise(arm_lengths_mm)
@@ -25,7 +27,9 @@ def visible_cutback(
 
     c = gf.Component()
     paths = []
-    frame = c << cells.die_frame()
+    frame = cells.die_frame()
+    if with_frame:
+        c.add_ref(frame)
     x = frame.dxmin + 500
     for band, wavelength in enumerate((520, 638, 780)):
         grating = gf.get_component(f"grating_coupler_rectangular_n{wavelength}")

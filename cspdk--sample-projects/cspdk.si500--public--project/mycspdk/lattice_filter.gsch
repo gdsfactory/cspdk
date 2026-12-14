@@ -1,0 +1,1884 @@
+{
+  "E1": {
+    "attached_port": {
+      "component_id": "gc_E1",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "E1",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_E1"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 40,
+    "y": 5
+  },
+  "E2": {
+    "attached_port": {
+      "component_id": "gc_E2",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "E2",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_E2"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 40,
+    "y": -1
+  },
+  "W1": {
+    "attached_port": {
+      "component_id": "gc_W1",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "W1",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_W1"
+    },
+    "type": "port",
+    "x": -14,
+    "y": 5
+  },
+  "W2": {
+    "attached_port": {
+      "component_id": "gc_W2",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "W2",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_W2"
+    },
+    "type": "port",
+    "x": -14,
+    "y": -1
+  },
+  "dc1": {
+    "bbox_height": 24.45,
+    "bbox_width": 52.134,
+    "bbox_xmin": -25.0,
+    "bbox_ymin": -11.825,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 1.067,
+    "irl_y": -0.4,
+    "model": "cspdk.si500.cells.coupler",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        2
+      ],
+      "model": "cspdk.si500.cells.coupler",
+      "ports": [
+        {
+          "name": "o2",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o4",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 2
+        }
+      ],
+      "size": 4
+    },
+    "name": "dc1",
+    "nets": {
+      "o1": "n6",
+      "o2": "n5",
+      "o3": "n7",
+      "o4": "n8"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -16.067,
+        "irl_ry": 2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -16.067,
+        "irl_ry": -2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 16.067,
+        "irl_ry": -2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 16.067,
+        "irl_ry": 2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o4",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "gap": 0.35,
+      "length": 2.134
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 0,
+    "y": 0
+  },
+  "dc2": {
+    "bbox_height": 24.45,
+    "bbox_width": 59.673,
+    "bbox_xmin": -25.0,
+    "bbox_ymin": -11.825,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 156.9705,
+    "irl_y": -0.4,
+    "model": "cspdk.si500.cells.coupler",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        2
+      ],
+      "model": "cspdk.si500.cells.coupler",
+      "ports": [
+        {
+          "name": "o2",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o4",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 2
+        }
+      ],
+      "size": 4
+    },
+    "name": "dc2",
+    "nets": {
+      "o1": "n10",
+      "o2": "n9",
+      "o3": "n11",
+      "o4": "n12"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -19.8365,
+        "irl_ry": 2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -19.8365,
+        "irl_ry": -2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 19.8365,
+        "irl_ry": -2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 19.8365,
+        "irl_ry": 2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o4",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "gap": 0.35,
+      "length": 9.673
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 12,
+    "y": 0
+  },
+  "dc3": {
+    "bbox_height": 24.45,
+    "bbox_width": 52.134,
+    "bbox_xmin": -25.0,
+    "bbox_ymin": -11.825,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 312.874,
+    "irl_y": -0.4,
+    "model": "cspdk.si500.cells.coupler",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        2
+      ],
+      "model": "cspdk.si500.cells.coupler",
+      "ports": [
+        {
+          "name": "o2",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o4",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 2
+        }
+      ],
+      "size": 4
+    },
+    "name": "dc3",
+    "nets": {
+      "o1": "n14",
+      "o2": "n13",
+      "o3": "n15",
+      "o4": "n16"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -16.067,
+        "irl_ry": 2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -16.067,
+        "irl_ry": -2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 16.067,
+        "irl_ry": -2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 16.067,
+        "irl_ry": 2.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o4",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "gap": 0.35,
+      "length": 2.134
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 24,
+    "y": 0
+  },
+  "delay1": {
+    "bbox_height": 64.31,
+    "bbox_width": 125.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -5.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 74.634,
+    "irl_y": -29.33,
+    "model": "mycspdk.samples.lattice_filter.lattice_delay",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "mycspdk.samples.lattice_filter.lattice_delay",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "delay1",
+    "nets": {
+      "o1": "n7",
+      "o2": "n9"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -57.5,
+        "irl_ry": 26.93,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 62.5,
+        "irl_ry": 26.93,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "leg_length": 3.86
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 6,
+    "y": -2
+  },
+  "delay2": {
+    "bbox_height": 64.31,
+    "bbox_width": 125.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -5.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 234.307,
+    "irl_y": -29.33,
+    "model": "mycspdk.samples.lattice_filter.lattice_delay",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "mycspdk.samples.lattice_filter.lattice_delay",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "delay2",
+    "nets": {
+      "o1": "n11",
+      "o2": "n13"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -57.5,
+        "irl_ry": 26.93,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 62.5,
+        "irl_ry": 26.93,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "leg_length": 3.86
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 18,
+    "y": -2
+  },
+  "fanout_E1": {
+    "bbox_height": 71.95,
+    "bbox_width": 190.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -66.725,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 418.941,
+    "irl_y": 32.35,
+    "model": "cspdk.si500.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "fanout_E1",
+    "nets": {
+      "o1": "n16",
+      "o2": "n19"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -90.0,
+        "irl_ry": -30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 90.0,
+        "irl_ry": 30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "size": [
+        180,
+        -61.5
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 30,
+    "y": 4
+  },
+  "fanout_E2": {
+    "bbox_height": 71.95,
+    "bbox_width": 190.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -5.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 418.941,
+    "irl_y": -33.15,
+    "model": "cspdk.si500.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "fanout_E2",
+    "nets": {
+      "o1": "n15",
+      "o2": "n20"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -90.0,
+        "irl_ry": 30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 90.0,
+        "irl_ry": -30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "size": [
+        180,
+        61.5
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 30,
+    "y": -2
+  },
+  "fanout_W1": {
+    "bbox_height": 71.95,
+    "bbox_width": 190.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -5.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 180.0,
+    "irl_x": -105.0,
+    "irl_y": 32.35,
+    "model": "cspdk.si500.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "fanout_W1",
+    "nets": {
+      "o1": "n6",
+      "o2": "n17"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -90.0,
+        "irl_ry": 30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 90.0,
+        "irl_ry": -30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "size": [
+        180,
+        61.5
+      ]
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": -6,
+    "y": 4
+  },
+  "fanout_W2": {
+    "bbox_height": 71.95,
+    "bbox_width": 190.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -66.725,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 180.0,
+    "irl_x": -105.0,
+    "irl_y": -33.15,
+    "model": "cspdk.si500.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "fanout_W2",
+    "nets": {
+      "o1": "n5",
+      "o2": "n18"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -90.0,
+        "irl_ry": -30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 90.0,
+        "irl_ry": 30.75,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "size": [
+        180,
+        -61.5
+      ]
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": -6,
+    "y": -2
+  },
+  "gc_E1": {
+    "bbox_height": 21.0,
+    "bbox_width": 402.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -10.5,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 704.941,
+    "irl_y": 63.1,
+    "model": "cspdk.si500.cells.grating_coupler_rectangular",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.grating_coupler_rectangular",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "gc_E1",
+    "nets": {
+      "o1": "n19",
+      "o2": "port_net_E1"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -196.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 176.891,
+        "irl_ry": 0.0,
+        "layer": [
+          6,
+          0
+        ],
+        "layer_name": "GRA",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 10.0
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 35,
+    "y": 4
+  },
+  "gc_E2": {
+    "bbox_height": 21.0,
+    "bbox_width": 402.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -10.5,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 704.941,
+    "irl_y": -63.9,
+    "model": "cspdk.si500.cells.grating_coupler_rectangular",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.grating_coupler_rectangular",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "gc_E2",
+    "nets": {
+      "o1": "n20",
+      "o2": "port_net_E2"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -196.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 176.891,
+        "irl_ry": 0.0,
+        "layer": [
+          6,
+          0
+        ],
+        "layer_name": "GRA",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 10.0
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 35,
+    "y": -2
+  },
+  "gc_W1": {
+    "bbox_height": 21.0,
+    "bbox_width": 402.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -10.5,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 180.0,
+    "irl_x": -391.0,
+    "irl_y": 63.1,
+    "model": "cspdk.si500.cells.grating_coupler_rectangular",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.grating_coupler_rectangular",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "gc_W1",
+    "nets": {
+      "o1": "n17",
+      "o2": "port_net_W1"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -196.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 176.891,
+        "irl_ry": 0.0,
+        "layer": [
+          6,
+          0
+        ],
+        "layer_name": "GRA",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 10.0
+      }
+    ],
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": -11,
+    "y": 4
+  },
+  "gc_W2": {
+    "bbox_height": 21.0,
+    "bbox_width": 402.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -10.5,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 180.0,
+    "irl_x": -391.0,
+    "irl_y": -63.9,
+    "model": "cspdk.si500.cells.grating_coupler_rectangular",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.grating_coupler_rectangular",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "gc_W2",
+    "nets": {
+      "o1": "n18",
+      "o2": "port_net_W2"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -196.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 176.891,
+        "irl_ry": 0.0,
+        "layer": [
+          6,
+          0
+        ],
+        "layer_name": "GRA",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 10.0
+      }
+    ],
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": -11,
+    "y": -2
+  },
+  "lattice_filter:W1": {
+    "name": "W1",
+    "rx": -3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -11,
+    "y": 5
+  },
+  "lattice_filter:W10": {
+    "name": "W10",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 4,
+    "y": -1
+  },
+  "lattice_filter:W11": {
+    "name": "W11",
+    "rx": 2,
+    "ry": 3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": 2
+  },
+  "lattice_filter:W12": {
+    "name": "W12",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 4,
+    "y": 5
+  },
+  "lattice_filter:W13": {
+    "name": "W13",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 8,
+    "y": -1
+  },
+  "lattice_filter:W14": {
+    "name": "W14",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 10,
+    "y": 1
+  },
+  "lattice_filter:W15": {
+    "name": "W15",
+    "rx": 2,
+    "ry": -3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 8,
+    "y": 5
+  },
+  "lattice_filter:W16": {
+    "name": "W16",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 10,
+    "y": 2
+  },
+  "lattice_filter:W17": {
+    "name": "W17",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 14,
+    "y": 1
+  },
+  "lattice_filter:W18": {
+    "name": "W18",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 16,
+    "y": -1
+  },
+  "lattice_filter:W19": {
+    "name": "W19",
+    "rx": 2,
+    "ry": 3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 14,
+    "y": 2
+  },
+  "lattice_filter:W2": {
+    "name": "W2",
+    "rx": -3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -11,
+    "y": -1
+  },
+  "lattice_filter:W20": {
+    "name": "W20",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 16,
+    "y": 5
+  },
+  "lattice_filter:W21": {
+    "name": "W21",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 20,
+    "y": -1
+  },
+  "lattice_filter:W22": {
+    "name": "W22",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 22,
+    "y": 1
+  },
+  "lattice_filter:W23": {
+    "name": "W23",
+    "rx": 2,
+    "ry": -3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 20,
+    "y": 5
+  },
+  "lattice_filter:W24": {
+    "name": "W24",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 22,
+    "y": 2
+  },
+  "lattice_filter:W25": {
+    "name": "W25",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 26,
+    "y": 1
+  },
+  "lattice_filter:W26": {
+    "name": "W26",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": -1
+  },
+  "lattice_filter:W27": {
+    "name": "W27",
+    "rx": 2,
+    "ry": 3,
+    "type": "wire",
+    "variant": "hv",
+    "x": 26,
+    "y": 2
+  },
+  "lattice_filter:W28": {
+    "name": "W28",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": 5
+  },
+  "lattice_filter:W29": {
+    "name": "W29",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -9,
+    "y": 5
+  },
+  "lattice_filter:W3": {
+    "name": "W3",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 37,
+    "y": 5
+  },
+  "lattice_filter:W30": {
+    "name": "W30",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -9,
+    "y": -1
+  },
+  "lattice_filter:W31": {
+    "name": "W31",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 32,
+    "y": 5
+  },
+  "lattice_filter:W32": {
+    "name": "W32",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 32,
+    "y": -1
+  },
+  "lattice_filter:W4": {
+    "name": "W4",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 37,
+    "y": -1
+  },
+  "lattice_filter:W5": {
+    "name": "W5",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": -4,
+    "y": -1
+  },
+  "lattice_filter:W6": {
+    "name": "W6",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -2,
+    "y": 1
+  },
+  "lattice_filter:W7": {
+    "name": "W7",
+    "rx": 2,
+    "ry": -3,
+    "type": "wire",
+    "variant": "hv",
+    "x": -4,
+    "y": 5
+  },
+  "lattice_filter:W8": {
+    "name": "W8",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -2,
+    "y": 2
+  },
+  "lattice_filter:W9": {
+    "name": "W9",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": 1
+  },
+  "short1": {
+    "bbox_height": 10.45,
+    "bbox_width": 130.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -5.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 77.134,
+    "irl_y": 1.6,
+    "model": "cspdk.si500.cells.straight",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.straight",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "short1",
+    "nets": {
+      "o1": "n8",
+      "o2": "n10"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -60.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 60.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "length": 120
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 6,
+    "y": 4
+  },
+  "short2": {
+    "bbox_height": 10.45,
+    "bbox_width": 130.0,
+    "bbox_xmin": -5.0,
+    "bbox_ymin": -5.225,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 236.807,
+    "irl_y": 1.6,
+    "model": "cspdk.si500.cells.straight",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.si500.cells.straight",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "short2",
+    "nets": {
+      "o1": "n12",
+      "o2": "n14"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": -60.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.45
+      },
+      {
+        "bendRadii": [
+          25.0
+        ],
+        "cross_section": "xs_rc500",
+        "irl_rx": 60.0,
+        "irl_ry": 0.0,
+        "layer": [
+          3,
+          0
+        ],
+        "layer_name": "WG",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.45
+      }
+    ],
+    "props": {
+      "length": 120
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 18,
+    "y": 4
+  }
+}

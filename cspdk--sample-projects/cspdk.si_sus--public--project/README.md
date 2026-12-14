@@ -1,7 +1,8 @@
 # CORNERSTONE suspended silicon at 3.8 µm
 
 Measure propagation and bend loss separately with twelve folded TE waveguides
-on an 11.47 × 4.9 mm die. The sample uses `cspdk.si_sus` and `xs_sus`.
+on an 11.47 × 4.9 mm die. Use the optional [absorption sensor](#mid-infrared-absorption-sensor)
+to compare a sample against a blank. Both examples use `cspdk.si_sus` and `xs_sus`.
 
 ## First run
 
@@ -19,7 +20,57 @@ This writes `build/loss_die.gds` and `build/loss_die.csv` without opening
 a viewer. Only the optional `uv run --project ../.. gfp test` command requires a
 [GDSFactory+](https://gdsfactory.com) subscription.
 
-## Measurement map
+## Mid-infrared absorption sensor
+
+```bash
+uv run --project ../.. python -m mycspdk --sensor
+```
+
+This also exports a separate sensor block. Inspect the folded waveguides in
+`build/absorption_sensor.gds` with core markers enabled. The companion
+`absorption_sensor_mask.gds` contains just the etch pattern for integration
+into a die. Edit the two lane lengths and gratings in
+[absorption_sensor.gsch](mycspdk/absorption_sensor.gsch). The command builds its own layout
+from the [Python example](mycspdk/samples/absorption_sensor.py) and simulates
+the routed netlist in SAX. Match any schematic edits in Python before exporting.
+
+In GDSFactory+ v2, sweep 3.73–3.87 µm from `long_in` to `long_out` and
+from `short_in` to `short_out`. These are the blank traces. The Python
+example adds the sample absorption to the waveguides for the second scan.
+
+![Long and short path transmission and recovery of an assumed absorption line](docs/images/sensor_spectrum.png)
+
+The example assumes a Gaussian **added modal loss of 2 dB/cm at 3810 nm**
+with a 12 nm full width at half maximum. This synthetic line illustrates
+the calculation only. It provides no analyte calibration or detection
+limit. The model uses 5 dB/cm background loss, zero excess bend loss and
+placeholder gratings (6 dB peak loss per grating, 150 nm bandwidth).
+
+### Measure a sample against a blank
+
+1. Use `build/absorption_sensor.csv` to align a 127 µm pitch mid-IR fibre
+   array to the west-facing gratings. Count from the lowest y coordinate.
+   Use fibres 1 → 4 for the long path and 5 → 8 for the short reference.
+   Launch TE and optimise alignment before the first scan.
+2. With a blank covering both paths, record linear transmission
+   `T = P_out / P_in` for each path on the same wavelength grid. Repeat
+   with the sample over both paths, keeping the fibre array fixed.
+   Repeat the blank scan to check drift.
+3. Pass the four traces to `recover_absorption`. Use the length difference
+   from the port map. Both paths have six identical bends, so the extra
+   1 cm in the long path consists entirely of straight waveguide.
+
+```text
+R = (T_long_sample / T_short_sample) / (T_long_blank / T_short_blank)
+added loss (dB/cm) = −10 log10(R) / (L_long − L_short in cm)
+```
+
+The double ratio cancels stable differences in coupling and common loss
+changes. Uneven sample coverage or path-dependent drift can bias the
+result. Compare the four simulated power ratios and recovered loss in
+`build/sensor_spectrum.csv` with `build/sensor_spectrum.png`.
+
+## Loss die measurement map
 
 Each row has a nominal length in mm (L). Each column has a fixed count of
 90° bends (B) with a 40.75 µm centreline radius. Both gratings face west.

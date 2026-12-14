@@ -117,6 +117,10 @@ def _add_ports(s: DSchematic, symbol: str, ports: list[dict]) -> None:
         seen_sides[side] += 1
         total = side_counts[side]
         offset = (idx - (total - 1) / 2) * spacing
+        # Clockwise port order descends on the right and runs right to left
+        # along the bottom in KFactory's Cartesian coordinates.
+        if side in ("right", "bottom"):
+            offset = -offset
         if side in ("left", "right"):
             x, y = bx, by + offset
         else:
@@ -251,26 +255,45 @@ def sax_model(
 
 # The symbol geometry and terminal order are common to these model families.
 # Each platform explicitly selects the symbols it supports and its own module.
+_MMI_SETTINGS = (
+    "width",
+    "width_taper",
+    "length_taper",
+    "length_mmi",
+    "width_mmi",
+    "gap_mmi",
+    "cross_section",
+)
 _SAX_SYMBOLS = {
-    "straight": ("straight", ["waveguide"], _LEFT_RIGHT, ("length", "cross_section")),
+    "straight": (
+        "straight",
+        ["waveguide"],
+        _LEFT_RIGHT,
+        ("length", "width", "cross_section"),
+    ),
     "bend_euler": (
         "bend",
         ["bend", "euler"],
         _LEFT_TOP,
-        ("radius", "angle", "p", "cross_section"),
+        ("radius", "angle", "p", "width", "cross_section"),
     ),
     "bend_circular": (
         "bend",
         ["bend", "circular"],
         _LEFT_TOP,
-        ("radius", "angle", "cross_section"),
+        ("radius", "angle", "width", "cross_section"),
     ),
-    "bend_s": ("sbend", ["bend", "s"], _LEFT_RIGHT, ("size", "cross_section")),
+    "bend_s": ("sbend", ["bend", "s"], _LEFT_RIGHT, ("size", "width", "cross_section")),
     "wire_corner": ("wire-corner", ["wire", "corner"], _WIRE_BEND, ()),
     "taper": ("taper", ["taper"], _LEFT_RIGHT, ("length", "cross_section")),
-    "mmi1x2": ("mmi-1x2", ["mmi", "1x2"], _1X2, ("cross_section",)),
-    "mmi2x2": ("mmi-2x2", ["mmi", "2x2"], _2X2, ("cross_section",)),
-    "coupler": ("coupler", ["coupler"], _2X2, ("gap", "length", "cross_section")),
+    "mmi1x2": ("mmi-1x2", ["mmi", "1x2"], _1X2, _MMI_SETTINGS),
+    "mmi2x2": ("mmi-2x2", ["mmi", "2x2"], _2X2, _MMI_SETTINGS),
+    "coupler": (
+        "coupler",
+        ["coupler"],
+        _2X2,
+        ("gap", "length", "dx", "dy", "cross_section"),
+    ),
     "crossing": (
         "crossing",
         ["crossing"],
@@ -293,7 +316,7 @@ _SAX_SYMBOLS = {
         "grating-coupler",
         ["grating-coupler", "elliptical"],
         _GRATING,
-        ("cross_section",),
+        ("cross_section", "wavelength", "grating_line_width"),
     ),
 }
 

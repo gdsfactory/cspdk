@@ -137,6 +137,44 @@ def test_rib_to_strip_lead_phase(section, wl, rib, strip):
     assert group_path == pytest.approx(rib[1] * slab + strip[1] * lead)
 
 
+@pytest.mark.parametrize(
+    "name,profile",
+    [("taper_mm2sm", "strip"), ("taper_mm2sm", "rib"), ("taper_rib_to_strip", "rib")],
+)
+@pytest.mark.parametrize("band,wl,width", [("cband", 1.55, 0.45), ("oband", 1.31, 0.4)])
+def test_measured_taper_endpoints(name, profile, band, wl, width):
+    """Only the measured taper endpoints retain the band-specific transfer."""
+    from _schematic_checks import schematic_driven_cells
+
+    pdk = si220.PDK
+    pdk.activate()
+    xs = f"{profile}_{band}"
+    (entry,) = dict(schematic_driven_cells(pdk))[name].get_metadata().models
+    factory = pdk.cells[name]
+    simulate = MODELS[entry["name"]]
+    nominal = _through(simulate, wl=wl, cross_section=xs)
+    assert np.isfinite(nominal)
+    routing = {"cross_section": xs, "settings": {"radius": 50.0}}
+    custom = {"cross_section": xs, "settings": {"width": 0.7}}
+    np.testing.assert_allclose(
+        _through(simulate, wl=wl, cross_section=routing), nominal
+    )
+    assert np.isnan(_through(simulate, wl=wl, cross_section=custom))
+    for key in ("width", "width_mm") if name == "taper_mm2sm" else ("width",):
+        endpoint = 10.0 if key == "width_mm" else width
+        changed = 3.0 if key == "width_mm" else 0.7
+        cell = factory(cross_section=xs, **{key: changed})
+        settings = {param: cell.settings[k] for k, param in entry["params"].items()}
+        assert settings == cell.settings.model_dump()
+        assert np.isnan(_through(simulate, wl=wl, **settings))
+        sweep = jax.jit(
+            lambda w, key=key: simulate(wl=wl, cross_section=xs, **{key: w})
+        )
+        good, bad = sweep(jnp.array([endpoint, changed]))["o1", "o2"]
+        np.testing.assert_allclose(good, nominal)
+        assert np.isnan(bad)
+
+
 @pytest.mark.parametrize("name", ["straight_heater_metal", "straight_heater_meander"])
 @pytest.mark.parametrize(
     ("cross_section", "wl"), [("strip_cband", 1.55), ("strip_oband", 1.31)]
@@ -161,3 +199,37 @@ def test_heater_phase_scales_with_power(voltage: float, phase: float) -> None:
     off = _through(MODELS["straight_heater_metal"], wl=1.55, voltage=0.0, vpi=1.0)
     on = _through(MODELS["straight_heater_metal"], wl=1.55, voltage=voltage, vpi=1.0)
     assert np.isclose(np.angle(on / off) % (2 * np.pi), phase)
+
+
+@pytest.mark.parametrize("name", ["mmi1x2", "mmi2x2"])
+@pytest.mark.parametrize("xs", ["strip_cband", "rib_cband", "strip_oband", "rib_oband"])
+def test_mmi_reference_planes(name, xs):
+    """Extra leads move both reference planes. Body and taper changes invalidate the data."""
+    from _schematic_checks import schematic_driven_cells
+
+    pdk = si220.PDK
+    pdk.activate()
+    wl = 1.31 if xs.endswith("oband") else 1.55
+    factory = pdk.cells[name]
+    (entry,) = dict(schematic_driven_cells(pdk))[name].get_metadata().models
+    cell = factory(cross_section=xs, length_straight=8.0)
+    params = {param: cell.settings[key] for key, param in entry["params"].items()}
+    assert params == cell.settings.model_dump()
+    default = factory(cross_section=xs)
+    extra = 2 * (default.ports["o1"].dx - cell.ports["o1"].dx)
+    t = MODELS["straight"](wl=wl, cross_section=xs, length=extra)["o1", "o2"]
+    simulate = MODELS[entry["name"]]
+    reference = simulate(wl=wl, cross_section=xs)
+    result = simulate(wl=wl, **params)
+    for pair, field in reference.items():
+        np.testing.assert_allclose(result[pair], field * t)
+    for key, value in (
+        ("width", 0.5),
+        ("width_taper", 1.4),
+        ("length_taper", 21),
+        ("width_mmi", 7),
+        ("length_mmi", 50),
+        ("gap_mmi", 0.6),
+    ):
+        changed = simulate(wl=wl, **{**params, key: value})
+        assert all(np.isnan(t) for t in changed.values()), key

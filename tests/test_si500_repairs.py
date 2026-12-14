@@ -212,13 +212,12 @@ def test_model_registry():
     [
         ("mmi1x2", "o2"),
         ("mmi2x2", "o3"),
-        ("coupler", "o3"),
         ("grating_coupler_rectangular", "o2"),
         ("grating_coupler_elliptical", "o2"),
     ],
 )
 def test_o_band_placeholders(name, port):
-    """xs_ro500 components are the C-band placeholders shifted to 1.31 um."""
+    """Check the O-band grating and MMI proxy values at their peak."""
     model = getattr(models, name)
     o_band = model(wl=1.31, cross_section="xs_ro500")["o1", port]
     # Si500 C-band MMI measurements don't apply to the O-band estimates.

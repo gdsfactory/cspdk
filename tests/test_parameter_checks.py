@@ -240,7 +240,9 @@ def test_visible_nitride_long_coupler(name):
     assert core.space_check(250).is_empty()
 
 
-@pytest.mark.parametrize("flavour", ["si340", "si500", "sin200", "sin300", "ge_on_si"])
+@pytest.mark.parametrize(
+    "flavour", ["si340", "si500", "sin200", "sin300", "ge_on_si", "si_sus"]
+)
 def test_taper_from_port(flavour):
     """Cache and serialise the connected width, independent of the port position."""
     module = importlib.import_module(f"cspdk.{flavour}")

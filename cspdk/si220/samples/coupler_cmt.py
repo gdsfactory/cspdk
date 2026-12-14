@@ -1,15 +1,15 @@
-"""Generate the si220 coupler tables (cspdk.si220.models) with coupled-mode theory.
+"""Fit the Si220 supermode splitting used by the coupled-mode models.
 
 1. Mode-solve the even and odd supermodes of two coupled waveguides over a gap sweep.
-2. Fit the index splitting to dn = A * exp(-gap / L), with log A and 1/L linear in wl.
-3. Integrate kappa = pi * dn / wl along the gap profile of the coupler.
+2. Fit log splitting versus wavelength at each gap and its decay in the access bends.
+3. Save the coefficients and simulation provenance for the runtime phase integral.
 
-Raw splittings are cached in coupler_cmt_splitting.json. Not foundry validated;
-agrees with 3D FDTD to within ~10% for a strip directional coupler.
+Raw splittings are cached in coupler_cmt_splitting.json. The fits have not been
+validated by the foundry.
 
 Usage:
     python coupler_cmt.py [BAND KIND ...]   # e.g. "oband strip oband rib"
-    python coupler_cmt.py --from-cache      # rebuild every table from cached splittings
+    python coupler_cmt.py --from-cache      # regenerate the fits from cached splittings
 """
 
 import hashlib
@@ -19,7 +19,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-import xarray as xr
 
 HERE = Path(__file__).resolve().parent
 MODELS = HERE.parent / "models"
@@ -32,21 +31,6 @@ CONFIGS = {
     ("oband", "rib"): {"wavelengths": (1.26, 1.31, 1.36), "width": 0.40},
 }
 GAPS = (0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5)
-MAX_SEPARATION = 2.0  # um of extra gap: >10 decay lengths, coupling negligible
-# table grids (wavelength axis: 21 points spanning the band)
-GRIDS = {
-    "coupler_racetrack": {
-        "gap": np.linspace(0.05, 1.05, 21),
-        "radius": np.linspace(5, 245, 13),
-        "length_x": np.linspace(0, 28, 15),
-    },
-    "directional_coupler": {
-        "gap": np.linspace(0.05, 0.75, 15),
-        "radius": np.linspace(5, 85, 5),
-        "length_x": np.linspace(0, 96, 25),
-        "v_offset": np.linspace(5, 85, 5),
-    },
-}
 
 
 def _splitting(task: tuple[str, float, float, float]) -> float:
@@ -92,54 +76,21 @@ def solve_splitting(band: str, kind: str, workers: int = 6) -> dict:
 
 
 def fit(raw: dict) -> dict:
-    """Least-squares fit of log dn = a0 + a1*dwl - gap * (b0 + b1*dwl)."""
+    """Interpolate all three solved wavelengths at each gap in log space."""
     wls = np.array([float(w) for w in raw["dn"]])
-    wl0 = float(wls.mean())
-    rows, rhs = [], []
-    for w in raw["dn"]:
-        dwl = float(w) - wl0
-        for gap, dn in zip(raw["gaps"], raw["dn"][w], strict=True):
-            rows.append([1.0, dwl, -gap, -gap * dwl])
-            rhs.append(np.log(dn))
-    a, b = np.array(rows), np.array(rhs)
-    coef, *_ = np.linalg.lstsq(a, b, rcond=None)
+    wl0 = float(np.median(wls))
+    log_dn = np.log(list(raw["dn"].values()))
+    gaps = raw["gaps"]
+    # Use the mean exponential decay over the solved gaps for each approach.
+    slope, intercept = np.polyfit(gaps, log_dn.T, 1)
+    residual = log_dn - (intercept[:, None] + slope[:, None] * gaps)
     return {
         "wl0": wl0,
-        "coef": coef.tolist(),
-        "max_log_residual": float(np.abs(a @ coef - b).max()),
+        "gaps": gaps,
+        "log_dn": np.polyfit(wls - wl0, log_dn, 2).tolist(),
+        "decay": np.polyfit(wls - wl0, -slope, 2).tolist(),
+        "max_log_residual": float(np.abs(residual).max()),
     }
-
-
-def _kappa_l(params, wl, gap):
-    a0, a1, b0, b1 = params["coef"]
-    dwl = wl - params["wl0"]
-    return np.pi * np.exp(a0 + a1 * dwl - gap * (b0 + b1 * dwl)) / wl
-
-
-def _arc_phase(params, wl, gap, radius, arms, max_offset):
-    """Coupling phase along a circular bend where `arms` waveguides bend away.
-
-    Each arm moves sideways by at most `max_offset`; integration stops once the gap
-    has opened by MAX_SEPARATION, beyond which the coupling is negligible.
-    """
-    offset = min(radius, max_offset, MAX_SEPARATION / arms)
-    x = np.linspace(0, np.sqrt(radius**2 - (radius - offset) ** 2), 801)
-    dy = radius - np.sqrt(np.maximum(radius**2 - x**2, 0))
-    return np.trapezoid(_kappa_l(params, wl, gap + arms * dy), x)
-
-
-def ring_kappa(params, wl, gap, radius, length_x):
-    """Ring coupler: straight bus, ring bends away from it."""
-    phi = _kappa_l(params, wl, gap) * length_x
-    phi += 2 * _arc_phase(params, wl, gap, radius, arms=1, max_offset=radius)
-    return np.abs(np.sin(phi))
-
-
-def dc_kappa(params, wl, gap, radius, length_x, v_offset):
-    """Directional coupler: both arms follow the first arc of an S-bend of v_offset."""
-    phi = _kappa_l(params, wl, gap) * length_x
-    phi += 2 * _arc_phase(params, wl, gap, radius, arms=2, max_offset=v_offset / 2)
-    return np.abs(np.sin(phi))
 
 
 def _write_atomic(path: Path, write) -> None:
@@ -149,18 +100,16 @@ def _write_atomic(path: Path, write) -> None:
     tmp.replace(path)
 
 
-def table_metadata(band: str, kind: str, raw: dict) -> dict:
-    """Record the simulated points separately from the wider fitted gap grid."""
+def fit_record(band: str, kind: str, raw: dict) -> dict:
+    """Keep the coefficients traceable to the simulated waveguide pair."""
     wavelengths = [float(w) for w in raw["dn"]]
     data = json.dumps(raw, sort_keys=True, separators=(",", ":")).encode()
     return {
-        "description": f"{band} {kind} coupling amplitude from coupled-mode theory "
-        "(samples/coupler_cmt.py). Not validated by the foundry.",
+        **fit(raw),
         "source": "simulation",
-        "method": "Tidy3D TE supermode splitting, exponential gap fit, coupled-mode theory",
+        "method": "Tidy3D TE supermode splitting, log interpolation, exponential approach decay",
         "generator": "cspdk/si220/samples/coupler_cmt.py",
         "input_file": CACHE.name,
-        "input_key": f"{band},{kind}",
         "input_sha256": hashlib.sha256(data).hexdigest(),
         "core_width_um": CONFIGS[band, kind]["width"],
         "core_thickness_um": 0.22,
@@ -172,34 +121,9 @@ def table_metadata(band: str, kind: str, raw: dict) -> dict:
     }
 
 
-def write_tables(band: str, kind: str, raw: dict) -> None:
-    """Write ring and directional coupler tables for one band and cross-section."""
-    params = fit(raw)
-    print(
-        f"{band} {kind}: decay length {1 / params['coef'][2]:.3f} um, "
-        f"max log residual {params['max_log_residual']:.3f}"
-    )
-    suffix = "" if band == "cband" else f"_{band}"
-    attrs = table_metadata(band, kind, raw)
-    wavelengths = np.linspace(
-        attrs["wavelength_min_um"], attrs["wavelength_max_um"], 21
-    )
-    for name, func in [
-        ("coupler_racetrack", ring_kappa),
-        ("directional_coupler", dc_kappa),
-    ]:
-        coords = {"wavelength": wavelengths, **GRIDS[name]}
-        grids = np.meshgrid(*coords.values(), indexing="ij")
-        kappa = np.vectorize(func, excluded={0})(params, *grids)
-        table = xr.DataArray(kappa, coords=coords, dims=list(coords), attrs=attrs)
-        _write_atomic(MODELS / f"{name}_{kind}{suffix}.nc", table.to_netcdf)
-
-
 if __name__ == "__main__":
     cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
-    if "--from-cache" in sys.argv:
-        targets = [tuple(key.split(",")) for key in cache]
-    else:
+    if "--from-cache" not in sys.argv:
         args = sys.argv[1:]
         targets = list(zip(args[::2], args[1::2], strict=True)) or list(CONFIGS)
         for band, kind in targets:
@@ -209,5 +133,11 @@ if __name__ == "__main__":
             cache[f"{band},{kind}"] = raw
             text = json.dumps(cache, indent=1)
             _write_atomic(CACHE, lambda path, text=text: path.write_text(text))
-    for band, kind in targets:
-        write_tables(band, kind, cache[f"{band},{kind}"])
+    fits = {
+        f"{band},{kind}": fit_record(band, kind, cache[f"{band},{kind}"])
+        for band, kind in CONFIGS
+    }
+    _write_atomic(
+        MODELS / "coupler_fits.json",
+        lambda path: path.write_text(json.dumps(fits, indent=2) + "\n"),
+    )

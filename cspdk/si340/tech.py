@@ -137,6 +137,13 @@ _GRATING_SC = dict(
 _GRATING_SO = dict(period=0.47, fill_factor=0.468, grating_offset=9.83, wavelength=1.31)
 
 
+_ELLIPTICAL = {
+    "xs_sc340": dict(wavelength=1.55, trenches_extra_angle=9.0),
+    "xs_so340": dict(wavelength=1.31, trenches_extra_angle=11.0),
+    "xs_rc340": dict(wavelength=1.55, trenches_extra_angle=9.0),
+}
+
+
 class Tech:
     """Technology parameters."""
 

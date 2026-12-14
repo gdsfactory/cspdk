@@ -196,28 +196,17 @@ def check_ports_clockwise_from_left(pdk) -> None:
         for p in s.info["ports"]:
             by_side.setdefault(p["side"], []).append(p["name"])
         for side, names in by_side.items():
-            # coordinate along the side: y for left/right, x for top/bottom
-            coords = []
-            for nm in names:
-                ap = ports.get(nm)
-                if ap is None:
-                    coords = None
-                    break
-                coords.append(ap.y if side in ("left", "right") else ap.x)
-            if not coords or len(coords) < 2:
+            if len(names) < 2 or not ports.keys() >= set(names):
                 continue
-            # left/top run ascending (bottom->top, left->right); right/bottom
-            # run descending (top->bottom, right->left). Ties (equal) are fine.
-            ascending = side in ("left", "top")
-            ok = all(
-                (a <= b + 1e-6) if ascending else (a >= b - 1e-6)
-                for a, b in zip(coords, coords[1:])
-            )
-            if not ok:
-                mismatches.append(
-                    f"{name} side {side!r}: schematic order {names} is not "
-                    f"clockwise (GDS coords {[round(c, 2) for c in coords]})"
-                )
+            axis = "y" if side in ("left", "right") else "x"
+            descending = side in ("right", "bottom")
+            for source, group in (("GDS", ports), ("symbol", s.ports)):
+                coords = [getattr(group[nm], axis) for nm in names]
+                if coords != sorted(coords, reverse=descending):
+                    mismatches.append(
+                        f"{name} side {side!r}: schematic order {names} is not "
+                        f"clockwise ({source} coords {[round(c, 2) for c in coords]})"
+                    )
     assert not mismatches, (
         "schematic ports not listed clockwise-from-left:\n  " + "\n  ".join(mismatches)
     )

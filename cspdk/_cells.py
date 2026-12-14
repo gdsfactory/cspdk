@@ -222,7 +222,9 @@ def _grating_coupler_elliptical(
     return aligned
 
 
-def _resolve_grating_defaults(bands: Mapping[str, Mapping[str, float]]) -> Callable:
+def _resolve_profile_defaults(
+    bands: Mapping[str, Mapping[str, float]], *, fallback: str | None = None
+) -> Callable:
     """Resolve the band before caching so settings record the fabricated dimensions.
 
     The editor discovers plain cross-section partials. Binding dimensions in
@@ -234,26 +236,28 @@ def _resolve_grating_defaults(bands: Mapping[str, Mapping[str, float]]) -> Calla
         default_xs = signature.parameters["cross_section"].default
 
         @wraps(factory)
-        def grating(*args, **kwargs):
+        def resolved(*args, **kwargs):
             settings = signature.bind(*args, **kwargs).arguments
-            band = _grating_band(settings.get("cross_section", default_xs), bands)
+            xs = gf.get_cross_section(settings.get("cross_section", default_xs))
+            band = _profile_name(xs, bands, fallback)
             for name, value in bands[band].items():
                 if settings.get(name) is None:
                     settings[name] = value
             return factory(**settings)
 
-        return grating
+        return resolved
 
     return decorate
 
 
-def _grating_band(
-    cross_section: CrossSectionSpec, presets: Mapping[str, object]
+def _profile_name(
+    xs: gf.CrossSection, presets: Mapping[str, object], fallback: str | None = None
 ) -> str:
     """A named core keeps the design band when a width override changes the XS hash."""
-    xs = gf.get_cross_section(cross_section)
     band = xs.sections[0].name
     if band not in presets:
+        if fallback is not None:
+            return fallback
         raise ValueError(
             f"Unknown grating band for {xs.name}. Use one of {tuple(presets)}."
         )
@@ -265,7 +269,7 @@ def _band_grating_coupler(
 ) -> ComponentSpec:
     """Keep preset names in default netlists and custom widths on array inputs."""
     xs = gf.get_cross_section(cross_section)
-    band = _grating_band(xs, presets)
+    band = _profile_name(xs, presets)
     if xs.name == band:
         return presets[band]
     return gf.get_component(presets[band], cross_section=xs)

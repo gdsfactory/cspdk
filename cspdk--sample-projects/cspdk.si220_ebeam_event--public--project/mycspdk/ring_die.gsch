@@ -458,7 +458,7 @@
           "y": 1
         }
       ],
-      "size": 4
+      "size": 3
     },
     "name": "loopback",
     "nets": {
@@ -512,7 +512,7 @@
       0,
       0
     ],
-    "type": "straight",
+    "type": "ckt",
     "x": 0,
     "y": 13
   },

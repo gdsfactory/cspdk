@@ -40,8 +40,8 @@ def test_indices_match_mode_solver(band):
     """Compare a coarse solve against the registered fine-mesh defaults."""
     pytest.importorskip("femwell")
     from cspdk.sin300 import models
-    from cspdk.sin300.samples.mode_solver_n import indices
     from cspdk.sin300.tech import Tech
+    from scripts.nitride_modes import indices
 
     params = signature(getattr(models, f"straight_{band}")).parameters
     width = getattr(Tech, f"width_{band}")

@@ -13,20 +13,8 @@ bend_circular_schematic = sax_symbol(_MODULE, "bend_circular")
 bend_s_schematic = sax_symbol(_MODULE, "bend_s")
 wire_corner_schematic = sax_symbol(_MODULE, "wire_corner")
 taper_schematic = sax_symbol(_MODULE, "taper")
-_MMI_PARAMS = {
-    key: key
-    for key in (
-        "width",
-        "width_taper",
-        "length_taper",
-        "length_mmi",
-        "width_mmi",
-        "gap_mmi",
-        "cross_section",
-    )
-}
-mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2", params=_MMI_PARAMS)
-mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2", params=_MMI_PARAMS)
+mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2")
+mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2")
 coupler_schematic = sax_symbol(_MODULE, "coupler")
 grating_coupler_rectangular_schematic = sax_symbol(
     _MODULE, "grating_coupler_rectangular", params=_SOI_GRATING_PARAMS

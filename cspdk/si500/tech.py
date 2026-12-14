@@ -133,6 +133,12 @@ LAYER_STACK = get_layer_stack()
 LAYER_VIEWS = gf.technology.LayerViews(PATH.lyp_yaml)
 
 
+_ELLIPTICAL = {
+    "xs_rc500": dict(wavelength=1.55),
+    "xs_ro500": dict(wavelength=1.31),
+}
+
+
 class Tech:
     """Technology parameters."""
 
@@ -184,6 +190,7 @@ def xs_rc500(
 ) -> CrossSection:
     """Return C-band Rib cross_section (foundry 450 nm rib, R = 25 um)."""
     check_min("width", width, TECH.width_min, TECH.design_rules)
+    kwargs.setdefault("main_section_name", "xs_rc500")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -210,6 +217,7 @@ def xs_ro500(
     No foundry basis: the 500 nm SOI platform is 1550 nm only.
     """
     check_min("width", width, TECH.width_min, TECH.design_rules)
+    kwargs.setdefault("main_section_name", "xs_ro500")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,

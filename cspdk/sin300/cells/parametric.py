@@ -21,7 +21,7 @@ from cspdk._cells import (
     _grating_coupler_elliptical,
     _grating_coupler_rectangular,
     _heater,
-    _resolve_grating_defaults,
+    _resolve_profile_defaults,
     _resolve_taper_port,
     _taper,
 )
@@ -44,7 +44,15 @@ from cspdk.sin300._schematic import (
     taper_schematic,
     wire_corner_schematic,
 )
-from cspdk.sin300.tech import _GRATING_NC, _GRATING_NO, LAYER, TECH, Tech
+from cspdk.sin300.tech import (
+    _ELLIPTICAL,
+    _ELLIPTICAL_NC_WIDTH,
+    _GRATING_NC,
+    _GRATING_NO,
+    LAYER,
+    TECH,
+    Tech,
+)
 
 __all__ = [
     "array",
@@ -100,6 +108,7 @@ __all__ = [
 def straight(
     length: float = 10.0,
     cross_section: CrossSectionSpec = "xs_nc",
+    width: float | None = None,
     **kwargs: Any,
 ) -> Component:
     """A straight waveguide.
@@ -107,9 +116,12 @@ def straight(
     Args:
         length: the length of the waveguide.
         cross_section: a cross section or its name or a function generating a cross section.
+        width: optional core width in µm.
         kwargs: additional arguments to pass to the straight function.
     """
-    guide = gf.c.straight(length=length, cross_section=cross_section, **kwargs)
+    guide = gf.c.straight(
+        length=length, cross_section=cross_section, width=width, **kwargs
+    )
     check_nitride_run(length, guide.info["width"], TECH.design_rules)
     return guide
 
@@ -473,7 +485,7 @@ _GRATING_PRESETS = {
 }
 
 
-@_resolve_grating_defaults({"xs_nc": _GRATING_NC, "xs_no": _GRATING_NO})
+@_resolve_profile_defaults({"xs_nc": _GRATING_NC, "xs_no": _GRATING_NO})
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
 def grating_coupler_rectangular(
     period: float | None = None,
@@ -552,10 +564,11 @@ grating_coupler_rectangular_no = partial(
 ##############################
 
 
+@_resolve_profile_defaults(_ELLIPTICAL, fallback="xs_nc")
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_elliptical_schematic)
 def grating_coupler_elliptical(
-    wavelength: float = 1.55,
-    grating_line_width: float = 0.343,
+    wavelength: float | None = None,
+    grating_line_width: float | None = None,
     cross_section: CrossSectionSpec = "xs_nc",
 ) -> Component:
     """A grating coupler with curved but parallel teeth.
@@ -563,7 +576,7 @@ def grating_coupler_elliptical(
     The fibre port marks the central trench on the optical axis.
 
     Args:
-        wavelength: the center wavelength for which the grating is designed
+        wavelength: Design wavelength in µm, inferred from the cross-section by default.
         grating_line_width: width of the unetched SiN line in um. Leave more
             than one layout grid unit per period for the etched trench.
         cross_section: a cross section or its name or a function generating a cross section.
@@ -583,16 +596,11 @@ def grating_coupler_elliptical(
 
 grating_coupler_elliptical_nc = partial(
     grating_coupler_elliptical,
-    grating_line_width=0.66 / 2,
-    wavelength=1.55,
     cross_section="xs_nc",
+    grating_line_width=_ELLIPTICAL_NC_WIDTH,
 )
-
 grating_coupler_elliptical_no = partial(
-    grating_coupler_elliptical,
-    grating_line_width=0.964 / 2,
-    wavelength=1.31,
-    cross_section="xs_no",
+    grating_coupler_elliptical, cross_section="xs_no"
 )
 
 

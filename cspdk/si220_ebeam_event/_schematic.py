@@ -17,13 +17,18 @@ _TWO_PORTS = ["o1", "o2"]
 straight_schematic = sax_symbol(_MODULE, "straight")
 bend_euler_schematic = sax_symbol(_MODULE, "bend_euler")
 bend_circular_schematic = sax_symbol(_MODULE, "bend_circular")
-bend_s_schematic = sax_symbol(_MODULE, "bend_s")
-coupler_schematic = sax_symbol(
-    _MODULE,
-    "coupler",
-    params={key: key for key in ("gap", "length", "dx", "dy", "cross_section")},
+bend_s_schematic = sax_symbol(
+    _MODULE, "bend_s", params={"size": "size", "cross_section": "cross_section"}
 )
-coupler_ring_schematic = sax_symbol(_MODULE, "coupler_ring")
+coupler_schematic = sax_symbol(_MODULE, "coupler")
+coupler_ring_schematic = sax_symbol(
+    _MODULE,
+    "coupler_ring",
+    params={
+        key: key
+        for key in ("radius", "length_x", "length_extension", "cross_section", "bend")
+    },
+)
 # Composite: simulated from its netlist (coupler_ring, straights and bends).
 ring_single_schematic = Schematic("ring-single", ["ring", "single"], _LEFT_RIGHT)
 grating_coupler_schematic = Schematic(

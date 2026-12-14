@@ -494,12 +494,24 @@ def test_two_port_models_use_measured_loss(
     assert _db(s["o1", "o2"]) == pytest.approx(loss, abs=1e-6)
 
 
-def test_rib_to_strip_loss_follows_taper_length() -> None:
-    """The rib-to-strip loss is interpolated in the measured taper lengths."""
-    model = si220.PDK.models["taper_rib_to_strip"]
-    for length, loss in foundry.RIB_TO_STRIP_LOSS_DB:
-        s = model(wl=jnp.array([1.55]), length=length)
-        assert _db(s["o1", "o2"]) == pytest.approx(loss, abs=1e-6)
+@pytest.mark.parametrize(
+    "name,section,table",
+    [
+        ("taper_rib_to_strip", "rib_cband", foundry.RIB_TO_STRIP_LOSS_DB),
+        ("taper_mm2sm", "strip_cband", foundry.MM2SM_LOSS_DB["strip"]),
+        ("taper_mm2sm", "rib_cband", foundry.MM2SM_LOSS_DB["rib"]),
+    ],
+)
+def test_taper_loss_follows_measured_lengths(name, section, table) -> None:
+    """Interpolate measured loss in dB and reject lengths outside the cutbacks."""
+    model = si220.PDK.models[name]
+    lengths, losses = np.asarray(table).T
+    sweep = jnp.array([lengths[0] - 1, *lengths, lengths[:2].mean(), lengths[-1] + 1])
+    through = model(wl=1.55, length=sweep, cross_section=section)["o1", "o2"]
+    assert np.isnan(through[0]) and np.isnan(through[-1])
+    np.testing.assert_allclose(
+        -20 * np.log10(np.abs(through[1:-1])), [*losses, losses[:2].mean()], atol=1e-6
+    )
 
 
 def test_mzi_model_interferes_and_tunes() -> None:

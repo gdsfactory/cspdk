@@ -46,7 +46,10 @@ instances:
     info:
       radius: 10
     settings:
-      bend: bend_euler_R10_A90_P0_WNone_CSstrip_cband_AMRVFalse
+      bend:
+        component: bend_euler
+        settings:
+          p: 0
       cross_section: strip_cband
       gap: 0.27
       length_extension: 10

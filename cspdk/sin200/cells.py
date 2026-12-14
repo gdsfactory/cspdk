@@ -20,7 +20,7 @@ from cspdk._cells import (
     _grating_coupler_elliptical,
     _grating_coupler_rectangular,
     _heater,
-    _resolve_grating_defaults,
+    _resolve_profile_defaults,
     _resolve_taper_port,
     _taper,
 )
@@ -53,6 +53,7 @@ from cspdk.sin200.tech import _ELLIPTICAL, _RECTANGULAR, LAYER, TECH
 def straight(
     length: float = 10.0,
     cross_section: CrossSectionSpec = "xs_n780",
+    width: float | None = None,
     **kwargs: Any,
 ) -> Component:
     """A straight waveguide.
@@ -60,9 +61,12 @@ def straight(
     Args:
         length: the length of the waveguide.
         cross_section: a cross section or its name or a function generating a cross section.
+        width: optional core width in µm.
         kwargs: additional arguments to pass to the straight function.
     """
-    guide = gf.c.straight(length=length, cross_section=cross_section, **kwargs)
+    guide = gf.c.straight(
+        length=length, cross_section=cross_section, width=width, **kwargs
+    )
     check_nitride_run(length, guide.info["width"], TECH.design_rules)
     return guide
 
@@ -388,7 +392,7 @@ _GRATING_PRESETS = {
 }
 
 
-@_resolve_grating_defaults(_RECTANGULAR)
+@_resolve_profile_defaults(_RECTANGULAR)
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_rectangular_schematic)
 def grating_coupler_rectangular(
     period: float | None = None,
@@ -480,7 +484,7 @@ grating_coupler_rectangular_n520 = partial(
 ##############################
 
 
-@_resolve_grating_defaults(_ELLIPTICAL)
+@_resolve_profile_defaults(_ELLIPTICAL)
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_elliptical_schematic)
 def grating_coupler_elliptical(
     wavelength: float | None = None,

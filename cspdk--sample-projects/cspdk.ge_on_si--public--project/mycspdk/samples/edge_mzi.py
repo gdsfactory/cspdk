@@ -11,19 +11,29 @@ from mycspdk.samples.ysplitter_die import AVAILABLE
 
 
 @gf.cell
-def edge_mzi(upper_rise: float = 800.0) -> gf.Component:
-    """Vary the upper arm rise in µm without moving the facets or the Y junctions.
+def edge_mzi(upper_rise: float = 800.0, lower_drop: float = 400.0) -> gf.Component:
+    """Set the upper rise and lower drop in µm without moving the Y junctions.
 
-    A 400 µm rise balances the arms. The two facets span one 11.47 mm die.
+    Equal rise and drop balance the arms. The two facets span one 11.47 mm die.
     """
     if not np.isfinite(upper_rise) or upper_rise <= 0:
         raise ValueError("The upper arm rise must be positive and finite.")
+
+    if not np.isfinite(lower_drop) or lower_drop <= 0:
+        raise ValueError("The lower arm drop must be positive and finite.")
 
     c = gf.Component()
     facet = cells.edge_coupler()
     junction = cells.ysplitter()
     # The right-hand Y combines the two arms. Mirror it to keep o2 on top.
-    half_width = cells.die().dxsize / 2
+    die = cells.die()
+    half_width = die.dxsize / 2
+    upper = junction.ports["o2"]
+    max_rise = die.dymax - upper.dy - upper.dwidth / 2
+    if max(upper_rise, lower_drop) > max_rise:
+        raise ValueError(
+            f"The rise and drop must be at most {max_rise:g} µm to fit the die."
+        )
     ends = []
     for side, x in (("o1", -half_width), ("o2", half_width)):
         tip = c << facet
@@ -40,7 +50,9 @@ def edge_mzi(upper_rise: float = 800.0) -> gf.Component:
     left, right = ends
     # Reserve a 50 µm lead at each Y and a 100 µm straight between bends.
     run = (right.ports["o2"].dx - left.ports["o2"].dx - 200) / 2
-    for port, rise in (("o2", upper_rise), ("o3", -400.0)):
+    lengths = {}
+    for port, rise in (("o2", upper_rise), ("o3", -lower_drop)):
+        lengths[port] = 0.0
         last = left.ports[port]
         for part in (
             cells.straight(length=50),
@@ -49,16 +61,22 @@ def edge_mzi(upper_rise: float = 800.0) -> gf.Component:
             cells.bend_s(size=(run, -rise), allow_min_radius_violation=False),
             cells.straight(length=50),
         ):
+            lengths[port] += part.info["length"]
             ref = c << part
             ref.connect("o1", last)
             last = ref.ports["o2"]
         if last.icenter != right.ports[port].icenter:
             raise ValueError(f"Arm missed the combiner at {port}")
+    c.info["delay_um"] = round(lengths["o2"] - lengths["o3"], 3)
     return c
 
 
 # Keep unavailable cells out of the Python catalogue on the pinned 2.2.0 wheel.
-if not AVAILABLE:
+if AVAILABLE:
+    from gdsfactoryplus import symbol_for
+
+    symbol_for(f"{__name__}.edge_mzi", "cspdk:symbols/interferometer.svg")
+else:
     del edge_mzi
 
 

@@ -12,7 +12,11 @@ straight_schematic = sax_symbol(_MODULE, "straight")
 bend_euler_schematic = sax_symbol(_MODULE, "bend_euler")
 bend_s_schematic = sax_symbol(_MODULE, "bend_s")
 wire_corner_schematic = sax_symbol(_MODULE, "wire_corner")
-taper_schematic = sax_symbol(_MODULE, "taper")
+taper_schematic = sax_symbol(
+    _MODULE,
+    "taper",
+    params={k: k for k in ("length", "width1", "width2", "cross_section")},
+)
 mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2")
 mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2")
 coupler_schematic = sax_symbol(_MODULE, "coupler")

@@ -81,10 +81,12 @@ def test_metadata_isolation() -> None:
     get_cells_with_models(cells)
     factory = dict(schematic_driven_cells(PDK))["straight"]
     (entry,) = factory.get_metadata().models
+    original = entry["params"].copy()
+    assert original
     entry["params"].clear()
     factory.get_schematic().info["models"][0]["port_order"].reverse()
     (fresh,) = factory.get_metadata().models
-    assert fresh["params"] == {"length": "length", "cross_section": "cross_section"}
+    assert fresh["params"] == original
     assert fresh["port_order"] == ["o1", "o2"]
 
 

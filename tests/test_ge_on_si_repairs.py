@@ -71,11 +71,18 @@ def test_clockwise_bend():
     assert (mirrored ^ right.get_region("WG")).is_empty()
 
 
-@pytest.mark.parametrize("angle", [0, 360, -360])
-def test_circular_bend_requires_distinct_ports(angle):
-    """An empty arc or full turn has coincident ports."""
-    with pytest.raises(ValueError, match="angle"):
-        cells.bend_circular(angle=angle)
+@pytest.mark.parametrize("name", ["bend_circular", "bend_euler"])
+def test_bend_requires_distinct_ports(name):
+    """Reject empty and full turns in the layout and in a traced angle sweep."""
+    invalid = [0, 360, -360, 720]
+    for angle in invalid:
+        with pytest.raises(ValueError, match="angle"):
+            PDK.cells[name](angle=angle)
+    angles = np.array([-90, 90, *invalid, np.inf, np.nan])
+    field = jax.jit(PDK.models[name])(angle=angles)["o1", "o2"]
+    assert np.isfinite(field[0])
+    np.testing.assert_allclose(field[0], field[1])
+    assert np.isnan(field[2:]).all()
 
 
 def test_die_matches_template():

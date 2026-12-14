@@ -1,9 +1,10 @@
-"""Export the Si340 thermal MZI die and its measurement coordinates."""
+"""Export the Si340 thermal MZI die and optional coherent receiver."""
 
 import argparse
 import csv
 from pathlib import Path
 
+import gdsfactory as gf
 from cspdk.si340 import PDK
 
 from mycspdk.samples.thermal_mzi_die import DELAYS_UM, thermal_mzi, thermal_mzi_die
@@ -32,12 +33,9 @@ def _write_spectra(path: Path) -> None:
                 writer.writerow((f"H0_D{delay}", f"{wl:.1f}", f"{share:.8f}"))
 
 
-def main(output: Path = Path("build"), *, spectra: bool = False) -> None:
-    """Write the GDS and a port map in µm relative to the die centre."""
-    PDK.activate()
-    output.mkdir(parents=True, exist_ok=True)
-    chip = thermal_mzi_die()
-    layout = chip.write_gds(output / "thermal_mzi_die.gds")
+def _write_layout(chip: gf.Component, path: Path) -> None:
+    """Write a layout and a port map in µm relative to its origin."""
+    layout = chip.write_gds(path)
     path = layout.with_suffix(".csv")
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
@@ -47,10 +45,51 @@ def main(output: Path = Path("build"), *, spectra: bool = False) -> None:
                 (port.name, port.port_type, f"{port.dx:.3f}", f"{port.dy:.3f}")
             )
     print(f"{layout} and {path} ({len(chip.ports)} ports)")
+
+
+def main(
+    output: Path = Path("build"),
+    *,
+    spectra: bool = False,
+    hybrid: bool = False,
+    hybrid_die: bool = False,
+) -> None:
+    """Export the die and any requested simulations and additional layouts."""
+    PDK.activate()
+    output.mkdir(parents=True, exist_ok=True)
+    _write_layout(thermal_mzi_die(), output / "thermal_mzi_die.gds")
     if spectra:
         curves = output / "passive_spectra.csv"
         _write_spectra(curves)
         print(curves)
+    if hybrid_die:
+        from mycspdk.samples.hybrid_die import write_hybrid_die
+
+        write_hybrid_die(output)
+    if hybrid:
+        import numpy as np
+
+        from mycspdk.samples.optical_hybrid import (
+            optical_hybrid,
+            phase_sweep,
+            plot_phase,
+        )
+
+        device = optical_hybrid()
+        _write_layout(device, output / "optical_hybrid.gds")
+        sweep = phase_sweep(device)
+        data = output / "hybrid_phase.csv"
+        np.savetxt(
+            data,
+            np.column_stack(tuple(sweep.values())),
+            delimiter=",",
+            header=",".join(sweep),
+            comments="",
+            fmt="%.9g",
+        )
+        plot = data.with_suffix(".png")
+        plot_phase(sweep).savefig(plot, dpi=180)
+        print(f"{data} and {plot}")
 
 
 if __name__ == "__main__":
@@ -66,5 +105,20 @@ if __name__ == "__main__":
         action="store_true",
         help="Simulate the three passive H0 references.",
     )
+    parser.add_argument(
+        "--hybrid",
+        action="store_true",
+        help="Also export the passive 90° hybrid and simulate coherent reception.",
+    )
+    parser.add_argument(
+        "--hybrid-die",
+        action="store_true",
+        help="Also export the coherent hybrid die, fibre map and phase dispersion.",
+    )
     args = parser.parse_args()
-    main(args.output, spectra=args.spectra)
+    main(
+        args.output,
+        spectra=args.spectra,
+        hybrid=args.hybrid,
+        hybrid_die=args.hybrid_die,
+    )
