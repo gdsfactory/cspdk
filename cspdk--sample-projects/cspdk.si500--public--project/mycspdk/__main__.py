@@ -10,11 +10,16 @@ from mycspdk.samples.coupler_gap_sweep import coupler_gap_sweep, write_measureme
 from mycspdk.samples.thermal_mzi_die import thermal_mzi_die
 
 
-def main(output: Path = Path("build")) -> None:
-    """Write the layout and a port map in µm relative to the die centre."""
+def main(output: Path = Path("build"), *, lattice: bool = False) -> None:
+    """Write GDS and port maps in µm relative to each layout origin."""
     PDK.activate()
     output.mkdir(parents=True, exist_ok=True)
-    for factory in (coupler_gap_sweep, thermal_mzi_die):
+    factories = [coupler_gap_sweep, thermal_mzi_die]
+    if lattice:
+        from mycspdk.samples.lattice_filter import lattice_filter, write_spectra
+
+        factories.append(lattice_filter)
+    for factory in factories:
         chip = factory()
         layout = chip.write_gds(output / f"{factory.__name__}.gds")
         path = layout.with_suffix(".csv")
@@ -30,6 +35,9 @@ def main(output: Path = Path("build")) -> None:
             paths = output / "coupler_paths.csv"
             write_measurements(chip, paths)
             print(paths)
+    if lattice:
+        write_spectra(output)
+        print(output / "lattice_spectra.csv", output / "lattice_spectra.png")
 
 
 if __name__ == "__main__":
@@ -40,4 +48,10 @@ if __name__ == "__main__":
         default=Path("build"),
         help="Directory for exported files (default: %(default)s).",
     )
-    main(parser.parse_args().output)
+    parser.add_argument(
+        "--lattice",
+        action="store_true",
+        help="Also export the two-stage lattice filter and its simulated spectra.",
+    )
+    args = parser.parse_args()
+    main(args.output, lattice=args.lattice)

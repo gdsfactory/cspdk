@@ -25,7 +25,20 @@ taper_rib_to_strip_schematic = Schematic(
     _LEFT_RIGHT,
     models=[
         sax_model(
-            "taper_rib_to_strip", _MODULE, ["o1", "o2"], params={"length": "length"}
+            "taper_rib_to_strip",
+            _MODULE,
+            ["o1", "o2"],
+            params={
+                key: key
+                for key in (
+                    "length",
+                    "width_rib",
+                    "width_strip",
+                    "width_slab",
+                    "cross_section_rib",
+                    "cross_section_strip",
+                )
+            },
         )
     ],
 )
@@ -35,4 +48,16 @@ coupler_schematic = sax_symbol(_MODULE, "coupler")
 grating_coupler_rectangular_schematic = sax_symbol(
     _MODULE, "grating_coupler_rectangular", params=_SOI_GRATING_PARAMS
 )
-grating_coupler_elliptical_schematic = sax_symbol(_MODULE, "grating_coupler_elliptical")
+grating_coupler_elliptical_schematic = sax_symbol(
+    _MODULE,
+    "grating_coupler_elliptical",
+    params={
+        k: k
+        for k in (
+            "cross_section",
+            "wavelength",
+            "grating_line_width",
+            "trenches_extra_angle",
+        )
+    },
+)

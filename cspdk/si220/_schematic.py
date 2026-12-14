@@ -11,6 +11,7 @@ from cspdk._schematic import (
     _HEATER_FULL,
     _HEATER_TOP,
     _LEFT_RIGHT,
+    _MMI_SETTINGS,
     _PAD,
     _RING_DOUBLE,
     _WIRE_BEND,
@@ -46,10 +47,10 @@ def _optical_symbol(
 # Waveguides
 straight_schematic = sax_symbol(_MODULE, "straight")
 straight_strip_schematic = _optical_symbol(
-    "straight", ["waveguide", "strip"], _LEFT_RIGHT, "straight_strip", "length"
+    "straight", ["waveguide", "strip"], _LEFT_RIGHT, "straight_strip", "length", "width"
 )
 straight_rib_schematic = _optical_symbol(
-    "straight", ["waveguide", "rib"], _LEFT_RIGHT, "straight_rib", "length"
+    "straight", ["waveguide", "rib"], _LEFT_RIGHT, "straight_rib", "length", "width"
 )
 bend_euler_schematic = sax_symbol(_MODULE, "bend_euler")
 bend_circular_schematic = sax_symbol(_MODULE, "bend_circular")
@@ -72,7 +73,13 @@ transition_schematic = _optical_symbol(
     "taper", ["taper", "transition"], _LEFT_RIGHT, "taper_strip_to_ridge", "length"
 )
 taper_mm2sm_schematic = _optical_symbol(
-    "taper", ["taper", "mm2sm"], _LEFT_RIGHT, "taper_mm2sm", "length"
+    "taper",
+    ["taper", "mm2sm"],
+    _LEFT_RIGHT,
+    "taper_mm2sm",
+    "length",
+    "width_mm",
+    "width",
 )
 taper_rib_to_strip_schematic = _optical_symbol(
     "taper",
@@ -82,20 +89,31 @@ taper_rib_to_strip_schematic = _optical_symbol(
     "length",
     "length_rib",
     "length_strip",
+    "width",
 )
 
 # MMIs
-mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2")
-mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2")
+_MMI_PARAMS = {k: k for k in (*_MMI_SETTINGS, "length_straight")}
+mmi1x2_schematic = sax_symbol(_MODULE, "mmi1x2", params=_MMI_PARAMS)
+mmi2x2_schematic = sax_symbol(_MODULE, "mmi2x2", params=_MMI_PARAMS)
 
 # Couplers
-coupler_schematic = sax_symbol(_MODULE, "coupler")
+coupler_schematic = sax_symbol(
+    _MODULE, "coupler", params={k: k for k in ("gap", "length", "cross_section")}
+)
 coupler_ring_schematic = sax_symbol(
     _MODULE,
     "coupler_ring",
     params={
         key: key
-        for key in ("gap", "radius", "length_x", "length_extension", "cross_section")
+        for key in (
+            "gap",
+            "radius",
+            "length_x",
+            "length_extension",
+            "cross_section",
+            "bend",
+        )
     },
 )
 
@@ -166,11 +184,7 @@ grating_coupler_rectangular_schematic = sax_symbol(
     "grating_coupler_rectangular",
     params={key: key for key in ("cross_section", *_GratingTemplate._fields)},
 )
-grating_coupler_elliptical_schematic = sax_symbol(
-    _MODULE,
-    "grating_coupler_elliptical",
-    params={key: key for key in ("cross_section", "wavelength", "grating_line_width")},
-)
+grating_coupler_elliptical_schematic = sax_symbol(_MODULE, "grating_coupler_elliptical")
 
 # Crossings
 crossing_schematic = _optical_symbol(

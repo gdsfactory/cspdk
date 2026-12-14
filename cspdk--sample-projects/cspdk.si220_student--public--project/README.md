@@ -1,9 +1,9 @@
 # CORNERSTONE Student SOI MPW 9
 
 Compare two unbalanced Mach–Zehnder interferometers (MZIs) and a straight
-reference on 220 nm SOI. CSPDK 2.2.0 lacks the Student PDK. Until the next
-release, run these commands with Python 3.12 and uv from this directory
-inside the CSPDK checkout.
+reference on 220 nm SOI. CSPDK 2.2.0 lacks the Student PDK. To use the
+checkout, run these commands with Python 3.12 and uv from this directory
+inside the repository.
 
 ```bash
 uv run --project ../.. python -m mycspdk

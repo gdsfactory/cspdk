@@ -5,9 +5,10 @@ process. Use `cspdk.si220` for regular MPW designs.
 
 ## First run
 
-For the December dry run, use the PDK from this repository. The standalone
-project still pins CSPDK 2.2.0, which has the October rules. From this
-project directory inside the repository, use Python 3.12 and uv to run
+The December dry run requires a 3 µm trench bias and a 1.5 mm² exposure
+limit. CSPDK 2.2.0 uses the October rules, so the export stops on that
+version. To use the checkout, run these commands with Python 3.12 and uv
+from this project directory inside the repository.
 
 ```bash
 uv run --project ../.. python -m mycspdk

@@ -193,6 +193,7 @@ instances:
     settings:
       cross_section: xs_n780
       length: 0.1
+      width: null
   sxt:
     component: straight
     info:
@@ -205,6 +206,7 @@ instances:
     settings:
       cross_section: xs_n780
       length: 0.1
+      width: null
   sybr:
     component: straight
     info:
@@ -217,6 +219,7 @@ instances:
     settings:
       cross_section: xs_n780
       length: 7
+      width: null
   syl:
     component: straight
     info:
@@ -229,6 +232,7 @@ instances:
     settings:
       cross_section: xs_n780
       length: 7
+      width: null
   sytl:
     component: straight
     info:
@@ -241,6 +245,7 @@ instances:
     settings:
       cross_section: xs_n780
       length: 2
+      width: null
   sytr:
     component: straight
     info:
@@ -253,6 +258,7 @@ instances:
     settings:
       cross_section: xs_n780
       length: 2
+      width: null
 nets:
 - p1: b1,o1
   p2: cp1,o2

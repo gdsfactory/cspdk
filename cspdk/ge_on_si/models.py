@@ -73,13 +73,12 @@ def _rib_spec(
 
 def _propagate(wl: Float, length: Float, loss: Float, neff: Float) -> sax.SDict:
     """Apply the rib group index and passive propagation loss."""
-    valid = (length >= 0) & (loss >= 0) & jnp.isfinite(loss)
     return _straight_model(
         wl=jnp.asarray(wl),
         length=length,
         loss_dB_cm=loss,
         wl0=WL0,
-        neff=jnp.where(valid, neff, jnp.nan),
+        neff=neff,
         ng=NG,
     )
 
@@ -133,13 +132,15 @@ def bend_circular(
     Args:
         wl: Wavelength in um.
         radius: Centre-line radius in um (defaults to the 300 um xs_rib radius).
-        angle: Bend angle in degrees.
+        angle: Signed bend angle in degrees, with magnitude between 0 and 360.
         width: Rib width in um. None inherits the 3.2 um default.
         loss: Propagation loss in dB/cm.
         cross_section: Only the 3.2 um xs_rib is supported. Other ribs return NaN.
     """
     cross_section, radius = _rib_spec(cross_section, radius)
-    length = jnp.where(radius > 0, radius * jnp.deg2rad(jnp.abs(angle)), jnp.nan)
+    sweep = jnp.abs(angle)
+    valid = (radius > 0) & (sweep > 0) & (sweep < 360)
+    length = jnp.where(valid, radius * jnp.deg2rad(sweep), jnp.nan)
     return straight(
         wl=wl, length=length, width=width, loss=loss, cross_section=cross_section
     )
@@ -163,15 +164,16 @@ def bend_euler(
     Args:
         wl: Wavelength in um.
         radius: Effective radius in um (defaults to the 300 um xs_rib radius).
-        angle: Bend angle in degrees.
+        angle: Signed bend angle in degrees, with magnitude between 0 and 360.
         p: Fraction of the bend following Euler curves, from 0 to 1.
         width: Rib width in um. None inherits the 3.2 um default.
         loss: Propagation loss in dB/cm.
         cross_section: Only the 3.2 um xs_rib is supported. Other ribs return NaN.
     """
     cross_section, radius = _rib_spec(cross_section, radius)
-    valid = (radius > 0) & (p >= 0) & (p <= 1)
-    length = jnp.where(valid, _euler_length(radius, angle, p), jnp.nan)
+    sweep = jnp.abs(angle)
+    valid = (radius > 0) & (sweep > 0) & (sweep < 360) & (p >= 0) & (p <= 1)
+    length = jnp.where(valid, _euler_length(radius, sweep, p), jnp.nan)
     return straight(
         wl=wl, length=length, width=width, loss=loss, cross_section=cross_section
     )

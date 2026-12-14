@@ -63,8 +63,13 @@ def test_ring_bus_phase_matches_drawn_span(extension):
     extra = PDK.models["straight"](
         wl=1.31, length=(span - settings["length_x"]) / 2, cross_section="strip_oband"
     )["o1", "o2"]
-    np.testing.assert_allclose(actual["o1", "o4"], bare["o1", "o4"] * extra**2)
-    np.testing.assert_allclose(actual["o1", "o3"], bare["o1", "o3"] * extra)
+
+    # Shortening the bus also changes the overlap with the turns.
+    # The determinant cancels the signed coupling terms, leaving the bus delay.
+    def determinant(s):
+        return s["o1", "o4"] * s["o2", "o3"] - s["o1", "o3"] * s["o2", "o4"]
+
+    np.testing.assert_allclose(determinant(actual), determinant(bare) * extra**2)
 
 
 @pytest.mark.parametrize("flavour", ["si220", "si220_ebeam_event"])

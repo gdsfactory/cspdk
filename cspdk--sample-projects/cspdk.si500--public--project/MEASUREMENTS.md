@@ -63,19 +63,35 @@ blank `cross`, `gap_nm` and `length_um` fields.
 | W9 | E9 | E10 | 350 | 94.0% |
 | W11 | E11 | E12 | 400 | 75.3% |
 
-Measure both outputs in linear power units. Correct for any known difference
-in collection efficiency, then calculate `cross / (through + cross)`. Look
-for a peak near 300 nm. At smaller gaps the simulation predicts that light
-starts coupling back to the through arm.
+For each wavelength, subtract the dark readings in linear power units.
+Skip points where any signal is at or below the noise floor. For a symmetric
+coupler with stable collection efficiencies, pair the two launches on the
+same device. Pass through then cross for each launch, swapping E1 and E2
+on the second launch.
+
+```python
+from mycspdk.samples.coupler_gap_sweep import cross_fraction
+
+split = cross_fraction(w1_e1, w1_e2, w2_e2, w2_e1)
+```
+
+The geometric means of the two through and two cross readings contain the
+same launch and collection factors, which cancel in the fraction. Check
+each launch separately with calibrated outputs if you suspect asymmetry.
+The simulation predicts a peak near 300 nm and coupling back to the
+through arm at smaller gaps.
 
 These exploratory FEM predictions include both curved approaches. They
 assume adiabatic propagation and nominal geometry, and exclude grating
-losses and fabrication variation. The SAX model in the pinned PDK (2.2.0)
-uses a fixed 50/50 estimate. To reproduce the FEM table, run this command
+losses and fabrication variation. CSPDK 2.2.0 uses a fixed
+50/50 estimate. With the updated C-band SAX model, evaluate
+`PDK.models["coupler"](wl=1.55, gap=gap_nm / 1000, length=length_um)`
+and use `o1 → o4` for through and `o1 → o3` for cross. The assumed common
+loss cancels in the fraction. To reproduce the FEM table, run this command
 from the [CSPDK repository root](https://github.com/gdsfactory/cspdk).
 
 ```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --extra femwell python scripts/si500_coupler.py
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --extra femwell python scripts/coupler_fem.py si500
 ```
 
 For a custom sweep, export the layout and paths together. Unused rows

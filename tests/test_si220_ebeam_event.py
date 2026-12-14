@@ -5,6 +5,7 @@ from __future__ import annotations
 import pathlib
 
 import gdsfactory as gf
+import jax
 import jsondiff
 import kfactory as kf
 import numpy as np
@@ -553,6 +554,74 @@ def test_bend_models_match_cell_lengths() -> None:
         assert length_um == pytest.approx(cell.info["length"], rel=1e-3), name
 
 
+def _model_settings(name, cell):
+    symbol = dict(schematic_driven_cells(PDK))[name].get_schematic()
+    params = symbol.info["models"][0]["params"]
+    return {param: cell.settings[key] for key, param in params.items()}
+
+
+@pytest.mark.parametrize("name", ["straight", "bend_circular", "bend_euler"])
+def test_event_width_binding(name):
+    """The rib fit must not be used for a wider guide."""
+    cell = PDK.cells[name](width=0.55)
+    settings = _model_settings(name, cell)
+    assert settings["width"] == cell.ports["o1"].width
+    assert np.isnan(PDK.models[name](**settings)["o1", "o2"])
+
+
+@pytest.mark.parametrize("name", sorted(models.get_models()))
+def test_event_unsupported_profile(name):
+    """A custom cross-section width invalidates every nominal rib path."""
+    xs = {"cross_section": "rib", "settings": {"width": 0.55}}
+    response = PDK.models[name](cross_section=xs)
+    assert all(np.isnan(value).all() for value in response.values())
+
+
+@pytest.mark.parametrize("radius", [None, 30.0])
+def test_bend_circular_routing_radius(radius):
+    """An explicit radius takes precedence over the routing default."""
+    xs = {"cross_section": "rib", "settings": {"radius": 40.0}}
+    cell = cells.bend_circular(radius=radius, cross_section=xs)
+    settings = _model_settings("bend_circular", cell)
+    field = models.bend_circular(**settings)["o1", "o2"]
+    expected = models.straight(length=np.pi * cell.ports["o2"].dx / 2)
+    np.testing.assert_allclose(field, expected["o1", "o2"])
+
+
+@pytest.mark.parametrize(
+    "bend",
+    [
+        "bend_circular",
+        "bend_euler",
+        {"component": "bend_euler", "settings": {"p": 0.3}},
+    ],
+)
+def test_ring_model_uses_drawn_bends(bend):
+    """Each ring arm adds one quarter turn, with no change to the bus."""
+    cell = cells.coupler_ring(radius=50.0, bend=bend)
+    settings = _model_settings("coupler_ring", cell)
+    arc = gf.get_component(bend, radius=50.0)
+    response = models.coupler_ring(**settings, coupling=0.0)
+    expected = models.straight(length=2 * arc.info["length"] + settings["length_x"])
+    # The layout rounds the arc length to the nearest nanometre.
+    np.testing.assert_allclose(response["o2", "o3"], expected["o1", "o2"], atol=0.011)
+    bus = models.straight(length=2 * 55.0 + settings["length_x"])
+    np.testing.assert_allclose(response["o1", "o4"], bus["o1", "o2"])
+
+
+def test_event_traced_settings():
+    """Serialized factory names and traced geometry use the same model."""
+
+    @jax.jit
+    def field(p):
+        bend = {"function": "bend_euler", "settings": {"p": p}}
+        return models.coupler_ring(radius=50.0, bend=bend)["o2", "o3"]
+
+    expected = models.coupler_ring(radius=50.0, bend=cells.bend_euler)
+    np.testing.assert_allclose(field(0.5), expected["o2", "o3"])
+    assert np.isnan(models.coupler_ring(bend="unknown")["o2", "o3"])
+
+
 @pytest.mark.parametrize("name", sorted(models.get_models()))
 def test_models_follow_wavelength_arrays(name: str) -> None:
     """Every S-parameter has one value per wavelength."""
@@ -586,9 +655,7 @@ def test_grating_model_sweep() -> None:
 def test_grating_model_geometry(settings):
     """The editor forwards grating changes to the model at every wavelength."""
     cell = cells.grating_coupler(**settings)
-    symbol = dict(schematic_driven_cells(PDK))["grating_coupler"].get_schematic()
-    params = symbol.info["models"][0]["params"]
-    kwargs = {param: cell.settings[key] for key, param in params.items()}
+    kwargs = _model_settings("grating_coupler", cell)
     s = models.grating_coupler(wl=np.array([1.55, 1.565]), **kwargs)
     assert all(np.isnan(t).all() for t in s.values())
 

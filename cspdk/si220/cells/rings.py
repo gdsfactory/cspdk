@@ -1,6 +1,7 @@
 """Ring Resonators."""
 
 import inspect
+from functools import partial
 
 import gdsfactory as gf
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec
@@ -60,6 +61,11 @@ def ring_single(
     if length_extension is None and get_band(cross_section) == "cband":
         length_extension = 10.0
     # The Euler factory defaults to p=0.5, whereas a circular bend takes no p.
+    if isinstance(bend, partial) and not bend.args:
+        for name in ("bend_euler", "bend_circular"):
+            if bend.func is gf.get_cell(name):
+                bend = {"component": name, "settings": bend.keywords}
+                break
     factory = bend
     if isinstance(bend, dict):
         factory = bend.get("component") or bend.get("function")
@@ -74,14 +80,21 @@ def ring_single(
             if p:
                 raise ValueError("Choose an Euler bend to set a nonzero p.")
             bend_settings = {}
+    # Keep the Euler fraction in extracted coupler settings. A prebuilt bend
+    # would be serialised as a generated GDS name, losing its parameters.
+    if factory is gf.get_cell("bend_euler"):
+        settings = bend.get("settings", {}) if isinstance(bend, dict) else {}
+        bend = {"component": "bend_euler", "settings": {**settings, "p": p}}
+    elif factory is not gf.get_cell("bend_circular"):
+        bend = gf.get_component(
+            bend, radius=radius, cross_section=cross_section, **bend_settings
+        )
     return gf.c.ring_single(
         gap=gap,
         radius=radius,
         length_x=length_x,
         length_y=length_y,
-        bend=gf.get_component(
-            bend, radius=radius, cross_section=cross_section, **bend_settings
-        ),
+        bend=bend,
         straight="straight",
         coupler_ring="coupler_ring",
         cross_section=cross_section,

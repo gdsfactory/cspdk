@@ -9,7 +9,11 @@ _MODULE = "cspdk.sin300.models"
 
 straight_schematic = sax_symbol(_MODULE, "straight")
 bend_euler_schematic = sax_symbol(_MODULE, "bend_euler")
-bend_circular_schematic = sax_symbol(_MODULE, "bend_circular")
+bend_circular_schematic = sax_symbol(
+    _MODULE,
+    "bend_circular",
+    params={k: k for k in ("radius", "angle", "cross_section")},
+)
 bend_s_schematic = sax_symbol(_MODULE, "bend_s")
 wire_corner_schematic = sax_symbol(_MODULE, "wire_corner")
 taper_schematic = sax_symbol(_MODULE, "taper")

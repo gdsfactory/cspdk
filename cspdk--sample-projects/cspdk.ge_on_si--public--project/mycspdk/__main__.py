@@ -17,7 +17,7 @@ from mycspdk.samples import (
 )
 
 
-def main(output: Path = Path("build")) -> None:
+def main(output: Path = Path("build"), *, spectrometer: bool = False) -> None:
     """Export the layouts supported by this PDK and report model predictions."""
     PDK.activate()
     output.mkdir(parents=True, exist_ok=True)
@@ -49,6 +49,16 @@ def main(output: Path = Path("build")) -> None:
         edge_mzi.write_spectrum(mzi, output / "edge_mzi.csv")
     else:
         print(ysplitter_die.UNAVAILABLE)
+
+    if spectrometer:
+        if ysplitter_die.AVAILABLE:
+            from mycspdk.samples.spectrometer import write_spectrometer
+
+            write_spectrometer(output)
+        else:
+            print(
+                "Skipping the spectrometer. It needs the Ge-on-Si splitter and facet models."
+            )
 
     if coupler_die.AVAILABLE:
         chip = coupler_die.coupler_die()
@@ -112,4 +122,10 @@ if __name__ == "__main__":
         default=Path("build"),
         help="Directory for exported files (default: %(default)s).",
     )
-    main(parser.parse_args().output)
+    parser.add_argument(
+        "--spectrometer",
+        action="store_true",
+        help="Also export the 18-row Fourier transform spectrometer and synthetic reconstruction.",
+    )
+    args = parser.parse_args()
+    main(args.output, spectrometer=args.spectrometer)

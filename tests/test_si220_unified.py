@@ -349,8 +349,16 @@ def test_mzi_simulates(cross_section: str, wl: float) -> None:
     cross = np.abs(np.asarray(s["o1", "o3"])) ** 2
     power = cross + np.abs(np.asarray(s["o1", "o4"])) ** 2
     assert np.all((power > 0.5) & (power <= 1.0 + 1e-6))
-    # a coupler that does not split light gives a flat output: no fringes
-    assert cross.max() - cross.min() > 0.3
+    # Two identical couplers give a fringe envelope of 4K(1-K). The O-band
+    # rib coupler is close to full transfer, so its absolute contrast is low.
+    splitter = si220.models.coupler(wl=wls, cross_section=cross_section)
+    k = np.abs(splitter["o1", "o3"]) ** 2
+    k = k / (k + np.abs(splitter["o1", "o4"]) ** 2)
+    delay = si220.models.straight(wl=wls, length=10, cross_section=cross_section)
+    phase = np.angle(delay["o1", "o2"])
+    expected = 4 * k * (1 - k) * np.cos(phase / 2) ** 2
+    assert np.ptp(expected) > 0.1
+    np.testing.assert_allclose(cross / power, expected, atol=2e-4)
 
 
 @pytest.mark.parametrize(
@@ -442,13 +450,17 @@ def test_straight_in_circuit_matches_direct_model(
     assert np.allclose(circuit["o1", "o2"], direct["o1", "o2"])
 
 
-def test_customised_oband_cross_section_in_circuit_uses_oband_model() -> None:
-    """A cross-section object with a custom width still selects the O-band model."""
+@pytest.mark.parametrize("width", [0.40, 0.42])
+def test_oband_cross_section_in_circuit(width: float) -> None:
+    """Only the simulated 400 nm strip can use the nominal O-band index."""
     si220.PDK.activate()
-    xs = si220.tech.strip_oband(width=0.42)
+    xs = si220.tech.strip_oband(width=width)
     circuit = _simulate(
         _two_in_series(si220.cells.straight, length=500, cross_section=xs), [1.31]
     )
+    if width != si220.tech.TECH.width_oband:
+        assert np.isnan(circuit["o1", "o2"]).all()
+        return
     direct = si220.PDK.models["straight"](
         wl=np.array([1.31]), length=1000, cross_section="strip_oband"
     )

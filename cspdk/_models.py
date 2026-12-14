@@ -15,6 +15,7 @@ import jax.numpy as jnp
 import numpy as np
 import sax
 import sax.models as sm
+from jax.scipy.interpolate import RegularGridInterpolator
 
 # 32-point Gauss-Legendre rule for the Fresnel integrals of the Euler bend.
 _GL_NODES, _GL_WEIGHTS = np.polynomial.legendre.leggauss(32)
@@ -46,10 +47,90 @@ def _optical_model(model: Callable, inputs: int, outputs: int) -> Callable:
 
 # All flavours use the same optical port order. Each PDK supplies its own
 # wavelength, loss and waveguide parameters when calling these models.
-_straight_model = _optical_model(sm.straight, 1, 1)
+_sax_straight = _optical_model(sm.straight, 1, 1)
 _grating_model = _optical_model(sm.grating_coupler, 1, 1)
-_mmi1x2_model = _optical_model(sm.mmi1x2, 1, 2)
-_mmi2x2_model = _optical_model(sm.mmi2x2, 2, 2)
+
+
+def _valid_path(length, loss):
+    """A passive guide cannot amplify by reversing its length or attenuation."""
+    length, loss = jnp.asarray(length), jnp.asarray(loss)
+    return (length >= 0) & (loss >= 0) & jnp.isfinite(length) & jnp.isfinite(loss)
+
+
+@wraps(sm.straight)
+def _straight_model(*, length=10.0, loss_dB_cm=0.0, **kwargs):
+    valid = _valid_path(length, loss_dB_cm)
+    return _sax_straight(
+        length=jnp.where(valid, length, jnp.nan), loss_dB_cm=loss_dB_cm, **kwargs
+    )
+
+
+def _mmi_envelope(wl, wl0, fwhm):
+    """Field envelope with a power FWHM in µm, independent of sweep sampling."""
+    detuning = (jnp.asarray(wl) - wl0) / fwhm
+    return jnp.where((wl0 > 0) & (fwhm > 0), jnp.exp2(-2 * detuning**2), jnp.nan)
+
+
+def _mmi1x2_model(
+    *, wl, wl0, fwhm, loss_dB, cutback: tuple[float, float] | None = None
+) -> sax.SDict:
+    """Use upper and lower path insertion losses or an equal split with excess loss."""
+    field = _mmi_envelope(wl, wl0, fwhm)
+    if loss_dB is None and cutback is not None:
+        upper, lower = (field * 10 ** (-db / 20) for db in cutback)
+    else:
+        loss = 0.3 if loss_dB is None else loss_dB
+        upper = lower = jnp.where(
+            loss >= 0, field * 10 ** (-loss / 20) / 2**0.5, jnp.nan
+        )
+    return sax.reciprocal({("o1", "o2"): upper, ("o1", "o3"): lower})
+
+
+def _mmi2x2_model(
+    *,
+    wl,
+    wl0,
+    fwhm,
+    loss_dB=None,
+    shift=0.0,
+    loss_dB_cross=None,
+    loss_dB_thru=None,
+    splitting_ratio_cross=0.5,
+    splitting_ratio_thru=0.5,
+    cutback: dict[tuple[str, str], float] | None = None,
+) -> sax.SDict:
+    """Apply controls to the drawn paths, preserving SAX's nominal quadrature."""
+    common = 0.3 if loss_dB is None else loss_dB
+    cross = common if loss_dB_cross is None else loss_dB_cross
+    bar = common if loss_dB_thru is None else loss_dB_thru
+    valid = (
+        (cross >= 0)
+        & (bar >= 0)
+        & (splitting_ratio_cross >= 0)
+        & (splitting_ratio_thru >= 0)
+        & (splitting_ratio_cross + splitting_ratio_thru <= 1)
+    )
+    # Measured insertion losses already include the split. A numeric loss
+    # or a custom split replaces them, including under JAX tracing.
+    if loss_dB is not None or loss_dB_cross is not None or loss_dB_thru is not None:
+        cutback = None
+    equal = (splitting_ratio_cross == 0.5) & (splitting_ratio_thru == 0.5)
+    cross_power = splitting_ratio_cross * 10 ** (-cross / 10)
+    bar_power = splitting_ratio_thru * 10 ** (-bar / 10)
+    cross_field = _mmi_envelope(wl, wl0 + shift, fwhm)
+    bar_field = 1j * _mmi_envelope(wl, wl0, fwhm)
+
+    def amplitude(pair, power):
+        if cutback is not None:
+            power = jnp.where(equal, 10 ** (-cutback[pair] / 10), power)
+        return jnp.sqrt(jnp.where(valid, power, jnp.nan))
+
+    fields = {}
+    for pair in (("o1", "o3"), ("o2", "o4")):
+        fields[pair] = cross_field * amplitude(pair, cross_power)
+    for pair in (("o1", "o4"), ("o2", "o3")):
+        fields[pair] = bar_field * amplitude(pair, bar_power)
+    return sax.reciprocal(fields)
 
 
 def _table_coordinate(value: Any, grid: jnp.ndarray) -> jnp.ndarray:
@@ -70,39 +151,80 @@ def _supported_response(response: sax.SDict, valid: Any) -> sax.SDict:
     return {ports: jnp.where(valid, t, jnp.nan) for ports, t in response.items()}
 
 
-def _coupler_estimate(centre: float, nominal_gap: float) -> Callable[..., sax.SDict]:
-    """Keep the SAX splitter controls for band aliases without extrapolating geometry."""
+def _mmi_presets(*cells: Callable) -> dict[str, dict]:
+    """Read band presets once without activating a PDK or building any masks."""
+    presets = {}
+    for cell in cells:
+        defaults = {k: v.default for k, v in inspect.signature(cell).parameters.items()}
+        presets[defaults.pop("cross_section")] = defaults
+    return presets
 
-    def estimate(
-        wl: sax.FloatArrayLike = centre,
-        wl0: sax.FloatArrayLike = centre,
-        fwhm: sax.FloatArrayLike = 0.2,
-        loss_dB: sax.FloatArrayLike = 0.3,
-        shift: sax.FloatArrayLike = 0.0,
-        loss_dB_cross: sax.FloatArrayLike | None = None,
-        loss_dB_thru: sax.FloatArrayLike | None = None,
-        splitting_ratio_cross: sax.FloatArrayLike = 0.5,
-        splitting_ratio_thru: sax.FloatArrayLike = 0.5,
-        *,
-        gap: float = nominal_gap,
-        length: float = 20.0,
-    ) -> sax.SDict:
-        """Estimate only the nominal coupling region. No gap sweep data is available."""
-        response = _mmi2x2_model(
-            wl=jnp.asarray(wl),
-            wl0=wl0,
-            fwhm=fwhm,
-            loss_dB=loss_dB,
-            shift=shift,
-            loss_dB_cross=loss_dB_cross,
-            loss_dB_thru=loss_dB_thru,
-            splitting_ratio_cross=splitting_ratio_cross,
-            splitting_ratio_thru=splitting_ratio_thru,
+
+def _mmi_response(
+    response: sax.SDict, preset: dict, width: float, settings: Mapping[str, Any]
+) -> sax.SDict:
+    """Use the nominal MMI only. An omitted dimension inherits its band preset."""
+    valid = True
+    for key, nominal in preset.items():
+        value = settings[key]
+        if value is not None:
+            # Converting a 950 nm port to µm can yield 0.9500000000000001.
+            target = width if key == "width" else nominal
+            valid = valid & (jnp.abs(jnp.asarray(value) - target) < 1e-9)
+    return _supported_response(response, valid)
+
+
+def _coupler_fields(phase: Any, transmission: Any = 1.0) -> sax.SDict:
+    """Preserve the sign of each field through successive coupling nulls."""
+    through = jnp.cos(phase) * transmission
+    cross = 1j * jnp.sin(phase) * transmission
+    return sax.reciprocal(
+        {
+            ("o1", "o4"): through,
+            ("o1", "o3"): cross,
+            ("o2", "o4"): cross,
+            ("o2", "o3"): through,
+        }
+    )
+
+
+def _fem_coupler(
+    straight: Callable, tables: Mapping[str, dict]
+) -> Callable[..., sax.SDict]:
+    """Bind the even and odd TE phase coefficients to each uncoupled guide."""
+    interpolators = {}
+    for name, table in tables.items():
+        grid = jnp.array(table["wavelengths"]), jnp.array(table["gaps"])
+        # Splitting falls nearly exponentially with gap. Interpolate only
+        # those two terms in log space and keep the mean correction signed.
+        data = jnp.array(table["phases"])
+        interpolators[name] = RegularGridInterpolator(
+            grid, data.at[..., :2].set(jnp.log(data[..., :2]))
         )
-        valid = (gap == nominal_gap) & (length == 20.0)
-        return _supported_response(response, valid)
 
-    return estimate
+    def coupler(wl, *, cross_section, loss_dB, length, gap, dx, dy) -> sax.SDict:
+        name, _ = _waveguide_spec(cross_section)
+        if name not in tables:
+            raise ValueError(f"No directional coupler model for {name!r}")
+        table = tables[name]
+        span = table["span"]
+        interpolate = interpolators[name]
+        wl = _table_coordinate(wl, interpolate.grid[0])
+        gap = _table_coordinate(gap, interpolate.grid[1])
+        terms = interpolate((wl, gap))
+        phase = jnp.exp(terms[..., 0]) * length + jnp.exp(terms[..., 1])
+        shift = terms[..., 2] * length + terms[..., 3]
+        offset = (dy - table["width"] - gap) / 2
+        path = length + 2 * _bend_s_length(span, offset)
+        # loss_dB is the lumped device loss. Use the straight for phase only.
+        reference = straight(wl=wl, length=path, cross_section=name, loss=0)["o1", "o2"]
+        valid = (dy == 4) & (length >= 0) & (loss_dB >= 0)
+        if dx is not None:
+            valid = valid & (dx == span)
+        field = reference * jnp.exp(1j * shift) * 10 ** (-loss_dB / 20)
+        return _coupler_fields(phase, jnp.where(valid, field, jnp.nan))
+
+    return coupler
 
 
 # Foundry grating data give the 1 dB full width. SAX takes the power FWHM.
@@ -215,11 +337,11 @@ def _euler_length(radius: Any, angle: Any, p: Any) -> Any:
     sp = jnp.sqrt(p * alpha)
     rp = 1 / sp
     # Clothoid end point: sqrt(2) * int_0^u (cos t^2, sin t^2) dt, u = sp/sqrt(2).
-    u = sp / np.sqrt(2)
+    u = sp[..., None] / np.sqrt(2)
     t = u * (_GL_NODES + 1) / 2
     w = u * _GL_WEIGHTS / 2
-    xp = np.sqrt(2) * jnp.sum(w * jnp.cos(t**2))
-    yp = np.sqrt(2) * jnp.sum(w * jnp.sin(t**2))
+    xp = np.sqrt(2) * jnp.sum(w * jnp.cos(t**2), axis=-1)
+    yp = np.sqrt(2) * jnp.sum(w * jnp.sin(t**2), axis=-1)
     # Midpoint of the symmetric curve (end of the half arc at alpha/2).
     x1 = rp * (jnp.sin(alpha / 2) - jnp.sin(p * alpha / 2)) + xp
     y1 = rp * (jnp.cos(p * alpha / 2) - jnp.cos(alpha / 2)) + yp
@@ -230,10 +352,11 @@ def _euler_length(radius: Any, angle: Any, p: Any) -> Any:
 
 def _bend_s_length(dx: Any, dy: Any, npoints: int = 99) -> Any:
     """Match the length of the sampled cubic Bezier in gf.components.bend_s."""
+    dx, dy = jnp.asarray(dx)[..., None], jnp.asarray(dy)[..., None]
     t = np.linspace(0, 1, npoints)
     x = (3 * (1 - t) ** 2 * t + 3 * (1 - t) * t**2) * dx / 2 + t**3 * dx
     y = (3 * (1 - t) * t**2 + t**3) * dy
-    return jnp.sum(jnp.hypot(jnp.diff(x), jnp.diff(y)))
+    return jnp.sum(jnp.hypot(jnp.diff(x), jnp.diff(y)), axis=-1)
 
 
 def _sdict_models(

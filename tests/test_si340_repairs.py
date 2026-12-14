@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 import sax
 from _foundry import FOUNDRY, foundry_region
+from _schematic_checks import schematic_driven_cells
 
 from cspdk.si340 import LAYER_STACK, PDK, cells, models, tech
 
@@ -330,6 +331,50 @@ def test_mzi_simulates_and_interferes(band, wl0, ng):
     minima = np.flatnonzero((cross[1:-1] < cross[:-2]) & (cross[1:-1] < cross[2:]))
     fsr = np.mean(np.diff(np.asarray(wl)[minima + 1]))
     assert fsr == pytest.approx(wl0**2 / (ng * 100), rel=0.05)
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"width_rib": 0.7},
+        {"width_strip": 0.42},
+        {"width_slab": 8.0},
+        {"cross_section_strip": "xs_so340"},
+        {
+            "cross_section_rib": {
+                "cross_section": "xs_rc340",
+                "settings": {"width": 0.9},
+            }
+        },
+    ],
+)
+def test_rib_to_strip_endpoint_binding(settings):
+    """The editor must not apply C-band indices to a different transition."""
+    name = "taper_rib_to_strip"
+    cell = cells.taper_rib_to_strip(**settings)
+    symbol = dict(schematic_driven_cells(PDK))[name].get_schematic()
+    params = symbol.info["models"][0]["params"]
+    kwargs = {param: cell.settings[key] for key, param in params.items()}
+    response = models.taper_rib_to_strip(wl=jnp.array([1.54, 1.56]), **kwargs)
+    assert all(np.isnan(value).all() for value in response.values())
+
+
+def test_rib_to_strip_nominal_profile_sweep():
+    """Only the nominal endpoint widths use the mean-index phase."""
+    xs = {"cross_section": "xs_rc340", "settings": {"radius": 120.0}}
+    model = jax.jit(
+        lambda w: models.taper_rib_to_strip(
+            length=200.013,
+            width_rib=0.8,
+            width_strip=0.45,
+            width_slab=w,
+            cross_section_rib=xs,
+        )
+    )
+    field = model(jnp.array([10.8, 8.0]))["o1", "o2"]
+    expected = np.exp(2j * np.pi * 200.013 * (3.022 + 2.661) / (2 * 1.55))
+    np.testing.assert_allclose(field[0], expected)
+    assert np.isnan(field[1])
 
 
 def test_rib_to_strip_circuit():

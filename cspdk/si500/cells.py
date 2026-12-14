@@ -5,8 +5,8 @@ components (42nd call) and the reference GDS files in
 ``tests/fixtures/foundry/si500``.
 
 The 500 nm platform is C-band (1550 nm) only. The ``_ro`` (O-band rib)
-variants have no foundry basis: they reuse the C-band component geometry on
-a 400 nm wide rib and are kept only for backwards compatibility.
+variants have no foundry basis. They use a 400 nm wide rib and retain the
+C-band rectangular grating mask. The elliptical preset is designed at 1310 nm.
 """
 
 from functools import partial
@@ -27,6 +27,7 @@ from cspdk._cells import (
     _coupler,
     _grating_coupler_elliptical,
     _grating_coupler_rectangular,
+    _resolve_profile_defaults,
     _resolve_taper_port,
     _taper,
     _template_slab,
@@ -50,7 +51,7 @@ from cspdk.si500._schematic import (
     taper_schematic,
     wire_corner_schematic,
 )
-from cspdk.si500.tech import LAYER, TECH, Tech
+from cspdk.si500.tech import _ELLIPTICAL, LAYER, TECH, Tech
 
 ################
 # Straights
@@ -61,6 +62,7 @@ from cspdk.si500.tech import LAYER, TECH, Tech
 def straight(
     length: float = 10.0,
     cross_section: CrossSectionSpec = "xs_rc500",
+    width: float | None = None,
     **kwargs: Any,
 ) -> gf.Component:
     """A straight waveguide.
@@ -68,9 +70,12 @@ def straight(
     Args:
         length: the length of the waveguide.
         cross_section: a cross section or its name or a function generating a cross section.
+        width: optional core width in µm.
         kwargs: additional arguments to pass to the straight function.
     """
-    return gf.c.straight(length=length, cross_section=cross_section, **kwargs)
+    return gf.c.straight(
+        length=length, cross_section=cross_section, width=width, **kwargs
+    )
 
 
 straight_rc = partial(straight, cross_section="xs_rc500")
@@ -540,9 +545,10 @@ grating_coupler_rectangular_ro = partial(
 ##############################
 
 
+@_resolve_profile_defaults(_ELLIPTICAL, fallback="xs_rc500")
 @gf.cell(tags=["cells"], schematic_function=grating_coupler_elliptical_schematic)
 def grating_coupler_elliptical(
-    wavelength: float = 1.55,
+    wavelength: float | None = None,
     grating_line_width: float = 0.35,
     cross_section: CrossSectionSpec = "xs_rc500",
 ) -> gf.Component:
@@ -556,7 +562,7 @@ def grating_coupler_elliptical(
     The fibre port marks the central trench on the optical axis.
 
     Args:
-        wavelength: Design wavelength in µm.
+        wavelength: Design wavelength in µm, inferred from the cross-section by default.
         grating_line_width: Unetched ridge width between trenches in µm.
         cross_section: Input waveguide cross-section.
     """
@@ -572,18 +578,12 @@ def grating_coupler_elliptical(
 
 
 grating_coupler_elliptical_rc = partial(
-    grating_coupler_elliptical,
-    grating_line_width=0.35,
-    wavelength=1.55,
-    cross_section="xs_rc500",
+    grating_coupler_elliptical, cross_section="xs_rc500"
+)
+grating_coupler_elliptical_ro = partial(
+    grating_coupler_elliptical, cross_section="xs_ro500"
 )
 
-grating_coupler_elliptical_ro = partial(
-    grating_coupler_elliptical,
-    grating_line_width=0.35,
-    wavelength=1.31,
-    cross_section="xs_ro500",
-)
 
 ################
 # MZI

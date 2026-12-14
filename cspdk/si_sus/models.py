@@ -74,13 +74,12 @@ def _propagate(
             return samples
         return jnp.trapezoid(samples, axis=0) / (len(samples) - 1)
 
-    valid = (jnp.asarray(length) >= 0) & (jnp.asarray(loss) >= 0)
     return _straight_model(
         wl=jnp.asarray(wl),
         length=length,
         loss_dB_cm=loss,
         wl0=WL0,
-        neff=jnp.where(valid, mean_index(_NEFF), jnp.nan),
+        neff=mean_index(_NEFF),
         ng=mean_index(_NG),
     )
 

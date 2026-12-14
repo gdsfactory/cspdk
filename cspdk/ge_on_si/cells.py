@@ -94,6 +94,10 @@ def bend_euler(
         cross_section: a cross section or its name or a function generating a cross section.
     """
     check_radius(radius)
+    if not 0 < abs(angle) < 360:
+        raise ValueError(
+            "Bend angle must be finite and between 0 and 360 degrees in magnitude"
+        )
     return gf.components.bend_euler(
         radius=radius,
         angle=angle,

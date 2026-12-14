@@ -56,6 +56,10 @@ def coupler_rib(
         gap: of coupling region in um.
         cross_section: rib cross-section selecting the operating band.
     """
+    if not is_rib(cross_section):
+        raise ValueError(
+            "coupler_rib requires a rib cross-section. Use coupler for strip guides."
+        )
     length = length if length is not None else TECH.length_coupler_rib
     return _coupler(
         gap_min=TECH.gap_min,

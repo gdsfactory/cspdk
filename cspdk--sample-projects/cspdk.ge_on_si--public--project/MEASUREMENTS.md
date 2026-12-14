@@ -6,24 +6,25 @@ Open this directory in GDSFactory+ v2. Check that the PDK reads
 `cspdk.ge_on_si`, the simulation sweeps `wl` from 3.7 to 3.9 µm and
 Livewire uses `xs_rib` with 300 µm circular bends.
 
-| Output | Pinned CSPDK 2.2.0 | Development PDK |
+| Output | CSPDK 2.2.0 | CSPDK checkout |
 | --- | --- | --- |
 | `waveguide_loop.gds` and SAX loss estimate | Yes | Yes |
 | `edge_coupler_die.gds` | Assembled from tapers and straights | Includes `edge_coupler.csv` |
 | `edge_mzi.gds` and `edge_mzi.csv` | Skipped | Yes |
 | `ysplitter_die.gds` and `ysplitter.csv` | Skipped | Yes |
 | `coupler_die.gds` and `coupler.csv` | Skipped | Includes `coupler_spectra.csv` |
+| [`--spectrometer`](README.md#mid-ir-fourier-transform-spectrometer) | Skipped | GDS, facet map, calibration, synthetic readout and reconstruction |
 
-The pinned release lacks the splitter, directional coupler and facet models.
-Expect two skip messages and three skipped tests. To try a development
-wheel, set `CSPDK_WHEEL` to the wheel's full path and use
+CSPDK 2.2.0 lacks the splitter, directional coupler and facet models, so
+the corresponding tests skip. To try a development wheel, set
+`CSPDK_WHEEL` to the wheel's full path and run
 
 ```bash
 uv run --with "$CSPDK_WHEEL" python -m mycspdk
 uv run --with "$CSPDK_WHEEL" python -m pytest -q
 ```
 
-All three test dies are experimental and await foundry validation.
+The test dies are experimental and await foundry validation.
 
 ## Check waveguide loss
 

@@ -60,10 +60,45 @@ NONE_DEFAULTS_ALLOWED_SI220 = {
 # These parameters are resolved by the selected band or drawn geometry, before
 # any numeric broadcasting. The entries also cover each family's band aliases.
 _SOI_GRATING = {"period", "fill_factor", "grating_offset", "wavelength", "wl0"}
+_MMI_GEOMETRY = {
+    "width",
+    "length_mmi",
+    "gap_mmi",
+    "width_mmi",
+    "length_taper",
+    "width_taper",
+}
 _BAND_DEFAULTS = {
+    ("si340", "taper_rib_to_strip"): {"width_rib", "width_strip", "width_slab"},
+    ("si220", "taper_mm2sm"): {"width"},
+    ("si220", "taper_rib_to_strip"): {"width"},
+    ("si340", "grating_coupler_elliptical"): {
+        "wavelength",
+        "wl0",
+        "trenches_extra_angle",
+    },
+    ("si500", "grating_coupler_elliptical"): {"wavelength", "wl0"},
+    ("sin300", "grating_coupler_elliptical"): {
+        "wavelength",
+        "wl0",
+        "grating_line_width",
+    },
+    ("si340", "mmi1x2"): _MMI_GEOMETRY | {"wl0"},
+    ("si340", "mmi2x2"): _MMI_GEOMETRY | {"wl0"},
+    ("sin200", "taper"): {"width1", "width2"},
+    ("sin200", "mmi1x2"): _MMI_GEOMETRY | {"loss_dB"},
+    ("sin200", "mmi2x2"): _MMI_GEOMETRY,
+    ("sin300", "mmi1x2"): _MMI_GEOMETRY | {"wl0", "loss_dB"},
+    ("sin300", "mmi2x2"): _MMI_GEOMETRY | {"wl0", "loss_dB"},
     ("ge_on_si", "taper"): {"width2"},
     ("si_sus", "taper"): {"width2"},
     ("si220_ebeam_event", "coupler_ring"): {"length_extension"},
+    ("si340", "coupler"): {"dx"},
+    ("si220", "mmi1x2"): {"width", "length_mmi", "gap_mmi", "length_straight"},
+    ("si220", "mmi2x2"): {"width", "length_mmi", "gap_mmi", "length_straight"},
+    ("si220", "coupler_ring"): {"p"},
+    ("si220", "coupler"): {"width"},
+    ("si220", "directional_coupler"): {"width"},
     ("si220", "grating_coupler_rectangular"): {
         "period",
         "n_periods",
@@ -183,7 +218,10 @@ def test_source_bands():
 @pytest.mark.parametrize("sweep", [False, True], ids=["scalar", "sweep"])
 def test_band_model_ports_and_shape(flavour, name, model, sweep):
     """Band-specific models keep port names and wavelength shape under JIT."""
-    if flavour == "sin200":
+    span = model_sources(flavour)[name].sweep_nm(1000 * _wl0(model))
+    if span:
+        wl = np.linspace(*span, 7) / 1000 if sweep else _wl0(model)
+    elif flavour == "sin200":
         wl = np.linspace(0.5, 0.8, 7) if sweep else 0.638
     else:
         wl = np.linspace(1.28, 1.58, 7) if sweep else 1.55
@@ -250,6 +288,8 @@ def test_model_defaults_work_in_circulax(flavour, name, model) -> None:
     allowed = (
         NONE_DEFAULTS_ALLOWED_SI220 if flavour == "si220" else NONE_DEFAULTS_ALLOWED
     )
+    if name.startswith(("straight", "bend_")):
+        allowed = allowed | {"width"}
     for (platform, family), parameters in _BAND_DEFAULTS.items():
         if flavour == platform and (name == family or name.startswith(f"{family}_")):
             allowed = allowed | parameters

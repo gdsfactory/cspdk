@@ -6,7 +6,21 @@ import klayout.db as kdb
 import pytest
 from cspdk.si500 import LAYER, PDK
 
-from mycspdk.samples.coupler_gap_sweep import coupler_gap_sweep, write_measurements
+from mycspdk.samples.coupler_gap_sweep import (
+    coupler_gap_sweep,
+    cross_fraction,
+    write_measurements,
+)
+
+
+def test_cross_fraction():
+    """Recover a synthetic 80/20 split with unequal launch and collection gains."""
+    w1, w2, e1, e2 = 0.5, 0.3, 0.1, 0.4
+    split = cross_fraction(w1 * 0.8 * e1, w1 * 0.2 * e2, w2 * 0.8 * e2, w2 * 0.2 * e1)
+    assert split == pytest.approx(0.2)
+    for invalid in (0, -1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="positive"):
+            cross_fraction(1, 1, 1, invalid)
 
 
 @pytest.mark.parametrize(

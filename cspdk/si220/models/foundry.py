@@ -81,28 +81,17 @@ YSPLITTER_EXCESS_DB = {"cband": 1.002, "oband": 1.4903}
 _MZI_PORT_OFFSET = {"cband": 0.555, "oband": 0.51}
 
 
-def _interp(x: float, table: tuple[tuple[float, float], ...]) -> jnp.ndarray:
-    """Linear interpolation in a measured table, constant beyond its ends."""
+def _interp(
+    x: float, table: tuple[tuple[float, float], ...], *, clamp: bool = False
+) -> jnp.ndarray:
+    """Interpolate cutbacks within the measured range. Only bends use endpoint proxies."""
     xs, ys = zip(*table)
-    return jnp.interp(x, jnp.asarray(xs), jnp.asarray(ys))
+    fill = None if clamp else jnp.nan
+    return jnp.interp(x, jnp.asarray(xs), jnp.asarray(ys), left=fill, right=fill)
 
 
 def _amplitude(loss_dB) -> jnp.ndarray:
     return 10 ** (-jnp.asarray(loss_dB) / 20)
-
-
-def _mmi2x2_asymmetric(*, wl, wl0, fwhm, loss_dB_thru, loss_dB_cross) -> sax.SDict:
-    """``sax.models.mmi2x2`` with separate bar and cross losses.
-
-    ``sax.models.mmi2x2`` cannot take them itself under ``jax.jit``.
-    """
-    s = _mmi2x2_model(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=0.0)
-    thru = _amplitude(loss_dB_thru)
-    cross = _amplitude(loss_dB_cross)
-    return {
-        (a, b): value * (thru if {a, b} in ({"o1", "o4"}, {"o2", "o3"}) else cross)
-        for (a, b), value in s.items()
-    }
 
 
 def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
@@ -142,7 +131,7 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
             thru, cross = MMI2X2_EXCESS_DB[band, cross_section]
         else:
             thru = cross = loss_dB
-        return _mmi2x2_asymmetric(
+        return _mmi2x2_model(
             wl=wl, wl0=wl0, fwhm=fwhm, loss_dB_thru=thru, loss_dB_cross=cross
         )
 
@@ -165,7 +154,11 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
         if radius is None:
             radius = TECH.radius_rib if cross_section == "rib" else TECH.radius
         length = abs(angle) * math.pi / 180 * radius
-        loss = _interp(radius, BEND_LOSS_DB[band, cross_section]) * abs(angle) / 90
+        loss = (
+            _interp(radius, BEND_LOSS_DB[band, cross_section], clamp=True)
+            * abs(angle)
+            / 90
+        )
         return _two_port(_phase(wl, length, cross_section)["o1", "o2"], loss)
 
     def _taper_mm2sm(

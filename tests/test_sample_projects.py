@@ -23,6 +23,7 @@ EXAMPLES = {
         "waveguide_loop",
         "edge_coupler_die",
         "edge_mzi",
+        "spectrometer",
         "coupler_die",
         "ysplitter_die",
     ),
@@ -37,11 +38,11 @@ EXAMPLES = {
     ),
     "si220_student": (1.55, "mzi_die", "student_mzi"),
     "si220_ebeam_event": (1.55, "ring_die"),
-    "si340": (1.55, "thermal_mzi_die"),
-    "si500": (1.55, "coupler_gap_sweep", "thermal_mzi_die"),
-    "si_sus": (3.8, "loss_die"),
-    "sin200": (0.78, "visible_cutback", "splitter_tree"),
-    "sin300": (1.55, "heater_die"),
+    "si340": (1.55, "thermal_mzi_die", "optical_hybrid", "hybrid_die"),
+    "si500": (1.55, "coupler_gap_sweep", "thermal_mzi_die", "lattice_filter"),
+    "si_sus": (3.8, "loss_die", "absorption_sensor"),
+    "sin200": (0.78, "visible_cutback", "splitter_tree", "phased_array", "visible_die"),
+    "sin300": (1.55, "heater_die", "demux"),
 }
 
 # Expect each heated export even if a regression drops both the GDS and its map.
@@ -116,8 +117,14 @@ def test_standalone_project(flavour: str, tmp_path: Path) -> None:
     ).stdout
     assert "--output" in help_text
     assert not (tmp_path / "build").exists()
-    if flavour == "si220":
-        command.append("--all")
+    option = {
+        "si220": "--all",
+        "ge_on_si": "--spectrometer",
+        "si340": "--hybrid-die",
+        "sin200": "--visible-die",
+    }.get(flavour)
+    if option:
+        command.append(option)
     subprocess.run(command, cwd=tmp_path, env=env, check=True)
     subprocess.run(
         [sys.executable, __file__, flavour],
@@ -348,6 +355,31 @@ def check_project(flavour: str) -> None:
         compiled = json.loads(layout.with_suffix(".dschematic").read_text())
         check_livewire(source, cells, compiled["ports"])
         assert not result["warnings"], result["warnings"]
+        if source.stem in {
+            "demux",
+            "lattice_filter",
+            "optical_hybrid",
+            "absorption_sensor",
+            "phased_array",
+            "spectrometer",
+        }:
+            # The editable circuit and Python export must draw the same mask.
+            device = cells[source.stem]()
+            drawn = kdb.Layout()
+            drawn.read(str(layout))
+            assert drawn.dbu == device.kcl.dbu
+            # The spectrometer schematic omits the outline and row labels.
+            layers = (
+                [tuple(pdk.layers.WG)]
+                if source.stem == "spectrometer"
+                else device.layers
+            )
+            for layer in layers:
+                shapes = drawn.top_cell().begin_shapes_rec(drawn.layer(*layer))
+                assert (kdb.Region(shapes) ^ device.get_region(layer)).is_empty(), (
+                    source,
+                    layer,
+                )
         if flavour == "si220":
             check_heater_sweep(source, project)
         elif source.stem != "ring_die":
@@ -360,39 +392,53 @@ def check_passive_sweep(source: Path, project: Path, name: str, sweep: dict) -> 
     import numpy as np
     from gdsfactoryplus.sim.sax import simulate_layout_sax, simulate_mosaic_sax
 
-    # Compare the two editable interferometers to the independently built Python layouts.
-    expected = None
-    if source.stem in {"delay", "edge_mzi"}:
-        filename, column = (
-            ("transmission.csv", "D50")
-            if source.stem == "delay"
-            else ("edge_mzi.csv", "through_power")
-        )
+    # Compare interferometers to the independently built Python layouts.
+    references = {
+        "delay": ("transmission.csv", "D50"),
+        "edge_mzi": ("edge_mzi.csv", "through_power"),
+        "spectrometer": ("spectrometer_calibration.csv", "row_{}"),
+    }
+    if source.stem in references:
+        filename, column = references[source.stem]
         data = np.genfromtxt(project / "build" / filename, delimiter=",", names=True)
         wl = data["wavelength_nm"] / 1000
-        expected = data[column]
         args = (str(source), f"{name}.PDK", float(wl[0]), float(wl[-1]), len(wl))
+    elif source.stem == "phased_array":
+        args = (str(source), f"{name}.PDK", 0.62, 0.656, 73)
+    elif source.stem == "demux":
+        args = (str(source), f"{name}.PDK", 1.302, 1.318, 81)
     else:
         args = (str(source), f"{name}.PDK", sweep["min"], sweep["max"], 101)
-    traces = ("in,out1", "in,out2") if source.stem.startswith("mzi_") else ("o1,o2",)
+    default = ("in,out1", "in,out2") if source.stem.startswith("mzi_") else ("o1,o2",)
+    traces = {
+        "demux": ("in,out1", "in,out2", "in,out3", "in,out4"),
+        "lattice_filter": ("W1,E1", "W1,E2"),
+        "optical_hybrid": ("signal,i_plus", "lo,q_minus"),
+        "absorption_sensor": ("short_in,short_out", "long_in,long_out"),
+        "phased_array": tuple(f"in,emit_{i}" for i in range(1, 9)),
+        "spectrometer": tuple(f"west_{i},east_{i}" for i in range(18)),
+    }.get(source.stem, default)
     for routed, response in (
         (False, simulate_mosaic_sax(*args, project_root=str(project))),
         (True, simulate_layout_sax(*args)),
     ):
         assert not response["invalid_samples"]["invalid"]
-        for key in traces:
+        for i, key in enumerate(traces):
             field = response["sdict"][key]
             power = np.square(field["real"]) + np.square(field["imag"])
             assert 0 < power.max() <= 1 + 1e-6
-            if expected is not None:
+            if source.stem in references:
                 # The Ge schematic omits the same 250 µm of leads on each path.
                 if source.stem == "edge_mzi" and not routed:
                     power *= 10 ** (-5 * 0.025 / 10)
-                np.testing.assert_allclose(power, expected, atol=1e-6)
+                np.testing.assert_allclose(power, data[column.format(i)], atol=1e-6)
+                # The balanced reference has no fringes.
+                if source.stem == "spectrometer" and i == 0:
+                    continue
             if (
-                len(traces) == 2
+                len(traces) > 1
                 or source.stem == "ring_through"
-                or expected is not None
+                or source.stem in references
             ):
                 assert np.ptp(power) > 0.1 * power.max(), key
 

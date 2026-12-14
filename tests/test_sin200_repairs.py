@@ -481,7 +481,11 @@ def test_model_registry():
 
 @pytest.mark.parametrize(
     ("band", "wl0", "neff"),
-    [("n780", 0.78, 1.6609), ("n638", 0.638, 1.6951), ("n520", 0.52, 1.7381)],
+    [
+        ("n780", 0.78, 1.6608320087),
+        ("n638", 0.638, 1.6949023792),
+        ("n520", 0.52, 1.7377759894),
+    ],
 )
 def test_waveguide_phase_and_loss(band, wl0, neff):
     """Straight and taper use the band index and the 5 dB/cm default loss."""
@@ -497,6 +501,50 @@ def test_waveguide_phase_and_loss(band, wl0, neff):
             )
             for result in (alias, dispatched):
                 np.testing.assert_allclose(result["o1", "o2"], expected, atol=1e-10)
+
+
+@pytest.mark.parametrize(
+    "width, neff, mean",
+    [(0.35, 1.78943979, 1.76604831), (0.36, 1.79410072, 1.76890899)],
+)
+def test_n520_transition(width, neff, mean):
+    """The symbol and routed netlist integrate the same taper and wide guide."""
+    import sax
+
+    taper = cells.taper_n520(width2=width)
+    (binding,) = dict(schematic_driven_cells(PDK))["taper"].get_metadata().models
+    params = {param: taper.settings[key] for key, param in binding["params"].items()}
+    forward = PDK.models[binding["name"]](wl=0.52, loss=0, **params)
+    reverse = models.taper_n520(width1=width, width2=0.27, loss=0)
+    expected = np.exp(2j * np.pi * mean * 10 / 0.52)
+    for s in (forward, reverse):
+        np.testing.assert_allclose(s["o1", "o2"], expected, atol=1e-6)
+    chip = gf.Component()
+    a = chip << taper
+    b = chip << cells.straight(length=100, cross_section=tech.xs_n520(width=width))
+    b.connect("o1", a.ports["o2"])
+    chip.add_port("o1", port=a.ports["o1"])
+    chip.add_port("o2", port=b.ports["o2"])
+    circuit, _ = sax.circuit(chip.get_netlist(), models=PDK.models)
+    t = circuit(wl=0.52)["o1", "o2"]
+    np.testing.assert_allclose(
+        t,
+        expected * np.exp(2j * np.pi * neff * 100 / 0.52) * 10 ** (-5 * 110e-4 / 20),
+        atol=1e-5,
+    )
+
+
+def test_visible_limits():
+    """Mask widths and wavelengths independently, including in traced sweeps."""
+    s = jax.jit(models.taper_n520)(
+        wl=jnp.array([0.499, 0.5, 0.54, 0.541])[:, None],
+        width2=jnp.array([0.35, 0.355, 0.36]),
+    )
+    expected = np.array(
+        [[False] * 3, [True, False, True], [True, False, True], [False] * 3]
+    )
+    np.testing.assert_array_equal(np.isfinite(s["o1", "o2"]), expected)
+    assert np.isnan(models.taper_n638(width2=0.27)["o1", "o2"])
 
 
 @pytest.mark.parametrize("shape", ["rectangular", "elliptical"])

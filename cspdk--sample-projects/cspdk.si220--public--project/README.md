@@ -26,6 +26,20 @@ uv run --project ../.. python -m mycspdk --heater-length 320 --output build/long
 
 Add `--all` to simulate the same length.
 
+## Heater sweep in GDSFactory+ v2
+
+Open this folder in its own window. To use the checkout, run
+`uv add --editable ../..` here first. This changes the local project files.
+Choose **Select PDK → cspdk.si220** and open
+[mzi_heater_sweep.gsch](mycspdk/mzi_heater_sweep.gsch). Both `S` and `C`
+should show four-port MMI symbols. If either is a dashed box, use
+**Reload Schematic** after the Si220 library loads.
+
+Choose **Simulate → Advanced → DC → Schematic** to sweep the current
+from 0 to 40 mA. The bar and cross powers should vary in opposite directions.
+Repeat with **Layout** using the checkout. CSPDK 2.2.0 shorts the heater
+terminals during extraction and gives a flat layout response.
+
 ## Switch test die
 
 ![Half die with reference links, phased array, 16-way switch and four heated MZIs](docs/images/switch_test_die.png)
@@ -77,10 +91,3 @@ This example illustrates routing. The coupling efficiency is uncharacterised.
   [MZI optimisation](notebooks/4_circuit_optimization.ipynb).
 - Run `uv run --project ../.. python -m mycspdk --all` to compare SAX and Circulax and
   build the 1×16 switch and phased array. See the [measurement guide](MEASUREMENTS.md).
-- [Start a notebook](notebooks/README.md) for layout, simulation or optimisation.
-- In GDSFactory+ v2, open [the heater sweep](mycspdk/mzi_heater_sweep.gsch)
-  and select **Simulate → Advanced → DC → Schematic**. The default
-  S-parameters solver cannot sweep the current source. Both detector
-  powers should vary as the current increases from 0 to 40 mA. Layout
-  simulation with CSPDK 2.2.0 shorts the heater terminals during extraction
-  and gives a flat response. Use the development PDK for that comparison.

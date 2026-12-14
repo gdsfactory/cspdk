@@ -27,3 +27,41 @@ The optional `uv run --project ../.. gfp test` command requires an active
 
 In GDSFactory+ v2, open the [MZI with three gratings](mycspdk/mzi_gratings_nc.gsch)
 to edit the schematic.
+
+## Passive 1×4 O-band demultiplexer
+
+Use the checkout for this example, including the editor. CSPDK 2.2.0
+uses different O-band models and predicts different channel wavelengths.
+
+Run the [three-MZI example](mycspdk/samples/demux.py) from this directory.
+
+```bash
+uv run --project ../.. python -m mycspdk --demux
+```
+
+Open `build/demux.gds` and use `build/demux.csv` to locate the five TE
+gratings on a 127 µm pitch. Launch into `in`, the top grating. From bottom
+to top, the outputs are `out1`, `out2`, `out3` and `out4`. The spectrum in
+`build/demux.png` and `build/demux_spectra.csv` includes both gratings
+on each path. SAX uses the recursive layout netlist and SiN300 models.
+
+![Simulated transmission peaks at 1304, 1308, 1312 and 1316 nm for out2, out4, out1 and out3 respectively](docs/images/demux.png)
+
+The first MZI alternates between branches every 4 nm. Its 105.846 µm
+imbalance gives an 8 nm free spectral range near 1310 nm using
+λ²/(n<sub>g</sub> ΔL) with group index 2.0292. The upper and lower MZIs use
+53.024 and 52.822 µm imbalances for approximately 16 nm periods.
+Their 0.202 µm difference is about a quarter guided wavelength, which
+offsets their passbands by one channel. Adjust the three `demux()`
+lengths in 2 nm steps to keep both halves of each delay on the mask grid.
+
+At the four target wavelengths, SAX predicts 23–25 dB fibre-to-fibre
+loss and over 31 dB separation from the strongest unwanted output.
+The [model assumptions](../../cspdk/sin300/model_sources.md) include
+simulated waveguide indices, assumed MMI phases, 7° grating fits and
+no bend radiation loss for the Euler and S-bends. Fabrication errors
+can shift the passbands.
+
+In GDSFactory+ v2, open [demux.gsch](mycspdk/demux.gsch), change the
+project's C-band sweep to 1.302–1.318 µm and compare the Layout
+simulation with `build/demux_spectra.csv`.

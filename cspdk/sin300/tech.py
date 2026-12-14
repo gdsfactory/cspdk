@@ -117,6 +117,14 @@ class Tech:
 
 TECH = Tech()
 
+_ELLIPTICAL = {
+    "xs_nc": dict(wavelength=1.55, grating_line_width=0.343),
+    "xs_no": dict(wavelength=1.31, grating_line_width=0.482),
+}
+# The original named C-band preset uses a narrower ridge than the generic cell.
+_ELLIPTICAL_NC_WIDTH = 0.330
+
+
 _GRATING_NC = dict(
     period=1.32, length_grating=43.455, wavelength=1.55, fiber_angle=Tech.fiber_angle_nc
 )
