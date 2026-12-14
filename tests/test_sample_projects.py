@@ -199,6 +199,9 @@ def check_wires(source: Path) -> None:
             layout = symbol["mosaic_symbol_layout"]
             assert layout["model"] == symbol["model"]
             span = max(layout["dims"]) + 1
+            if symbol["model"].endswith(".straight"):
+                # Mosaic uses the registered waveguide SVG only for circuit symbols.
+                assert kind == "ckt", (source, symbol["model"])
             if kind == "ckt":
                 # A stale size makes Mosaic fall back to a blank circuit box.
                 assert layout["size"] == span + 1, (source, symbol["model"])
