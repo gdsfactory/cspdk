@@ -1,28 +1,14 @@
 # Ge-on-Si measurements near 3.8 µm
 
-For the development PDK, follow the [editor setup](../../README.md#sample-projects)
-in the checkout. For the pinned release, use `uv sync` in this project.
+Run `uv sync` in this folder to install the pinned release.
 Open this directory in GDSFactory+ v2. Check that the PDK reads
 `cspdk.ge_on_si`, the simulation sweeps `wl` from 3.7 to 3.9 µm and
 Livewire uses `xs_rib` with 300 µm circular bends.
 
-| Output | CSPDK 2.2.0 | CSPDK checkout |
-| --- | --- | --- |
-| `waveguide_loop.gds` and SAX loss estimate | Yes | Yes |
-| `edge_coupler_die.gds` | Assembled from tapers and straights | Includes `edge_coupler.csv` |
-| `edge_mzi.gds` and `edge_mzi.csv` | Skipped | Yes |
-| `ysplitter_die.gds` and `ysplitter.csv` | Skipped | Yes |
-| `coupler_die.gds` and `coupler.csv` | Skipped | Includes `coupler_spectra.csv` |
-| [`--spectrometer`](README.md#mid-ir-fourier-transform-spectrometer) | Skipped | GDS, facet map, calibration, synthetic readout and reconstruction |
-
-CSPDK 2.2.0 lacks the splitter, directional coupler and facet models, so
-the corresponding tests skip. To try a development wheel, set
-`CSPDK_WHEEL` to the wheel's full path and run
-
-```bash
-uv run --with "$CSPDK_WHEEL" python -m mycspdk
-uv run --with "$CSPDK_WHEEL" python -m pytest -q
-```
+The default export writes the waveguide loop, facet test die, edge MZI,
+Y-splitter die and directional coupler die to `build/`. Use
+[`--spectrometer`](README.md#mid-ir-fourier-transform-spectrometer) to
+add the spectrometer layout, facet map and synthetic spectrum reconstruction.
 
 The test dies are experimental and await foundry validation.
 
@@ -35,7 +21,7 @@ PDK's assumed **5 dB/cm** propagation loss at 3.8 µm. The model borrows
 the strip qualification target for the rib. To measure rib loss, repeat
 the calculation with measured insertion losses and identical launch conditions.
 
-Run `uv run --project ../.. python -m mycspdk.samples.waveguide_loop` to open the layout
+Run `uv run python -m mycspdk.samples.waveguide_loop` to open the layout
 and plot three SAX spectra. For a single spectrum in Python, use
 
 ```python

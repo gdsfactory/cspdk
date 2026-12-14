@@ -8,7 +8,7 @@ import pytest
 from cspdk.sin300 import LAYER, PDK
 
 from mycspdk.__main__ import main
-from mycspdk.samples.demux import HAS_MMI_MODEL, demux, demux_spectrum
+from mycspdk.samples.demux import demux, demux_spectrum
 
 
 @pytest.mark.parametrize("pitch", [127, 250])
@@ -34,10 +34,6 @@ def test_mzi_clearance() -> None:
         demux(grating_pitch=70)
 
 
-@pytest.mark.skipif(
-    not HAS_MMI_MODEL,
-    reason="The demultiplexer requires the updated O-band MMI and grating models.",
-)
 def test_phase_from_layout() -> None:
     """Half a guided wavelength extra on the upper MZI swaps its channels."""
     PDK.activate()
@@ -49,10 +45,6 @@ def test_phase_from_layout() -> None:
 
 def test_demux_export(tmp_path) -> None:
     """Verify the exported fibre map and channel isolation at each target."""
-    if not HAS_MMI_MODEL:
-        with pytest.raises(RuntimeError, match="CSPDK checkout"):
-            main(tmp_path, demux=True)
-        return
     main(tmp_path, demux=True)
     layout = kdb.Layout()
     layout.read(str(tmp_path / "demux.gds"))

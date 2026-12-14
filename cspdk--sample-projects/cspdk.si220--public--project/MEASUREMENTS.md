@@ -1,6 +1,6 @@
 # Si220 fibre and probe maps
 
-From the project directory, run `uv run --project ../.. python -m mycspdk --all`. Each GDS
+From the project directory, run `uv run python -m mycspdk --all`. Each GDS
 in `build/` has a matching CSV with the coordinates of its fibres and probe
 pads in µm from the layout origin. The [switch test die](README.md#switch-test-die)
 includes a half-die frame. Add a frame to any standalone layout and

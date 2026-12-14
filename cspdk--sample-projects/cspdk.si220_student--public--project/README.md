@@ -1,16 +1,14 @@
 # CORNERSTONE Student SOI MPW 9
 
 Compare two unbalanced Mach–Zehnder interferometers (MZIs) and a straight
-reference on 220 nm SOI. CSPDK 2.2.0 lacks the Student PDK. To use the
-checkout, run these commands with Python 3.12 and uv from this directory
-inside the repository.
+reference on 220 nm SOI. Run these commands from this directory
+with Python 3.12 and uv.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-The `--project ../..` option selects the repository's environment.
 Add `--help` after `mycspdk` to list options or `--output build/trial` to
 keep a second run separate from the original files.
 
@@ -56,7 +54,7 @@ die size and flags the Student grating's 335 nm teeth under its 350 nm rule.
 ## Four experiments on one teaching die
 
 ```bash
-uv run --project ../.. python -m mycspdk --lab-die
+uv run python -m mycspdk --lab-die
 ```
 
 This adds `build/lab_die.gds`, `build/lab_die.csv` and `build/lab_spectra.csv`
@@ -86,7 +84,7 @@ steps. The raw output columns are linear power fractions. The
 assumed 3 dB/cm. Repeat fibre realignment to estimate uncertainty before
 interpreting a measured slope.
 
-The [Student models](../../cspdk/si220_student/model_sources.md) assume
+The [Student models](https://github.com/gdsfactory/cspdk/blob/v2.3.0/cspdk/si220_student/model_sources.md) assume
 quadrature at the 2×2 MMI and omit its internal delay. The ring exercise
 illustrates how the spacing changes with loop length. Absolute resonance
 wavelengths and spacings require characterisation of the MMI. The export

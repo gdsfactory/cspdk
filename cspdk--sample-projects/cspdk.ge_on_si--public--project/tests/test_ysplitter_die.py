@@ -4,14 +4,7 @@ import klayout.db as kdb
 import pytest
 from cspdk.ge_on_si import LAYER, PDK
 
-from mycspdk.samples.ysplitter_die import (
-    AVAILABLE,
-    UNAVAILABLE,
-    normalized_powers,
-    ysplitter_die,
-)
-
-pytestmark = pytest.mark.skipif(not AVAILABLE, reason=UNAVAILABLE)
+from mycspdk.samples.ysplitter_die import normalized_powers, ysplitter_die
 
 
 def test_ysplitter_die():

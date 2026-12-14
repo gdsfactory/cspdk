@@ -5,12 +5,11 @@ With Python 3.12 and uv, run these commands from this directory to export
 the layouts and check the port maps without opening a viewer.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-Run these commands inside the CSPDK checkout. Add `--help` after
-`mycspdk` for options or `--output build/trial` for a separate run.
+Add `--help` after `mycspdk` for options or `--output build/trial` for a separate run.
 
 Open `build/thermal_mzi_die.gds` and `build/coupler_gap_sweep.gds`.
 Each has a matching CSV with coordinates in µm relative to die centre.
@@ -32,11 +31,10 @@ to edit the schematic.
 
 ## Two-stage passive lattice filter
 
-Use the checkout for this example, including the editor. CSPDK 2.2.0
-assumes a fixed 50/50 split regardless of the gap or coupling length.
+Open this folder in GDSFactory+ v2 and select **cspdk.si500**.
 
 ```bash
-uv run --project ../.. python -m mycspdk --lattice
+uv run python -m mycspdk --lattice
 ```
 
 This also writes `build/lattice_filter.gds` and a matching fibre map in µm
@@ -56,7 +54,7 @@ couplers to 0.330 or 0.370 µm to see the through notch become shallower.
 Try changing `length` on `dc2` alone or `leg_length` on both delays. Each
 upper arm adds 64.8 µm by default, giving about 9.55 nm between notches.
 
-The [Si500 models](../../cspdk/si500/model_sources.md) use simulated
+The [Si500 models](https://github.com/gdsfactory/cspdk/blob/v2.3.0/cspdk/si500/model_sources.md) use simulated
 supermodes including the curved approaches, 0.3 dB assumed loss per
 coupler, lossless guides and a Gaussian grating response. Stay within
 200–400 nm gaps and 1500–1600 nm wavelengths. The predicted notch depth
@@ -65,7 +63,7 @@ is sensitive to fabrication variation and has no wafer calibration.
 ## Tunable filter bank
 
 ```bash
-uv run --project ../.. python -m mycspdk --filter-bank
+uv run python -m mycspdk --filter-bank
 ```
 
 The [filter bank](mycspdk/samples/filter_bank.py) adds `build/filter_bank.gds`

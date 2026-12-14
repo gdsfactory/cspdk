@@ -1,5 +1,5 @@
 
-# CORNERSTONE PDK 2.2.0
+# CORNERSTONE PDK 2.3.0
 
 Design and simulate photonic circuits for the University of Southampton's
 [CORNERSTONE](https://www.cornerstone.sotonfab.co.uk/) multi-project wafer runs.
@@ -79,8 +79,8 @@ The first builds the default layouts and measurement tables in `build/`.
 Append a flag from the table for the application, or `--help` for all options.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
 | Project | Export option | Open in `mycspdk/` | What to try |
@@ -99,12 +99,11 @@ uv run --project ../.. --extra dev python -m pytest -q
 
 Open **one sample folder per window**. Each has its own PDK settings and
 a package named `mycspdk`. Opening the repository root can mix up the
-component libraries. To use the checkout in the editor, run these commands
-in the sample folder. Keep the resulting editable dependency and lockfile
-changes local.
+component libraries. Run these commands in the sample folder to install
+the pinned release and open the project.
 
 ```bash
-uv add --editable ../..
+uv sync
 code -n .
 ```
 
@@ -114,11 +113,13 @@ For instance, the heated MZI needs `cspdk.si220` and the edge-coupled MZI
 needs `cspdk.ge_on_si`. Use **Refresh GDS** to update layer names and the
 four-corner fit button in Mosaic to show the whole circuit.
 
-Standalone copies use `uv run python -m mycspdk` and the version in their
-`pyproject.toml`. CSPDK 2.2.0 predates Student SOI, the December e-beam
-rules, Si340 rib routing and several Ge-on-Si and SiN200 models.
-Use the checkout for the full examples. The project READMEs explain the
-measurements and model assumptions. For a wiring exercise, see the
+To test local PDK changes from a sample folder inside this repository,
+run `uv run --project ../.. python -m mycspdk`. To use the checkout in
+the editor too, run `uv add --editable ../..` and keep the resulting
+project and lockfile changes local.
+
+The project READMEs explain the measurements and model assumptions.
+For a wiring exercise, see the
 [Si220 LVS workshop](https://github.com/gdsfactory/cspdk/tree/main/training/lvs_examples/).
 
 ## Installation

@@ -5,30 +5,28 @@ C-band Mach–Zehnder interferometer (MZI) die. Run from this directory with
 Python 3.12 and uv.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-Run these commands inside the CSPDK checkout. Add `--help` after
-`mycspdk` for options or `--output build/trial` for a separate run.
+Add `--help` after `mycspdk` for options or `--output build/trial` for a separate run.
 
 Open `build/thermal_mzi_die.gds` and use `build/thermal_mzi_die.csv` to
 locate 36 fibre ports (`vertical_te`) and 18 probe centres (`pad`) in µm
 from the die centre. In the middle row, compare the passive `H0_D50` with
 `H200_D50`. Follow the leads from `H200_D50_e1` and `H200_D50_e2`, spaced
 500 µm apart, to the two ends of its heater.
-Run `uv run --project ../.. python -m mycspdk --spectra` for the three passive reference curves.
+Run `uv run python -m mycspdk --spectra` for the three passive reference curves.
 The rib gratings and heater response require characterisation.
 
 See the [measurement guide](MEASUREMENTS.md) for the device map and
-limitations. Run `uv run --project ../.. python mycspdk/samples/mzi_with_gratings.py`
+limitations. Run `uv run python mycspdk/samples/mzi_with_gratings.py`
 to view the passive MZI and plot its SAX spectra.
 
-The optional `uv run --project ../.. gfp test` command requires an active
+The optional `uv run gfp test` command requires an active
 [GDSFactory+](https://gdsfactory.com) subscription.
 
-The Si340 rib router and contoured protection mask require the checkout.
-For the editor, follow the [project setup](../../README.md#sample-projects).
+Open the project folder in GDSFactory+ v2 and select **cspdk.si340**.
 
 In GDSFactory+ v2, open the [rib MZI with three gratings](mycspdk/mzi_gratings_rc.gsch)
 to edit the schematic. The output fibres are 500 µm apart.
@@ -36,7 +34,7 @@ to edit the schematic. The output fibres are 500 µm apart.
 ## Passive 90° hybrid for coherent reception
 
 ```bash
-uv run --project ../.. python -m mycspdk --hybrid
+uv run python -m mycspdk --hybrid
 ```
 
 Alongside the thermal die, this writes `build/optical_hybrid.gds` and a
@@ -61,7 +59,7 @@ lengthens one arm and shortens the other, giving 146 nm of differential
 length (90.23° at a modelled effective index of 2.661). To see both
 channels coincide, set `offset=0` in `optical_hybrid` and rerun the scan.
 
-The [Si340 models](../../cspdk/si340/model_sources.md) assume equal MMI
+The [Si340 models](https://github.com/gdsfactory/cspdk/blob/v2.3.0/cspdk/si340/model_sources.md) assume equal MMI
 splitting, ideal through/cross quadrature, 0.3 dB excess loss per MMI and
 lossless propagation. Elliptical gratings reuse the rectangular response.
 The simulation omits detectors, noise and fabrication variation.
@@ -69,7 +67,7 @@ The simulation omits detectors, noise and fabrication variation.
 ## Hybrid characterisation die
 
 ```bash
-uv run --project ../.. python -m mycspdk --hybrid-die
+uv run python -m mycspdk --hybrid-die
 ```
 
 The [Python layout](mycspdk/samples/hybrid_die.py) adds a separate
@@ -78,7 +76,6 @@ frame contains 48 six-fibre hybrids and 12 alignment banks. Use the four
 corner crosses on the label layer to orient the map. `build/hybrid_die.csv`
 lists all 360 fibre coordinates in µm from die centre. Each port name starts
 with its site address, for example `A06_signal`.
-CSPDK 2.2.0 uses different grating geometry at the same fibre coordinates.
 
 ![Si340 hybrid die with six rows of receivers and reference banks at both ends](docs/images/hybrid_die.png)
 

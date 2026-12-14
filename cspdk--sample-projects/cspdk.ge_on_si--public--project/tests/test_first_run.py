@@ -12,48 +12,38 @@ from mycspdk.samples import coupler_die, ysplitter_die
 
 
 def test_first_run(tmp_path, capsys):
-    """Check exports, cut-back result and cell discovery on both versions."""
-    main(tmp_path)
-    output = capsys.readouterr().out
-    assert "5.00 dB/cm" in output
-    for name in ("waveguide_loop", "edge_coupler_die"):
-        assert (tmp_path / f"{name}.gds").stat().st_size > 0
+    """Require the measurement cells and models from the pinned release."""
+    required = {"coupler", "edge_coupler", "ysplitter"}
+    assert required <= PDK.cells.keys()
+    assert required <= PDK.models.keys()
+    assert "coupler_die" in gf.get_cells(coupler_die)
+    assert "ysplitter_die" in gf.get_cells(ysplitter_die)
 
-    has_coupler = "coupler" in PDK.cells and "coupler" in PDK.models
-    assert ("coupler_die" in gf.get_cells(coupler_die)) == has_coupler
-    assert ("Skipping the coupler sweep" in output) != has_coupler
-    for name in ("coupler_die.gds", "coupler.csv", "coupler_spectra.csv"):
-        assert (tmp_path / name).is_file() == has_coupler
-    if has_coupler:
-        _check_spectra(tmp_path)
+    main(tmp_path)
+    assert "5.00 dB/cm" in capsys.readouterr().out
+    for name in (
+        "waveguide_loop",
+        "edge_coupler_die",
+        "coupler_die",
+        "ysplitter_die",
+        "edge_mzi",
+    ):
+        assert (tmp_path / f"{name}.gds").stat().st_size > 0
+    assert (tmp_path / "edge_mzi.csv").stat().st_size > 0
+    _check_spectra(tmp_path)
 
     facets = tmp_path / "edge_coupler.csv"
-    assert facets.exists() == ("edge_coupler" in PDK.models)
-    if facets.exists():
-        data = np.genfromtxt(facets, delimiter=",", names=True)
-        np.testing.assert_array_equal(data["west_y_um"], (np.arange(10) - 4.5) * 250)
-        np.testing.assert_array_equal(data["east_y_um"], data["west_y_um"])
-        np.testing.assert_array_equal(data["taper_um"], [0] + [250, 500, 1000] * 3)
-        # The same chip length cancels propagation loss. Both ends couple.
-        expected = np.repeat([0.530734, 0.532668, 0.533247], 3) / 0.325049
-        np.testing.assert_allclose(
-            data["simulated_power_over_ref"], np.r_[1, expected**2], rtol=1e-5
-        )
+    data = np.genfromtxt(facets, delimiter=",", names=True)
+    np.testing.assert_array_equal(data["west_y_um"], (np.arange(10) - 4.5) * 250)
+    np.testing.assert_array_equal(data["east_y_um"], data["west_y_um"])
+    np.testing.assert_array_equal(data["taper_um"], [0] + [250, 500, 1000] * 3)
+    # The same chip length cancels propagation loss. Both ends couple.
+    expected = np.repeat([0.530734, 0.532668, 0.533247], 3) / 0.325049
+    np.testing.assert_allclose(
+        data["simulated_power_over_ref"], np.r_[1, expected**2], rtol=1e-5
+    )
 
-    cells = gf.get_cells(ysplitter_die)
-    path = tmp_path / "ysplitter.csv"
-    layout = tmp_path / "ysplitter_die.gds"
-    if "ysplitter" not in PDK.cells:
-        assert "ysplitter_die" not in cells
-        assert "Skipping the splitter die" in output
-        assert not path.exists() and not layout.exists()
-        with pytest.raises(RuntimeError, match="CSPDK"):
-            ysplitter_die.normalized_powers()
-        return
-
-    assert "ysplitter_die" in cells
-    assert layout.stat().st_size > 0
-    with path.open(newline="") as stream:
+    with (tmp_path / "ysplitter.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     assert len(rows) == 25
     assert rows[0]["output"] == "east_0"

@@ -26,7 +26,7 @@ example does not model these effects.
 
 ## Check the passive column
 
-Run `uv run --project ../.. python -m mycspdk --spectra` to write `build/passive_spectra.csv`.
+Run `uv run python -m mycspdk --spectra` to write `build/passive_spectra.csv`.
 Launch into `o1` and compare `o3_fraction` with the measured ratio
 `P(o3) / (P(o2) + P(o3))` using linear powers. The model predicts an even
 split for H0 D0. Near 1550 nm, the fringes on H0 D50 and H0 D100 are about

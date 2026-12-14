@@ -5,12 +5,11 @@ O-band Mach–Zehnder interferometers (MZIs). Run from this directory with
 Python 3.12 and uv.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-Run these commands inside the CSPDK checkout. Add `--help` after
-`mycspdk` for options or `--output build/trial` for a separate run.
+Add `--help` after `mycspdk` for options or `--output build/trial` for a separate run.
 
 Open `build/heater_die.gds` and use `build/heater_die.csv` to locate 54
 fibre ports (`vertical_te`) and 24 probe centres (`pad`) in µm from the
@@ -18,11 +17,11 @@ die centre. In the top row, compare the passive `C200_W0` with `C200_W2000`.
 Follow the leads to `C200_W2000_e1` and `C200_W2000_e2`, 120 µm apart.
 The example includes no calibrated heater drive limits.
 
-Add `--spectra` to `uv run --project ../.. python -m mycspdk` to export the simulated
+Add `--spectra` to `uv run python -m mycspdk` to export the simulated
 power split of the two passive references. The [measurement guide](MEASUREMENTS.md)
 covers fringe spacing, probe pitches and institution naming.
 
-The optional `uv run --project ../.. gfp test` command requires an active
+The optional `uv run gfp test` command requires an active
 [GDSFactory+](https://gdsfactory.com) subscription.
 
 In GDSFactory+ v2, open the [MZI with three gratings](mycspdk/mzi_gratings_nc.gsch)
@@ -30,13 +29,12 @@ to edit the schematic.
 
 ## Passive 1×4 O-band demultiplexer
 
-Use the checkout for this example, including the editor. CSPDK 2.2.0
-uses different O-band models and predicts different channel wavelengths.
+Open this folder in GDSFactory+ v2 and select **cspdk.sin300**.
 
 Run the [three-MZI example](mycspdk/samples/demux.py) from this directory.
 
 ```bash
-uv run --project ../.. python -m mycspdk --demux
+uv run python -m mycspdk --demux
 ```
 
 Open `build/demux.gds` and use `build/demux.csv` to locate the five TE
@@ -57,7 +55,7 @@ lengths in 2 nm steps to keep both halves of each delay on the mask grid.
 
 At the four target wavelengths, SAX predicts 23–25 dB fibre-to-fibre
 loss and over 31 dB separation from the strongest unwanted output.
-The [model assumptions](../../cspdk/sin300/model_sources.md) include
+The [model assumptions](https://github.com/gdsfactory/cspdk/blob/v2.3.0/cspdk/sin300/model_sources.md) include
 simulated waveguide indices, assumed MMI phases, 7° grating fits and
 no bend radiation loss for the Euler and S-bends. Fabrication errors
 can shift the passbands.
@@ -68,7 +66,7 @@ simulation with `build/demux_spectra.csv`.
 
 ## WDM link characterisation die
 
-Run `uv run --project ../.. python -m mycspdk --wdm-die` to add the
+Run `uv run python -m mycspdk --wdm-die` to add the
 [55-site WDM die](mycspdk/samples/wdm_die.py) to the heater exports.
 Open `build/wdm_die.gds`. The 335 fibre centres in `build/wdm_die.csv`
 are in µm from the centre of the 11.47 × 15.45 mm outline. Crosses on
@@ -92,9 +90,8 @@ From south to north the five groups target channel spacings of 1, 2, 3,
    Compare reference losses across the extra 1.5 mm to check propagation
    loss. The straight model assumes zero loss.
 
-The checkout writes `build/wdm_channels.csv` with SAX predictions at
+The export includes `build/wdm_channels.csv` with SAX predictions at
 each of the 120 nominal launches. Isolation is the target transmission
 minus the strongest unwanted transmission in dB. The model predicts
 over 31 dB for matched links and about 10–11 dB for shifted links.
-Sweep around each target to check fabrication shifts. CSPDK 2.2.0
-exports the die and port map only for this example.
+Sweep around each target to check fabrication shifts.

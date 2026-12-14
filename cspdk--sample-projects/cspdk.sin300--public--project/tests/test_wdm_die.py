@@ -8,7 +8,6 @@ import pytest
 from cspdk.sin300 import LAYER, PDK
 
 from mycspdk.__main__ import main
-from mycspdk.samples.demux import HAS_MMI_MODEL
 from mycspdk.samples.wdm_die import DELAYS, wdm_die
 
 
@@ -40,9 +39,6 @@ def test_wdm_export(tmp_path):
         ports = {r["port"] for r in csv.DictReader(stream)}
     assert len(ports) == 335
     path = tmp_path / "wdm_channels.csv"
-    if not HAS_MMI_MODEL:
-        assert not path.exists()
-        return
     with path.open(encoding="utf-8") as stream:
         channels = list(csv.DictReader(stream))
     assert len({r["input_port"] for r in channels}) == len(channels) == 120

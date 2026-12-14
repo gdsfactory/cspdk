@@ -7,15 +7,12 @@ import numpy as np
 import pytest
 from cspdk.ge_on_si import LAYER, PDK
 
-from mycspdk.samples import edge_mzi, spectrometer
+from mycspdk.samples import spectrometer
 
 
-def test_spectrometer_discovery(tmp_path):
-    """The older PDK lacks the required junction and facet models."""
-    assert ("spectrometer" in gf.get_cells(spectrometer)) == edge_mzi.AVAILABLE
-    if not edge_mzi.AVAILABLE:
-        with pytest.raises(RuntimeError, match="splitter and facet"):
-            spectrometer.write_spectrometer(tmp_path)
+def test_spectrometer_discovery():
+    """The editor can discover the spectrometer layout."""
+    assert "spectrometer" in gf.get_cells(spectrometer)
 
 
 def test_degenerate_calibration():
@@ -24,7 +21,6 @@ def test_degenerate_calibration():
         spectrometer.reconstruct(np.ones((18, 400)), np.ones(18))
 
 
-@pytest.mark.skipif(not edge_mzi.AVAILABLE, reason="Requires the Ge-on-Si Y model")
 def test_delay_array():
     """Every row reaches both facets and encloses one loop within the die."""
     PDK.activate()
@@ -50,7 +46,6 @@ def test_delay_array():
                 assert ref.cell.info["min_bend_radius"] >= 300
 
 
-@pytest.mark.skipif(not edge_mzi.AVAILABLE, reason="Requires the Ge-on-Si Y model")
 def test_spectrometer_export(tmp_path):
     """Recover the two broad bands from the independently exported power samples."""
     PDK.activate()

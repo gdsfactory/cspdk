@@ -9,9 +9,6 @@ from cspdk.ge_on_si import LAYER, PDK
 from mycspdk.samples import coupler_die
 
 
-@pytest.mark.skipif(
-    not coupler_die.AVAILABLE, reason="Needs the Ge-on-Si coupler model"
-)
 def test_coupler_die(tmp_path):
     """Check all optical paths and the two readouts for a lower west launch."""
     PDK.activate()

@@ -8,7 +8,7 @@ import numpy as np
 import sax
 from cspdk.sin300 import LAYER, PDK, cells
 
-from mycspdk.samples.demux import HAS_MMI_MODEL, demux
+from mycspdk.samples.demux import demux
 
 # Lower-arm excess lengths in µm, in first, upper, lower stage order.
 # At 1310 nm the first stage spans 528 / spacing guided wavelengths.
@@ -121,8 +121,6 @@ def wdm_die() -> gf.Component:
 
 def write_wdm_channels(die: gf.Component, path: Path) -> None:
     """Simulate all four receivers for each launch at its nominal wavelength."""
-    if not HAS_MMI_MODEL:
-        raise RuntimeError("Use the CSPDK checkout for O-band WDM simulation.")
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(

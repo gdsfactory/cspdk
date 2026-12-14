@@ -68,8 +68,7 @@ def mzi_with_gratings(
         gc_out = c << gc
         gc_out.connect("o1", bend.ports["o2"])
         c.add_port(name, port=gc_out.ports["o2"])
-    # CSPDK 2.2.0 used rectangular slab enclosures without divergent edges.
-    if band == "rc" and hasattr(tech, "fill_rib_notches"):
+    if band == "rc":
         tech.fill_rib_notches(c)
     return c
 
