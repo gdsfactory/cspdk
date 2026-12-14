@@ -9,12 +9,11 @@ with 18 interferometers at 3.8 µm.
 From this project directory, with Python 3.12 and uv installed, run
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-Run these commands inside the CSPDK checkout. Add `--help` after
-`mycspdk` for options or `--output build/trial` for a separate run.
+Add `--help` after `mycspdk` for options or `--output build/trial` for a separate run.
 
 Open `build/waveguide_loop.gds` and `build/edge_coupler_die.gds`.
 The printed cut-back result should be **5 dB/cm**. This is the assumed
@@ -23,15 +22,12 @@ rib loss in the model. Change the straight length in the
 
 ## Interference between two Y junctions
 
-Open this project folder in its own GDSFactory+ window. The editor needs
-the checkout for the facet model. Run `uv add --editable ../..` from this
-folder to update the local project files. If SAX reports a missing
-`edge_coupler`, check **Select PDK → cspdk.ge_on_si**, then **Restart Server**
-and **Reload Schematic**. The command-line `--project ../..` option alone
-leaves the editor environment unchanged.
+Open this project folder in its own GDSFactory+ v2 window and select
+**cspdk.ge_on_si**. If SAX reports a missing `edge_coupler`, run
+`uv sync` here, then **Restart Server** and **Reload Schematic**.
 
-Open [edge_mzi.gsch](mycspdk/edge_mzi.gsch) in GDSFactory+ v2 with the
-development PDK. Sweep `o1` to `o2` from 3.7 to 3.9 µm. Compare **Layout**
+Open [edge_mzi.gsch](mycspdk/edge_mzi.gsch).
+Sweep `o1` to `o2` from 3.7 to 3.9 µm. Compare **Layout**
 with `build/edge_mzi.csv`. Near 3.8 µm, peaks are about 25 nm apart.
 Set `upper_rise=400` in [the Python cell](mycspdk/samples/edge_mzi.py)
 to balance the arms and remove the fringes.
@@ -40,11 +36,9 @@ to balance the arms and remove the fringes.
 
 ## Other measurements
 
-CSPDK 2.2.0 skips the MZI and both splitter and coupler sweeps.
-The development PDK also exports both experimental dies, a facet
-measurement map and a 3.7–3.9 µm directional coupler sweep. The
-[measurement guide](MEASUREMENTS.md) compares rows 10 and 15 and explains
-how to run the development wheel.
+The default export includes splitter and coupler dies, a facet
+measurement map and a 3.7–3.9 µm directional coupler sweep. See the
+[measurement guide](MEASUREMENTS.md) to compare rows 10 and 15.
 
 In GDSFactory+ v2, open the [waveguide loop](mycspdk/waveguide_loop.gsch)
 to edit the schematic.
@@ -52,10 +46,10 @@ to edit the schematic.
 ## Mid-IR Fourier transform spectrometer
 
 ```bash
-uv run --project ../.. python -m mycspdk --spectrometer
+uv run python -m mycspdk --spectrometer
 ```
 
-With the development PDK, this also writes `build/spectrometer.gds` and
+This also writes `build/spectrometer.gds` and
 `build/spectrometer_ports.csv`. The [array](mycspdk/samples/spectrometer.py)
 samples an interferogram with 18 independent, facet-coupled MZIs. The S-bends
 add 8.4 µm of arm imbalance per row. In [the schematic](mycspdk/spectrometer.gsch),
@@ -71,7 +65,7 @@ balanced signal. The fit uses nonnegative least squares and assumes uniform
 power density within each of 16 bins. The simulated matrix has a condition
 number of 9.5 after binning. The **12.5 nm bin width** is a reconstruction
 choice. Actual resolution requires a two-line test on
-hardware. The [models](../../cspdk/ge_on_si/model_sources.md) assume fixed
+hardware. The [models](https://github.com/gdsfactory/cspdk/blob/v2.3.0/cspdk/ge_on_si/model_sources.md) assume fixed
 facet overlap and 5 dB/cm rib loss and omit bend radiation and reflections.
 
 ### Calibrate and measure

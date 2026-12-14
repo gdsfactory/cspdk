@@ -5,16 +5,15 @@ bands and [simulate an optical phased array](#optical-phased-array-at-638-or-780
 at 638 or 780 nm. Run from this directory with Python 3.12 and uv.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-Run these commands inside the CSPDK checkout. Add `--help` after
-`mycspdk` for options or `--output build/trial` for a separate run.
+Add `--help` after `mycspdk` for options or `--output build/trial` for a separate run.
 
 ## Three-band characterisation die
 
-Run `uv run --project ../.. python -m mycspdk --visible-die` to export
+Run `uv run python -m mycspdk --visible-die` to export
 [64 test sites](mycspdk/samples/visible_die.py) on the 11.47 × 15.45 mm
 MPW 4 outline. Open `build/visible_die.gds`. The four crosses on the label
 layer mark (±5420, ±7470) µm from the die centre.
@@ -62,12 +61,12 @@ wavelength, width, fibre angle and measured layout lengths. Start with
 use 360 nm waveguides between the grating tapers.
 
 See the [measurement guide](MEASUREMENTS.md) for grating angles and an
-example loss fit. Run `uv run --project ../.. python mycspdk/samples/mzi_with_gratings.py`
+example loss fit. Run `uv run python mycspdk/samples/mzi_with_gratings.py`
 to view a passive interferometer and plot its SAX spectra. The 520 nm
 example uses a 30 µm arm imbalance to keep each 270 nm wide straight
 within the 20 µm length limit. The 638 and 780 nm examples use 100 µm.
 
-The optional `uv run --project ../.. gfp test` command requires an active
+The optional `uv run gfp test` command requires an active
 [GDSFactory+](https://gdsfactory.com) subscription.
 
 In GDSFactory+ v2, open the [MZI with three gratings](mycspdk/mzi_gratings_n780.gsch)
@@ -79,8 +78,8 @@ The [passive array](mycspdk/samples/phased_array.py) feeds eight grating
 emitters at 10 µm pitch. Compare the two designs in separate directories.
 
 ```bash
-uv run --project ../.. python -m mycspdk --array
-uv run --project ../.. python -m mycspdk --array 780 --output build/780
+uv run python -m mycspdk --array
+uv run python -m mycspdk --array 780 --output build/780
 ```
 
 Open `phased_array.gds` and use `phased_array.csv` to locate the gratings.
@@ -110,7 +109,7 @@ angle is independent of the input fibre tilt.
 At 638 nm, the shifted peak near +0.915° repeats near −2.745° and
 +4.575°. These **grating lobes** occur because the pitch spans many
 wavelengths. Their spacing in sin(θ) is λ/pitch. This normalised array
-factor assumes identical emitters. The [PDK models](../../cspdk/sin200/model_sources.md)
+factor assumes identical emitters. The [PDK models](https://github.com/gdsfactory/cspdk/blob/v2.3.0/cspdk/sin200/model_sources.md)
 describe fibre coupling and omit the single-grating radiation pattern,
 mutual coupling and fabrication errors. Absolute emitted power and
 relative lobe heights require measurement or an electromagnetic model.

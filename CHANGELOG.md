@@ -2,6 +2,28 @@
 
 <!-- towncrier release notes start -->
 
+## [2.3.0](https://github.com/gdsfactory/cspdk/releases/tag/v2.3.0) - 2026-12-14
+
+CSPDK 2.3.0 adds Student SOI MPW 9, updates passive components and circuit
+models, and includes standalone sample projects for all nine platforms.
+
+### Updating existing designs
+
+- **Re-extract coupler netlists.** Several SAX models now use the drawn gap, coupling length and wavelength to predict the power split. Remove obsolete fit parameters from saved calls using the [coupler migration guide](https://github.com/gdsfactory/cspdk/blob/v2.3.0/README.md#updating-saved-coupler-simulations-from-220). Unsupported settings can return `NaN`.
+- **Recheck heater wiring.** The two Si220 heater pads now extract as separate nets. Si220 and SiN300 heater contacts also have updated vertical positions in the layer stacks.
+- **Regenerate e-beam workshop layouts.** The December dry run uses a 3 µm trench bias and a 1.5 mm² exposure limit. These changes apply only to `si220_ebeam_event`.
+- **Install mode solvers separately.** Layout and SAX remain in the base package. Use `cspdk[femwell]` or `cspdk[tidy3d]` for examples that require those solvers.
+
+### Layout and simulation
+
+- Added `cspdk.si220_student` for single-etch rib waveguides and replaced Si220 Run 50 GDS imports with editable cells. Updated passive components, ports and routing across the platforms, including Si340 rib routing and the Si500 O-band coupler bend at a 200 nm gap.
+- Added experimental Ge-on-Si facet couplers, splitters and directional couplers for 3.8 µm designs. Their simulated response awaits foundry validation.
+- Added model provenance and wavelength ranges, KFactory model bindings and schematic symbols. Material cards distinguish published optical data from provisional conductor properties. The new extraction rules still need [foundry process data](https://github.com/gdsfactory/cspdk/issues/458).
+
+### Sample projects
+
+The [nine projects](https://github.com/gdsfactory/cspdk/tree/v2.3.0/cspdk--sample-projects) include 18 editable `.gsch` schematics, Python layouts and measurement guides. Examples include a wired Si220 switch die, a Si340 optical hybrid, a Si500 lattice filter, visible and O-band nitride circuits, a suspended-silicon absorption sensor and a Ge-on-Si spectrometer.
+
 ## [2.2.0](https://github.com/gdsfactory/cspdk/releases/tag/v2.2.0) - 2026-12-07
 
 cspdk 2.2.0 updates sin300 and sin200 to the December 2026 CORNERSTONE calls (SiN300 MPW #14, SiN200 Visible MPW #4), draws more foundry cells from parameters, fixes bend lengths in the si220, si220 O-band and sin300 circuit models, and adds the event-only `cspdk.si220_ebeam_event` flavour.

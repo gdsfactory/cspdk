@@ -6,18 +6,15 @@ process. Use `cspdk.si220` for regular MPW designs.
 ## First run
 
 The December dry run requires a 3 µm trench bias and a 1.5 mm² exposure
-limit. CSPDK 2.2.0 uses the October rules, so the export stops on that
-version. To use the checkout, run these commands with Python 3.12 and uv
-from this project directory inside the repository.
+limit. Run these commands from this directory with Python 3.12 and uv.
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-The `--project ../..` option selects the repository's environment while
-keeping the sample directory as the working directory. Add `--help` after
-`mycspdk` to list options or `--output build/trial` to save a separate run.
+Add `--help` after `mycspdk` to list options or `--output build/trial`
+to save a separate run.
 
 The local checks and simulation run without a viewer. Only the optional
 `uv run gfp test` command requires a [GDSFactory+](https://gdsfactory.com)
@@ -43,7 +40,7 @@ Confirm the designated PDK release with the workshop organisers before
 submission. To check the written GDS and inspect the exposure separately, run
 
 ```bash
-uv run --project ../.. python -m cspdk.si220_ebeam_event.tapeout build/ring_die.gds -o build/
+uv run python -m cspdk.si220_ebeam_event.tapeout build/ring_die.gds -o build/
 ```
 
 Keep `ring_die_exposure.gds` for inspection. Use the original drawn design

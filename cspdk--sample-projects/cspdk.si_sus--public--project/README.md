@@ -9,21 +9,20 @@ to compare a sample against a blank. Both examples use `cspdk.si_sus` and `xs_su
 From this project directory with Python 3.12 and uv installed, run
 
 ```bash
-uv run --project ../.. python -m mycspdk
-uv run --project ../.. --extra dev python -m pytest -q
+uv run python -m mycspdk
+uv run python -m pytest -q
 ```
 
-Run these commands inside the CSPDK checkout. Add `--help` after
-`mycspdk` for options or `--output build/trial` for a separate run.
+Add `--help` after `mycspdk` for options or `--output build/trial` for a separate run.
 
 This writes `build/loss_die.gds` and `build/loss_die.csv` without opening
-a viewer. Only the optional `uv run --project ../.. gfp test` command requires a
+a viewer. Only the optional `uv run gfp test` command requires a
 [GDSFactory+](https://gdsfactory.com) subscription.
 
 ## Mid-infrared absorption sensor
 
 ```bash
-uv run --project ../.. python -m mycspdk --sensor
+uv run python -m mycspdk --sensor
 ```
 
 This also exports a separate sensor block. Inspect the folded waveguides in
@@ -96,7 +95,7 @@ wavelength. Remove unmeasured rows. Use at least three paths with independent
 changes in length and bend count, for example `L3_B2`, `L5_B2` and `L3_B6`.
 
 ```bash
-uv run --project ../.. python -m mycspdk.fit_loss build/measured.csv
+uv run python -m mycspdk.fit_loss build/measured.csv
 ```
 
 The fit uses all supplied rows and the exact `length_um` values, including

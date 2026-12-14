@@ -39,9 +39,7 @@ print(f"{loss:.2f} dB/cm")  # 3.00 dB/cm
 
 ## Check the extracted circuit
 
-Use the updated CSPDK checkout for the 360 nm guide and taper models.
-CSPDK 2.2.0 predates them. Run this example from the sample
-project with the checkout's environment.
+Run this example from the sample folder to check the 360 nm guide and taper models.
 
 ```python
 import numpy as np

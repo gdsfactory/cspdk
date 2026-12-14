@@ -11,7 +11,7 @@ classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.12"
 ]
-dependencies = ["cspdk==2.2.0", "gdsfactoryplus", "numpy", "sax"]
+dependencies = ["cspdk==2.3.0", "gdsfactoryplus", "numpy", "sax"]
 description = "Cornerstone Student MPW 9, 220 nm SOI sample project"
 keywords = ["cornerstone", "cspdk", "eda", "photonics", "python"]
 license = { file = "LICENSE" }

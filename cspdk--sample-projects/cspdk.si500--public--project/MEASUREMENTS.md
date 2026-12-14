@@ -3,9 +3,9 @@
 To view the examples individually, run
 
 ```bash
-uv run --project ../.. python mycspdk/samples/mzi_with_gratings.py
-uv run --project ../.. python mycspdk/samples/thermal_mzi_die.py
-uv run --project ../.. python mycspdk/samples/coupler_gap_sweep.py
+uv run python mycspdk/samples/mzi_with_gratings.py
+uv run python mycspdk/samples/thermal_mzi_die.py
+uv run python mycspdk/samples/coupler_gap_sweep.py
 ```
 
 `mzi_with_gratings.py` plots two complementary output spectra using SAX.
@@ -43,7 +43,7 @@ die. The west and east grating rows are numbered from south to north. Use
 `W0 → E0` and `W13 → E13` as straight transmission references. The outer
 loopbacks on each side help with fibre alignment.
 
-Run `uv run --project ../.. python -m mycspdk` to write `build/coupler_paths.csv`.
+Run `uv run python -m mycspdk` to write `build/coupler_paths.csv`.
 Use `input` to identify a launch, including when gaps repeat. Look up the
 three port names in `build/coupler_gap_sweep.csv` for fibre coordinates.
 For the first pair, launch W1 and collect through on E1 and cross on E2.
@@ -83,8 +83,7 @@ through arm at smaller gaps.
 
 These exploratory FEM predictions include both curved approaches. They
 assume adiabatic propagation and nominal geometry, and exclude grating
-losses and fabrication variation. CSPDK 2.2.0 uses a fixed
-50/50 estimate. With the updated C-band SAX model, evaluate
+losses and fabrication variation. With the C-band SAX model, evaluate
 `PDK.models["coupler"](wl=1.55, gap=gap_nm / 1000, length=length_um)`
 and use `o1 → o4` for through and `o1 → o3` for cross. The assumed common
 loss cancels in the fraction. To reproduce the FEM table, run this command
@@ -111,5 +110,3 @@ write_measurements(chip, Path("custom_paths.csv"))
 
 The optional
 `cross_section="xs_ro500"` rib is experimental and reuses the C-band gratings.
-Sweeping this variant down to 200 nm requires the development PDK with the
-O-band bend fix.

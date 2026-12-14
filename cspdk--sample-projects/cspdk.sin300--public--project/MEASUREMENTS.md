@@ -36,10 +36,10 @@ CSV gives their centres, 50 µm south of those ports.
 
 ## Check the passive references
 
-Run `uv run --project ../.. python -m mycspdk --spectra` to simulate the routed `C200_W0`
+Run `uv run python -m mycspdk --spectra` to simulate the routed `C200_W0`
 and `O200_W0` layouts. Compare `o3_fraction` in `build/passive_spectra.csv`
 with the measured fraction `P(o3) / (P(o2) + P(o3))` in linear power units.
-For the 100 µm imbalance, the development models predict about 12.2 nm
+For the 100 µm imbalance, the models predict about 12.2 nm
 between adjacent peaks near 1550 nm and 8.5 nm near 1310 nm. Compare the
 spacing first. Fabrication shifts can move the absolute peak wavelengths.
 
@@ -49,5 +49,5 @@ Replace `Example` with your institution name. This writes `heater_die.gds`
 in the current directory with a `Cell0_` top cell and no port metadata.
 
 ```bash
-uv run --project ../.. python mycspdk/samples/heater_die.py --institution Example
+uv run python mycspdk/samples/heater_die.py --institution Example
 ```
