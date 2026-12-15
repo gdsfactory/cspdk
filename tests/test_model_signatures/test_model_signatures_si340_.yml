@@ -3,24 +3,28 @@ bend_circular:
   cross_section: xs_sc340
   loss: 0.0
   radius: null
+  width: null
   wl: 1.55
 bend_circular_rc:
   angle: 90.0
   cross_section: xs_rc340
   loss: 0.0
   radius: null
+  width: null
   wl: 1.55
 bend_circular_sc:
   angle: 90.0
   cross_section: xs_sc340
   loss: 0.0
   radius: null
+  width: null
   wl: 1.55
 bend_circular_so:
   angle: 90.0
   cross_section: xs_so340
   loss: 0.0
   radius: null
+  width: null
   wl: 1.31
 bend_euler:
   angle: 90.0
@@ -28,6 +32,7 @@ bend_euler:
   loss: 0.0
   p: 0.5
   radius: null
+  width: null
   wl: 1.55
 bend_euler_rc:
   angle: 90.0
@@ -35,6 +40,7 @@ bend_euler_rc:
   loss: 0.0
   p: 0.5
   radius: null
+  width: null
   wl: 1.55
 bend_euler_sc:
   angle: 90.0
@@ -42,6 +48,7 @@ bend_euler_sc:
   loss: 0.0
   p: 0.5
   radius: null
+  width: null
   wl: 1.55
 bend_euler_so:
   angle: 90.0
@@ -49,6 +56,7 @@ bend_euler_so:
   loss: 0.0
   p: 0.5
   radius: null
+  width: null
   wl: 1.31
 bend_s:
   cross_section: xs_sc340
@@ -56,161 +64,291 @@ bend_s:
   size:
   - 20.0
   - 1.8
+  width: null
   wl: 1.55
 coupler:
   cross_section: xs_sc340
+  dx: null
+  dy: 4.0
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
   wl: 1.55
 coupler_rc:
-  fwhm: 0.2
+  cross_section: xs_rc340
+  dx: 30.0
+  dy: 4.0
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
-  loss_dB_cross: null
-  loss_dB_thru: null
-  shift: 0.0
-  splitting_ratio_cross: 0.5
-  splitting_ratio_thru: 0.5
   wl: 1.55
-  wl0: 1.55
 coupler_sc:
-  fwhm: 0.2
+  cross_section: xs_sc340
+  dx: 15.0
+  dy: 4.0
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
-  loss_dB_cross: null
-  loss_dB_thru: null
-  shift: 0.0
-  splitting_ratio_cross: 0.5
-  splitting_ratio_thru: 0.5
   wl: 1.55
-  wl0: 1.55
 coupler_so:
-  fwhm: 0.2
+  cross_section: xs_so340
+  dx: 15.0
+  dy: 4.0
+  gap: 0.236
+  length: 20.0
   loss_dB: 0.3
-  loss_dB_cross: null
-  loss_dB_thru: null
-  shift: 0.0
-  splitting_ratio_cross: 0.5
-  splitting_ratio_thru: 0.5
   wl: 1.31
-  wl0: 1.31
 grating_coupler_elliptical:
+  bandwidth: null
   cross_section: xs_sc340
+  grating_line_width: 0.35
+  loss: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  trenches_extra_angle: null
+  wavelength: null
   wl: 1.55
+  wl0: null
 grating_coupler_elliptical_rc:
-  bandwidth: 0.06072575604209279
-  loss: 6.0
+  bandwidth: null
+  cross_section: xs_rc340
+  grating_line_width: 0.35
+  loss: null
   reflection: 0.0
   reflection_fiber: 0.0
+  trenches_extra_angle: null
+  wavelength: null
   wl: 1.55
-  wl0: 1.56
+  wl0: null
 grating_coupler_elliptical_sc:
-  bandwidth: 0.06072575604209279
-  loss: 6.0
-  reflection: 0.0
-  reflection_fiber: 0.0
-  wl: 1.55
-  wl0: 1.56
-grating_coupler_elliptical_so:
-  bandwidth: 0.035
-  loss: 6.0
-  reflection: 0.0
-  reflection_fiber: 0.0
-  wl: 1.31
-  wl0: 1.31
-grating_coupler_rectangular:
+  bandwidth: null
   cross_section: xs_sc340
-  wl: 1.55
-grating_coupler_rectangular_rc:
-  bandwidth: 0.06072575604209279
-  loss: 6.0
+  grating_line_width: 0.35
+  loss: null
   reflection: 0.0
   reflection_fiber: 0.0
+  trenches_extra_angle: null
+  wavelength: null
   wl: 1.55
-  wl0: 1.56
-grating_coupler_rectangular_sc:
-  bandwidth: 0.06072575604209279
-  loss: 6.0
+  wl0: null
+grating_coupler_elliptical_so:
+  bandwidth: null
+  cross_section: xs_so340
+  grating_line_width: 0.35
+  loss: null
   reflection: 0.0
   reflection_fiber: 0.0
-  wl: 1.55
-  wl0: 1.56
-grating_coupler_rectangular_so:
-  bandwidth: 0.035
-  loss: 6.0
-  reflection: 0.0
-  reflection_fiber: 0.0
+  trenches_extra_angle: null
+  wavelength: null
   wl: 1.31
-  wl0: 1.31
+  wl0: null
+grating_coupler_rectangular:
+  bandwidth: null
+  cross_section: xs_sc340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
+  wl: 1.55
+  wl0: null
+grating_coupler_rectangular_rc:
+  bandwidth: null
+  cross_section: xs_rc340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
+  wl: 1.55
+  wl0: null
+grating_coupler_rectangular_sc:
+  bandwidth: null
+  cross_section: xs_sc340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
+  wl: 1.55
+  wl0: null
+grating_coupler_rectangular_so:
+  bandwidth: null
+  cross_section: xs_so340
+  fill_factor: null
+  grating_offset: null
+  length_grating: 42.0
+  length_taper: 350.0
+  loss: null
+  n_periods: 60
+  period: null
+  reflection: 0.0
+  reflection_fiber: 0.0
+  teeth_overhang: 0.5
+  wavelength: null
+  width_grating: 10.0
+  wl: 1.31
+  wl0: null
 mmi1x2:
   cross_section: xs_sc340
+  fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.55
+  wl0: null
 mmi1x2_rc:
+  cross_section: xs_rc340
   fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.55
-  wl0: 1.55
+  wl0: null
 mmi1x2_sc:
+  cross_section: xs_sc340
   fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.55
-  wl0: 1.55
+  wl0: null
 mmi1x2_so:
+  cross_section: xs_so340
   fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.31
-  wl0: 1.31
+  wl0: null
 mmi2x2:
   cross_section: xs_sc340
+  fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
+  loss_dB_cross: null
+  loss_dB_thru: null
+  shift: 0.0
+  splitting_ratio_cross: 0.5
+  splitting_ratio_thru: 0.5
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.55
+  wl0: null
 mmi2x2_rc:
+  cross_section: xs_rc340
   fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
   shift: 0.0
   splitting_ratio_cross: 0.5
   splitting_ratio_thru: 0.5
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.55
-  wl0: 1.55
+  wl0: null
 mmi2x2_sc:
+  cross_section: xs_sc340
   fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
   shift: 0.0
   splitting_ratio_cross: 0.5
   splitting_ratio_thru: 0.5
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.55
-  wl0: 1.55
+  wl0: null
 mmi2x2_so:
+  cross_section: xs_so340
   fwhm: 0.2
+  gap_mmi: null
+  length_mmi: null
+  length_taper: null
   loss_dB: 0.3
   loss_dB_cross: null
   loss_dB_thru: null
   shift: 0.0
   splitting_ratio_cross: 0.5
   splitting_ratio_thru: 0.5
+  width: null
+  width_mmi: null
+  width_taper: null
   wl: 1.31
-  wl0: 1.31
+  wl0: null
 straight:
   cross_section: xs_sc340
   length: 10.0
   loss: 0.0
+  width: null
   wl: 1.55
 straight_rc:
   cross_section: xs_rc340
   length: 10.0
   loss: 0.0
+  width: null
   wl: 1.55
 straight_sc:
   cross_section: xs_sc340
   length: 10.0
   loss: 0.0
+  width: null
   wl: 1.55
 straight_so:
   cross_section: xs_so340
   length: 10.0
   loss: 0.0
+  width: null
   wl: 1.31
 taper:
   cross_section: xs_sc340
@@ -223,8 +361,13 @@ taper_rc:
   loss: 0.0
   wl: 1.55
 taper_rib_to_strip:
+  cross_section_rib: xs_rc340
+  cross_section_strip: xs_sc340
   length: 200.0
   loss: 0.0
+  width_rib: null
+  width_slab: null
+  width_strip: null
   wl: 1.55
 taper_sc:
   cross_section: xs_sc340

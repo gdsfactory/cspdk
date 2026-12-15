@@ -5,7 +5,7 @@ info:
   route_info_weight: 10
   route_info_xs_n638_length: 10
   width: 0.36
-name: straight_L10_CSxs_n638
+name: straight_L10_CSxs_n638_WNone
 ports:
   o1:
     center:

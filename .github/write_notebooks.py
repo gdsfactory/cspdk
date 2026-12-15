@@ -16,14 +16,28 @@ from nbconvert import MarkdownExporter
 
 REPO = Path(__file__).resolve().parents[1]
 NOTEBOOKS = REPO / "docs" / "notebooks"
-PUBLISHED = ("meep_dc", "meep_mmi")
+SI220 = REPO / "cspdk--sample-projects" / "cspdk.si220--public--project" / "notebooks"
+GITHUB = "https://github.com/gdsfactory/cspdk"
+PUBLISHED = [NOTEBOOKS / "meep_dc.ipynb", NOTEBOOKS / "meep_mmi.ipynb"]
+PUBLISHED.extend(sorted(SI220.glob("*.ipynb")))
 
 sys.path.insert(0, str(REPO / "docs"))
 from hooks import process  # noqa: E402
 
-for name in PUBLISHED:
-    notebook = nbformat.read(NOTEBOOKS / f"{name}.ipynb", as_version=4)
-    body, _ = MarkdownExporter().from_notebook_node(notebook)
-    page = NOTEBOOKS / f"{name}.md"
-    page.write_text(process(body))
+exporter = MarkdownExporter()
+for source in PUBLISHED:
+    notebook = nbformat.read(source, as_version=4)
+    body, _ = exporter.from_notebook_node(notebook)
+    if source.parent == SI220:
+        # The exercise links are relative to the notebook directory in both formats.
+        for sibling in PUBLISHED:
+            body = body.replace(f"]({sibling.name})", f"]({sibling.stem}.md)")
+        project = SI220.parent.relative_to(REPO).as_posix()
+        heading, rest = body.split("\n", 1)
+        body = (
+            f"{heading}\n\n[Open the notebook]({GITHUB}/blob/main/{project}/notebooks/{source.name})"
+            f" · [Set up the Si220 project]({GITHUB}/tree/main/{project}#si220-tutorials)\n{rest}"
+        )
+    page = NOTEBOOKS / f"{source.stem}.md"
+    page.write_text(process(body), encoding="utf-8")
     print(f"Wrote {page}")

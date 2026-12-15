@@ -1,5 +1,5 @@
 info: {}
-name: graphene_pte_with_gc
+name: graphene_pte_with_gc_Dgraphene_pte_E55_GCgrating_couple_80d4c5b1
 ports:
   e1:
     center:
@@ -55,4 +55,7 @@ ports:
     orientation: 270
     port_type: vertical_te
     width: 10
-settings: {}
+settings:
+  device: graphene_pte
+  extension: 55
+  grating_coupler: grating_coupler_rectangular

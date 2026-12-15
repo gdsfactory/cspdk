@@ -7,6 +7,7 @@ nav = [
   ] },
   { "Reference" = [
     { "Layer Stack" = "layer_stack.md" },
+    { "PEX rules (gfpex)" = "gfpex-pex.md" },
     { "Cells Si220" = "cells_si220.md" },
     { "Cells Si340" = "cells_si340.md" },
     { "Cells Si500" = "cells_si500.md" },
@@ -14,6 +15,7 @@ nav = [
     { "Cells SiN300" = "cells_sin300.md" },
     { "Cells Suspended Si" = "cells_si_sus.md" },
     { "Cells Ge-on-Si" = "cells_ge_on_si.md" },
+    { "Cells Student SOI" = "cells_si220_student.md" },
     { "Cells Si220 e-beam (event only)" = "cells_si220_ebeam_event.md" },
     { "Models Si220" = "models_si220.md" },
     { "Models Si340" = "models_si340.md" },
@@ -22,10 +24,21 @@ nav = [
     { "Models SiN300" = "models_sin300.md" },
     { "Models Suspended Si" = "models_si_sus.md" },
     { "Models Ge-on-Si" = "models_ge_on_si.md" },
+    { "Models Student SOI" = "models_si220_student.md" },
     { "Models Si220 e-beam (event only)" = "models_si220_ebeam_event.md" },
     { "Changelog" = "changelog.md" }
   ] },
   { "Notebooks" = [
+    { "Si220 tutorials" = [
+      { "Inside the Si220 PDK" = "notebooks/00_inside_the_pdk.md" },
+      { "Layout and GDS export" = "notebooks/10_layout.md" },
+      { "Waveguide modes" = "notebooks/20_modesolver_fem.md" },
+      { "Heater temperature" = "notebooks/22_heater_fem.md" },
+      { "MZI spectra" = "notebooks/30_mzi.md" },
+      { "Ring resonances" = "notebooks/31_ring.md" },
+      { "Optimise an MZI" = "notebooks/4_circuit_optimization.md" },
+      { "Optimise a ring" = "notebooks/5_ring_optimization.md" }
+    ] },
     { "FDTD: directional coupler (Meep)" = "notebooks/meep_dc.md" },
     { "FDTD: MMI (Meep)" = "notebooks/meep_mmi.md" }
   ] }

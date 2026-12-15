@@ -1,11 +1,15 @@
 """Waveguide crossings drawn from the Cornerstone Run-50 foundry geometry."""
 
+import math
+
 import gdsfactory as gf
 import kfactory as kf
 from gdsfactory.typings import CrossSectionSpec
 
+from cspdk._cells import _crossing
+from cspdk._checks import check_min
 from cspdk.si220._schematic import crossing_rib_schematic, crossing_schematic
-from cspdk.si220.tech import LAYER, get_band, is_rib
+from cspdk.si220.tech import TECH, get_band, is_rib
 
 # Arm width profiles of the foundry crossings, as (distance from the centre,
 # half-width) in um, from the arm tip to the corner where two arms meet on the
@@ -70,75 +74,52 @@ CROSSING_PROFILES: dict[tuple[str, str], tuple[tuple[float, float], ...]] = {
 }
 
 
-def _crossing_outline(
-    profile: tuple[tuple[float, float], ...],
-) -> list[tuple[float, float]]:
-    """Closed outline of four arms sharing ``profile``, centred on the origin."""
-    # One quarter: down the left side of the south arm to the corner, then out
-    # along the bottom side of the west arm. Rotating it by -90 deg three times
-    # gives the other quarters.
-    quarter = [(-hw, -d) for d, hw in profile]
-    quarter += [(-d, -hw) for d, hw in reversed(profile[:-1])]
-    points = []
-    for _ in range(4):
-        points += quarter
-        quarter = [(y, -x) for x, y in quarter]
-    return points
-
-
 @gf.cell(tags=["crossings"], schematic_function=crossing_schematic)
-def crossing(cross_section: CrossSectionSpec = "strip_cband") -> gf.Component:
+def crossing(
+    cross_section: CrossSectionSpec = "strip_cband", length_straight: float = 0.0
+) -> gf.Component:
     """Return the foundry waveguide crossing for the cross-section's band and type.
 
-    The arm profile is the Cornerstone Run-50 one (see ``CROSSING_PROFILES``). Rib
-    crossings get a 5 um straight on each arm and a slab that is the core grown by
-    the cross-section's slab offset, clipped to the arm ends.
+    The four arms follow the Run 50 profile up to the final taper segment,
+    which ends at the selected waveguide width. Rib crossings include 5 µm
+    of straight at that width and a slab clipped to the arm ends. Only the
+    standard cross-sections have measured loss data.
 
     Args:
         cross_section: strip or rib, C- or O-band cross-section.
+        length_straight: Additional straight length in µm at each of the four ports.
     """
     band = get_band(cross_section)
     rib = is_rib(cross_section)
     profile = CROSSING_PROFILES[band, "rib" if rib else "strip"]
     xs = gf.get_cross_section(cross_section)
-
-    c = gf.Component()
-    core = c.add_polygon(_crossing_outline(profile), layer=LAYER.WG)
+    check_min("width", xs.width, TECH.width_min, TECH.design_rules)
+    # Widen both ends of the rib straight together. At the inner end, the
+    # nearest corner on the next arm is the reflection across the diagonal.
+    n_access = 2 if rib else 1
+    tip = profile[n_access - 1][0]
+    gap = math.sqrt(2) * (tip - gf.snap.snap_to_grid(xs.width / 2))
+    check_min("crossing arm gap", gap, TECH.gap_min, TECH.design_rules)
+    access = tuple((d, xs.width / 2) for d, _ in profile[:n_access])
+    c = _crossing(access + profile[n_access:], xs.layer, length_straight)
     if rib:
-        dbu = c.kcl.dbu
-        core_region = kf.kdb.Region(core.polygon)
+        core = c.get_region(xs.layer)
         for layer, offset in zip(xs.bbox_layers, xs.bbox_offsets):
-            slab = core_region.sized(round(offset / dbu)) & kf.kdb.Region(
-                core_region.bbox()
-            )
+            slab = core.sized(c.kcl.to_dbu(offset)) & kf.kdb.Region(core.bbox())
             c.add_polygon(slab, layer=layer)
-
-    length, half_width = profile[0]
-    width = 2 * half_width
-    for name, center, orientation in (
-        ("o1", (-length, 0), 180),
-        ("o2", (0, length), 90),
-        ("o3", (length, 0), 0),
-        ("o4", (0, -length), 270),
-    ):
-        c.add_port(
-            name,
-            center=center,
-            orientation=orientation,
-            width=width,
-            layer=LAYER.WG,
-            port_type="optical",
-        )
     return c
 
 
 @gf.cell(tags=["crossings"], schematic_function=crossing_rib_schematic)
-def crossing_rib(cross_section: CrossSectionSpec = "rib_cband") -> gf.Component:
+def crossing_rib(
+    cross_section: CrossSectionSpec = "rib_cband", length_straight: float = 0.0
+) -> gf.Component:
     """Return the foundry rib waveguide crossing for the cross-section's band.
 
-    The same geometry as ``crossing`` with a rib cross-section.
+    The default is rib. An explicit strip selection draws a strip crossing.
 
     Args:
-        cross_section: rib C- or O-band cross-section.
+        cross_section: strip or rib, C- or O-band cross-section.
+        length_straight: Additional straight length in µm at each of the four ports.
     """
-    return crossing(cross_section=cross_section)
+    return crossing(cross_section=cross_section, length_straight=length_straight)

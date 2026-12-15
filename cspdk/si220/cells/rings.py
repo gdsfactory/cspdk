@@ -1,5 +1,8 @@
 """Ring Resonators."""
 
+import inspect
+from functools import partial
+
 import gdsfactory as gf
 from gdsfactory.typings import ComponentSpec, CrossSectionSpec
 
@@ -25,14 +28,14 @@ def ring_single(
     two bends (bl, br) and horizontal straight (wg: top)
 
     Args:
-        gap: gap between for coupler.
+        gap: Gap between the bus and the ring in µm.
         radius: for the bend and coupler.
         length_x: ring coupler length.
         length_y: vertical straight length.
         cross_section: cross_section spec.
         length_extension: straight length extension at the end of the coupler bottom ports.
-        bend: bend type for the ring. Defaults to "bend_euler".
-        p: percentage of the bend that is euler. 1 means full euler, 0 means full circular.
+        bend: quarter-turn cell for the ring, e.g. "bend_euler" or "bend_circular".
+        p: Euler fraction of each bend. Use 0 with "bend_circular".
 
     ```
                     xxxxxxxxxxxxx
@@ -57,12 +60,41 @@ def ring_single(
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
     if length_extension is None and get_band(cross_section) == "cband":
         length_extension = 10.0
+    # The Euler factory defaults to p=0.5, whereas a circular bend takes no p.
+    if isinstance(bend, partial) and not bend.args:
+        for name in ("bend_euler", "bend_circular"):
+            if bend.func is gf.get_cell(name):
+                bend = {"component": name, "settings": bend.keywords}
+                break
+    factory = bend
+    if isinstance(bend, dict):
+        factory = bend.get("component") or bend.get("function")
+    if isinstance(factory, str):
+        factory = gf.get_cell(factory)
+    bend_settings = {"p": p}
+    if callable(factory):
+        params = inspect.signature(factory).parameters
+        if "p" not in params and not any(
+            param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+        ):
+            if p:
+                raise ValueError("Choose an Euler bend to set a nonzero p.")
+            bend_settings = {}
+    # Keep the Euler fraction in extracted coupler settings. A prebuilt bend
+    # would be serialised as a generated GDS name, losing its parameters.
+    if factory is gf.get_cell("bend_euler"):
+        settings = bend.get("settings", {}) if isinstance(bend, dict) else {}
+        bend = {"component": "bend_euler", "settings": {**settings, "p": p}}
+    elif factory is not gf.get_cell("bend_circular"):
+        bend = gf.get_component(
+            bend, radius=radius, cross_section=cross_section, **bend_settings
+        )
     return gf.c.ring_single(
         gap=gap,
         radius=radius,
         length_x=length_x,
         length_y=length_y,
-        bend=gf.get_component(bend, p=p, radius=radius, cross_section=cross_section),
+        bend=bend,
         straight="straight",
         coupler_ring="coupler_ring",
         cross_section=cross_section,
@@ -81,26 +113,21 @@ def ring_double(
     cross_section: CrossSectionSpec = "strip_cband",
     length_extension: float | None = None,
 ) -> gf.Component:
-    """Returns a double bus ring.
-
-    two couplers (ct: top, cb: bottom)
-    connected with two vertical straights (sl: left, sr: right)
+    """An add-drop ring with independently adjustable bus gaps.
 
     Args:
-        gap: gap between for coupler.
-        gap_top: gap for the top coupler. Defaults to gap.
-        gap_bot: gap for the bottom coupler. Defaults to gap.
-        radius: for the bend and coupler.
-        length_x: ring coupler length.
-        length_y: vertical straight length.
-        bend: 90 degrees bend spec.
-        straight: straight spec.
-        coupler_ring: ring coupler spec.
-        coupler_ring_top: top ring coupler spec. Defaults to coupler_ring.
-        cross_section: cross_section spec.
-        length_extension: straight length extension at the end of the coupler bottom ports.
+        gap: Default bus-to-ring gap in µm.
+        gap_top: Override for the upper bus gap in µm.
+        gap_bot: Override for the lower bus gap in µm.
+        radius: Bend radius in µm.
+        length_x: Straight coupling length along each bus in µm.
+        length_y: Length of each vertical straight in µm.
+        cross_section: Waveguide cross-section for the ring and buses.
+        length_extension: Straight extension at each bus end in µm.
     """
     check_min("gap", gap, TECH.gap_min, TECH.design_rules)
+    if length_y < 0:
+        raise ValueError("length_y must be non-negative.")
     check_min("gap_top", gap_top, TECH.gap_min, TECH.design_rules)
     check_min("gap_bot", gap_bot, TECH.gap_min, TECH.design_rules)
     if length_extension is None and get_band(cross_section) == "cband":

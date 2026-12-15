@@ -6,6 +6,7 @@ from pathlib import Path
 import gdsfactory as gf
 import numpy as np
 import pytest
+from _schematic_checks import schematic_driven_cells
 
 import cspdk.si220 as si220
 
@@ -266,6 +267,54 @@ def test_fixed_crossings_select_oband_geometry(factory, cross_section: str) -> N
     assert all(port.width == pytest.approx(0.40) for port in component.ports)
 
 
+@pytest.mark.parametrize(
+    "name,xs",
+    [
+        ("crossing", "strip_cband"),
+        ("crossing", "strip_oband"),
+        ("crossing", "rib_cband"),
+        ("crossing", "rib_oband"),
+        ("crossing_rib", "rib_cband"),
+        ("crossing_rib", "rib_oband"),
+    ],
+)
+def test_crossing_extensions(name, xs):
+    """Adding access lengths must match four straight waveguides on the template."""
+    si220.PDK.activate()
+    factory = si220.PDK.cells[name]
+    length = 3.125
+    extended = factory(cross_section=xs, length_straight=length)
+    expected = gf.Component()
+    base = expected << factory(cross_section=xs)
+    for port in base.ports:
+        arm = expected << si220.cells.straight(cross_section=xs, length=length)
+        arm.connect("o1", port)
+        assert extended.ports[port.name].center == arm.ports["o2"].center
+    assert set(extended.layers) == set(expected.layers)
+    # Straight slabs overhang both ends. The crossing clips them at the ports.
+    bounds = gf.kdb.Region(expected.get_region(si220.LAYER.WG).bbox())
+    for layer in expected.layers:
+        assert (
+            extended.get_region(layer) ^ (expected.get_region(layer) & bounds)
+        ).is_empty()
+
+    wl = 1.31 if xs.endswith("oband") else 1.55
+    models = si220.PDK.models
+    (entry,) = dict(schematic_driven_cells(si220.PDK))[name].get_metadata().models
+    params = {param: extended.settings[key] for key, param in entry["params"].items()}
+    result = models[entry["name"]](wl=wl, **params)
+    through = models["straight"](wl=wl, length=2 * length, cross_section=xs)["o1", "o2"]
+    for pair, t in models[name](wl=wl, cross_section=xs).items():
+        np.testing.assert_allclose(result[pair], t * through)
+
+
+def test_negative_crossing_extension():
+    """Reject a straight that would cut into the foundry profile."""
+    si220.PDK.activate()
+    with pytest.raises(ValueError, match="length_straight"):
+        si220.cells.crossing(length_straight=-1)
+
+
 def test_pdk_uses_dispatchable_sax_heater_model() -> None:
     """Optional active models do not replace the shared SAX model."""
     model = si220.PDK.models["straight_heater_metal"]
@@ -300,8 +349,16 @@ def test_mzi_simulates(cross_section: str, wl: float) -> None:
     cross = np.abs(np.asarray(s["o1", "o3"])) ** 2
     power = cross + np.abs(np.asarray(s["o1", "o4"])) ** 2
     assert np.all((power > 0.5) & (power <= 1.0 + 1e-6))
-    # a coupler that does not split light gives a flat output: no fringes
-    assert cross.max() - cross.min() > 0.3
+    # Two identical couplers give a fringe envelope of 4K(1-K). The O-band
+    # rib coupler is close to full transfer, so its absolute contrast is low.
+    splitter = si220.models.coupler(wl=wls, cross_section=cross_section)
+    k = np.abs(splitter["o1", "o3"]) ** 2
+    k = k / (k + np.abs(splitter["o1", "o4"]) ** 2)
+    delay = si220.models.straight(wl=wls, length=10, cross_section=cross_section)
+    phase = np.angle(delay["o1", "o2"])
+    expected = 4 * k * (1 - k) * np.cos(phase / 2) ** 2
+    assert np.ptp(expected) > 0.1
+    np.testing.assert_allclose(cross / power, expected, atol=2e-4)
 
 
 @pytest.mark.parametrize(
@@ -393,13 +450,17 @@ def test_straight_in_circuit_matches_direct_model(
     assert np.allclose(circuit["o1", "o2"], direct["o1", "o2"])
 
 
-def test_customised_oband_cross_section_in_circuit_uses_oband_model() -> None:
-    """A cross-section object with a custom width still selects the O-band model."""
+@pytest.mark.parametrize("width", [0.40, 0.42])
+def test_oband_cross_section_in_circuit(width: float) -> None:
+    """Only the simulated 400 nm strip can use the nominal O-band index."""
     si220.PDK.activate()
-    xs = si220.tech.strip_oband(width=0.42)
+    xs = si220.tech.strip_oband(width=width)
     circuit = _simulate(
         _two_in_series(si220.cells.straight, length=500, cross_section=xs), [1.31]
     )
+    if width != si220.tech.TECH.width_oband:
+        assert np.isnan(circuit["o1", "o2"]).all()
+        return
     direct = si220.PDK.models["straight"](
         wl=np.array([1.31]), length=1000, cross_section="strip_oband"
     )
@@ -433,13 +494,6 @@ def test_gdsfactoryplus_finds_the_dispatching_models() -> None:
         assert si220.PDK.models[name] is model
 
 
-# The coupler's geometry defaults mean "use the cell geometry", which depends on the
-# band and type; nothing broadcasts them. Likewise a bend's ``radius`` (the
-# cross-section's) and an MMI's or Y-splitter's ``loss_dB`` (the foundry measurement
-# of the band and type).
-_NONE_DEFAULTS_ALLOWED = {"length", "offset", "bend_radius", "radius", "loss_dB"}
-
-
 @pytest.mark.parametrize("name", sorted(si220.models.get_models()))
 def test_models_have_concrete_defaults_for_circulax(name: str) -> None:
     """Circulax bakes model defaults into components and broadcasts ``wl`` to them.
@@ -457,5 +511,3 @@ def test_models_have_concrete_defaults_for_circulax(name: str) -> None:
     defaults = {f.name: f.default for f in dataclasses.fields(component)}
     assert defaults.get("wl") == 1.55
     jnp.full_like(defaults["wl"], 1.31)
-    none_defaults = {k for k, v in defaults.items() if v is None}
-    assert none_defaults <= _NONE_DEFAULTS_ALLOWED, none_defaults

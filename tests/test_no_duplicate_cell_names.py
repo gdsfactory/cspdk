@@ -22,8 +22,8 @@ DUPLICATE_NAME = "When duplicating a Cell, avoid giving the duplicate the same n
 def test_cells_build_without_duplicate_names(flavour: str) -> None:
     """Build every cell from an empty cache and collect duplicate-name errors."""
     pdk = importlib.import_module(f"cspdk.{flavour}").PDK
-    pdk.activate()
     gf.clear_cache()
+    pdk.activate(force=True)
     duplicated: list[str] = []
     current = [""]
 

@@ -3,6 +3,7 @@ bend_circular:
   cross_section: rib
   loss: 2.5
   radius: null
+  width: 0.45
   wl: 1.55
 bend_euler:
   angle: 90.0
@@ -10,6 +11,7 @@ bend_euler:
   loss: 2.5
   p: 0.5
   radius: 36.0
+  width: 0.45
   wl: 1.55
 bend_s:
   cross_section: rib
@@ -28,8 +30,10 @@ coupler:
   loss: 2.5
   wl: 1.55
 coupler_ring:
+  bend: bend_circular
   coupling: 0.1
   cross_section: rib
+  length_extension: null
   length_x: 4.0
   loss: 2.5
   radius: 25.0
@@ -37,10 +41,17 @@ coupler_ring:
 grating_coupler:
   bandwidth: 0.06072575604209279
   cross_section: rib
+  fill_factor: 0.5
+  length_end: 4.163
+  length_taper: 350.0
   loss: 6.0
+  n_periods: 60
+  period: 0.67
+  width_grating: 10.0
   wl: 1.55
 straight:
   cross_section: rib
   length: 10.0
   loss: 2.5
+  width: 0.45
   wl: 1.55

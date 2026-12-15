@@ -1,5 +1,5 @@
 info: {}
-name: crossing_rib_CSrib_cband
+name: crossing_rib_CSrib_cband_LS0
 ports:
   o1:
     center:
@@ -39,3 +39,4 @@ ports:
     width: 0.45
 settings:
   cross_section: rib_cband
+  length_straight: 0

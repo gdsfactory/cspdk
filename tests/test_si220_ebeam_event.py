@@ -5,10 +5,12 @@ from __future__ import annotations
 import pathlib
 
 import gdsfactory as gf
+import jax
 import jsondiff
 import kfactory as kf
 import numpy as np
 import pytest
+from _schematic_checks import schematic_driven_cells
 from conftest import difftest
 from pytest_regressions.data_regression import DataRegressionFixture
 
@@ -203,12 +205,12 @@ def test_routing_strategies_route_with_bends() -> None:
 
 
 def test_post_process_trenches_on_a_straight() -> None:
-    """A straight gets a 5 um trench on every side, merged into 4/0."""
+    """A straight gets a 3 um trench on every side, merged into 4/0."""
     s = cells.straight(length=10)
     exposure = post_process(s).get_region(LAYER.EXPOSURE, merge=True)
     assert exposure.count() == 1
-    assert exposure.bbox().to_dtype(0.001) == kf.kdb.DBox(-5, -5.225, 15, 5.225)
-    assert _area(exposure) == pytest.approx(20 * 10.45 - 10 * 0.45)
+    assert exposure.bbox().to_dtype(0.001) == kf.kdb.DBox(-3, -3.225, 13, 3.225)
+    assert _area(exposure) == pytest.approx(16 * 6.45 - 10 * 0.45)
     # the core itself is not exposed
     assert (exposure & s.get_region(LAYER.WG, merge=True)).is_empty()
 
@@ -219,11 +221,11 @@ def test_post_process_merges_gra_and_exposure() -> None:
     c << cells.straight(length=10)
     c.add_polygon([(100, 0), (110, 0), (110, 10), (100, 10)], layer=LAYER.EXPOSURE)
     c.add_polygon([(200, 0), (201, 0), (201, 10), (200, 10)], layer=LAYER.GRA)
-    c.add_polygon([(14, -1), (30, -1), (30, 1), (14, 1)], layer=LAYER.EXPOSURE)
+    c.add_polygon([(12, -1), (28, -1), (28, 1), (12, 1)], layer=LAYER.EXPOSURE)
     out = post_process(c)
     exposure = out.get_region(LAYER.EXPOSURE, merge=True)
-    trench = 20 * 10.45 - 10 * 0.45
-    overlap = 1 * 2  # the 4/0 patch inside the trench from x = 14 to 15
+    trench = 16 * 6.45 - 10 * 0.45
+    overlap = 1 * 2  # the 4/0 patch inside the trench from x = 12 to 13
     assert _area(exposure) == pytest.approx(trench + 100 + 10 + 32 - overlap)
     assert exposure.count() == 3  # trench + patch merged, 4/0 square, 6/0 bar
     assert out.get_region(LAYER.TRENCH_TMP, merge=True).is_empty()
@@ -345,34 +347,31 @@ def test_drc_catches_150nm_ring_gap() -> None:
 
 
 def test_drc_catches_exposure_area() -> None:
-    """More than 2,000,000 um^2 of post-processed exposure fails."""
+    """Exactly 1.5 mm^2 passes. One extra square micrometre fails."""
     c = gf.Component()
-    c.add_polygon([(0, 0), (1500, 0), (1500, 1500), (0, 1500)], layer=LAYER.EXPOSURE)
+    c.add_polygon([(0, 0), (1500, 0), (1500, 1000), (0, 1000)], layer=LAYER.EXPOSURE)
+    assert check(c) == []
+    c.add_polygon([(0, 1100), (1, 1100), (1, 1101), (0, 1101)], layer=LAYER.GRA)
     (violation,) = check(c)
     assert violation.rule == "EXPOSURE.A"
-    assert violation.value == pytest.approx(2.25e6)
+    assert violation.value == 1_500_001
 
 
 def test_drc_counts_trenches_in_exposure_area() -> None:
     """The area rule applies after post-processing: WG trenches count."""
-    square = gf.Component()
-    square.add_polygon(
-        [(0, 100), (1900, 100), (1900, 1100), (0, 1100)], layer=LAYER.EXPOSURE
-    )
-    assert check(square) == []  # 1.9 mm^2
     c = gf.Component()
-    c << square
-    # 4 x 5 mm of straight waveguide adds ~0.2 mm^2 of trench
-    for i in range(4):
-        wg = c << cells.straight(length=5_000)
-        wg.movey(1200 + 100 * i)
+    c.add_polygon([(0, 0), (1499, 0), (1499, 1000), (0, 1000)], layer=LAYER.EXPOSURE)
+    assert check(c) == []
+    # The trench around a 200 um core adds just over 1,200 um^2.
+    wg = c << cells.straight(length=200)
+    wg.movey(1200)
     assert _rules(c) == {"EXPOSURE.A"}
 
 
 def test_drc_catches_design_larger_than_6x3mm() -> None:
     """The design, trenches included, fits in 6 mm east-west by 3 mm north-south."""
-    assert check(cells.straight(length=5_990)) == []  # 6 mm with its 5 um trenches
-    assert _rules(cells.straight(length=5_991)) == {"DESIGN.SIZE"}
+    assert check(cells.straight(length=5_994)) == []  # 6 mm including both trenches
+    assert _rules(cells.straight(length=5_995)) == {"DESIGN.SIZE"}
 
     tall = gf.Component()
     tall.add_polygon([(0, 0), (1, 0), (1, 3001), (0, 3001)], layer=LAYER.GRA)
@@ -429,7 +428,7 @@ def test_tapeout_passes_die_and_writes_exposure(tmp_path, capsys) -> None:
     assert tapeout.main([str(gds), "-o", str(tmp_path / "out")]) == 0
     output = capsys.readouterr().out
     assert output.startswith("PASS")
-    assert "of 2,000,000" in output
+    assert "of 1,500,000" in output
 
     exposed = gf.import_gds(tmp_path / "out" / "die_exposure.gds")
     assert _area(exposed.get_region(LAYER.EXPOSURE, merge=True)) == pytest.approx(
@@ -555,6 +554,74 @@ def test_bend_models_match_cell_lengths() -> None:
         assert length_um == pytest.approx(cell.info["length"], rel=1e-3), name
 
 
+def _model_settings(name, cell):
+    symbol = dict(schematic_driven_cells(PDK))[name].get_schematic()
+    params = symbol.info["models"][0]["params"]
+    return {param: cell.settings[key] for key, param in params.items()}
+
+
+@pytest.mark.parametrize("name", ["straight", "bend_circular", "bend_euler"])
+def test_event_width_binding(name):
+    """The rib fit must not be used for a wider guide."""
+    cell = PDK.cells[name](width=0.55)
+    settings = _model_settings(name, cell)
+    assert settings["width"] == cell.ports["o1"].width
+    assert np.isnan(PDK.models[name](**settings)["o1", "o2"])
+
+
+@pytest.mark.parametrize("name", sorted(models.get_models()))
+def test_event_unsupported_profile(name):
+    """A custom cross-section width invalidates every nominal rib path."""
+    xs = {"cross_section": "rib", "settings": {"width": 0.55}}
+    response = PDK.models[name](cross_section=xs)
+    assert all(np.isnan(value).all() for value in response.values())
+
+
+@pytest.mark.parametrize("radius", [None, 30.0])
+def test_bend_circular_routing_radius(radius):
+    """An explicit radius takes precedence over the routing default."""
+    xs = {"cross_section": "rib", "settings": {"radius": 40.0}}
+    cell = cells.bend_circular(radius=radius, cross_section=xs)
+    settings = _model_settings("bend_circular", cell)
+    field = models.bend_circular(**settings)["o1", "o2"]
+    expected = models.straight(length=np.pi * cell.ports["o2"].dx / 2)
+    np.testing.assert_allclose(field, expected["o1", "o2"])
+
+
+@pytest.mark.parametrize(
+    "bend",
+    [
+        "bend_circular",
+        "bend_euler",
+        {"component": "bend_euler", "settings": {"p": 0.3}},
+    ],
+)
+def test_ring_model_uses_drawn_bends(bend):
+    """Each ring arm adds one quarter turn, with no change to the bus."""
+    cell = cells.coupler_ring(radius=50.0, bend=bend)
+    settings = _model_settings("coupler_ring", cell)
+    arc = gf.get_component(bend, radius=50.0)
+    response = models.coupler_ring(**settings, coupling=0.0)
+    expected = models.straight(length=2 * arc.info["length"] + settings["length_x"])
+    # The layout rounds the arc length to the nearest nanometre.
+    np.testing.assert_allclose(response["o2", "o3"], expected["o1", "o2"], atol=0.011)
+    bus = models.straight(length=2 * 55.0 + settings["length_x"])
+    np.testing.assert_allclose(response["o1", "o4"], bus["o1", "o2"])
+
+
+def test_event_traced_settings():
+    """Serialized factory names and traced geometry use the same model."""
+
+    @jax.jit
+    def field(p):
+        bend = {"function": "bend_euler", "settings": {"p": p}}
+        return models.coupler_ring(radius=50.0, bend=bend)["o2", "o3"]
+
+    expected = models.coupler_ring(radius=50.0, bend=cells.bend_euler)
+    np.testing.assert_allclose(field(0.5), expected["o2", "o3"])
+    assert np.isnan(models.coupler_ring(bend="unknown")["o2", "o3"])
+
+
 @pytest.mark.parametrize("name", sorted(models.get_models()))
 def test_models_follow_wavelength_arrays(name: str) -> None:
     """Every S-parameter has one value per wavelength."""
@@ -563,7 +630,38 @@ def test_models_follow_wavelength_arrays(name: str) -> None:
         assert np.shape(value) == (3,), name
 
 
-def test_grating_model_peak() -> None:
-    """6 dB peak loss at 1.565 um (student-batch rib grating)."""
-    s21 = models.grating_coupler(wl=1.565)["o1", "o2"]
-    assert -20 * np.log10(abs(s21)) == pytest.approx(6.0)
+def test_grating_model_sweep() -> None:
+    """Only the nominal loopback row has a student grating proxy."""
+    periods, fills = np.asarray(cells.grating_coupler_sweep().info["rows"]).T
+    s = models.grating_coupler(wl=1.565, period=periods, fill_factor=fills)
+    nominal = (periods == 0.67) & (fills == 0.5)
+    assert nominal.sum() == 1
+    np.testing.assert_allclose(-20 * np.log10(abs(s["o1", "o2"][nominal])), 6.0)
+    assert all(np.isnan(t[~nominal]).all() for t in s.values())
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"period": 0.68},
+        {"fill_factor": 0.45},
+        {"n_periods": 50},
+        {"length_taper": 310},
+        {"width_grating": 11},
+        {"length_end": 5},
+        {"cross_section": {"cross_section": "rib", "settings": {"width": 0.50}}},
+    ],
+)
+def test_grating_model_geometry(settings):
+    """The editor forwards grating changes to the model at every wavelength."""
+    cell = cells.grating_coupler(**settings)
+    kwargs = _model_settings("grating_coupler", cell)
+    s = models.grating_coupler(wl=np.array([1.55, 1.565]), **kwargs)
+    assert all(np.isnan(t).all() for t in s.values())
+
+
+@pytest.mark.parametrize("factory", [cells.coupler_ring, cells.ring_single])
+def test_ring_needs_bus(factory):
+    """The two bus ports must not coincide."""
+    with pytest.raises(ValueError, match="bus"):
+        factory(length_x=0, length_extension=0)

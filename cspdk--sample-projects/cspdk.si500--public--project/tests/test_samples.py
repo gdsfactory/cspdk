@@ -9,10 +9,22 @@ from mycspdk.samples.mzi_with_gratings import mzi_spectrum, mzi_with_gratings
 
 
 @pytest.mark.parametrize("cross_section", ["xs_rc500"])
-def test_mzi_with_gratings_builds(cross_section: str) -> None:
-    """The MZI is wired to one input and two output grating couplers."""
-    c = mzi_with_gratings(cross_section=cross_section)
+@pytest.mark.parametrize("pitch", [127, 250, 500])
+def test_mzi_with_gratings_builds(cross_section: str, pitch: float) -> None:
+    """After the combiner, the two outputs must stay separate on the mask."""
+    c = mzi_with_gratings(cross_section=cross_section, grating_pitch=pitch)
     assert {p.name for p in c.ports} == {"in", "out1", "out2"}
+    assert c.ports["out2"].dy - c.ports["out1"].dy == pytest.approx(pitch)
+    # The two arms enclose one loop. A crossing in the fanout closes another.
+    layer = c.insts["mzi"].ports["o2"].layer
+    (core,) = c.get_region(layer, merge=True).each()
+    assert core.holes() == 1
+
+
+def test_grating_pitch():
+    """Overlapping output gratings cannot be measured independently."""
+    with pytest.raises(ValueError, match="grating_pitch"):
+        mzi_with_gratings(grating_pitch=5)
 
 
 @pytest.mark.parametrize("cross_section", ["xs_rc500"])

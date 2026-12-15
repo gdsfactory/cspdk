@@ -17,8 +17,8 @@ from collections.abc import Callable
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 
+from cspdk._models import _mmi1x2_model, _mmi2x2_model
 from cspdk.si220.tech import TECH
 
 from . import oband, waveguides
@@ -81,28 +81,17 @@ YSPLITTER_EXCESS_DB = {"cband": 1.002, "oband": 1.4903}
 _MZI_PORT_OFFSET = {"cband": 0.555, "oband": 0.51}
 
 
-def _interp(x: float, table: tuple[tuple[float, float], ...]) -> jnp.ndarray:
-    """Linear interpolation in a measured table, constant beyond its ends."""
+def _interp(
+    x: float, table: tuple[tuple[float, float], ...], *, clamp: bool = False
+) -> jnp.ndarray:
+    """Interpolate cutbacks within the measured range. Only bends use endpoint proxies."""
     xs, ys = zip(*table)
-    return jnp.interp(x, jnp.asarray(xs), jnp.asarray(ys))
+    fill = None if clamp else jnp.nan
+    return jnp.interp(x, jnp.asarray(xs), jnp.asarray(ys), left=fill, right=fill)
 
 
 def _amplitude(loss_dB) -> jnp.ndarray:
     return 10 ** (-jnp.asarray(loss_dB) / 20)
-
-
-def _mmi2x2_asymmetric(*, wl, wl0, fwhm, loss_dB_thru, loss_dB_cross) -> sax.SDict:
-    """``sax.models.mmi2x2`` with separate bar and cross losses.
-
-    ``sax.models.mmi2x2`` cannot take them itself under ``jax.jit``.
-    """
-    s = sm.mmi2x2(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=0.0)
-    thru = _amplitude(loss_dB_thru)
-    cross = _amplitude(loss_dB_cross)
-    return {
-        (a, b): value * (thru if {a, b} in ({"o1", "o4"}, {"o2", "o3"}) else cross)
-        for (a, b), value in s.items()
-    }
 
 
 def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
@@ -128,7 +117,7 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
         """1x2 MMI with the foundry's measured excess loss unless ``loss_dB`` is set."""
         if loss_dB is None:
             loss_dB = MMI1X2_EXCESS_DB[band, cross_section]
-        return sm.mmi1x2(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=loss_dB)
+        return _mmi1x2_model(wl=wl, wl0=wl0, fwhm=fwhm, loss_dB=loss_dB)
 
     def _mmi2x2(
         *,
@@ -142,13 +131,16 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
             thru, cross = MMI2X2_EXCESS_DB[band, cross_section]
         else:
             thru = cross = loss_dB
-        return _mmi2x2_asymmetric(
+        return _mmi2x2_model(
             wl=wl, wl0=wl0, fwhm=fwhm, loss_dB_thru=thru, loss_dB_cross=cross
         )
 
-    def _crossing(*, wl=wl0, cross_section: str = "strip") -> sax.SDict:
+    def _crossing(
+        *, wl=wl0, length_straight=0.0, cross_section: str = "strip"
+    ) -> sax.SDict:
         """Crossing with the foundry's measured insertion loss and no crosstalk."""
-        t = jnp.asarray(wl) * 0 + _amplitude(CROSSING_LOSS_DB[band, cross_section])
+        leads = straight(wl=wl, length=2 * length_straight, cross_section=cross_section)
+        t = leads["o1", "o2"] * _amplitude(CROSSING_LOSS_DB[band, cross_section])
         return sax.reciprocal({("o1", "o3"): t, ("o2", "o4"): t})
 
     def _bend_circular(
@@ -162,7 +154,11 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
         if radius is None:
             radius = TECH.radius_rib if cross_section == "rib" else TECH.radius
         length = abs(angle) * math.pi / 180 * radius
-        loss = _interp(radius, BEND_LOSS_DB[band, cross_section]) * abs(angle) / 90
+        loss = (
+            _interp(radius, BEND_LOSS_DB[band, cross_section], clamp=True)
+            * abs(angle)
+            / 90
+        )
         return _two_port(_phase(wl, length, cross_section)["o1", "o2"], loss)
 
     def _taper_mm2sm(
@@ -183,9 +179,11 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
         length_strip=5.0,
     ) -> sax.SDict:
         """Rib-to-strip taper with the measured loss for its slab taper length."""
-        total = length + length_rib + length_strip
+        # Approximate the narrowing slab by the rib mode up to its tip.
+        rib = _phase(wl, length_rib + length, "rib")["o1", "o2"]
+        strip = _phase(wl, length_strip, "strip")["o1", "o2"]
         loss = _interp(length, RIB_TO_STRIP_LOSS_DB)
-        return _two_port(_phase(wl, total, "rib")["o1", "o2"], loss)
+        return _two_port(rib * strip, loss)
 
     def _heater(*, wl=wl0) -> sax.SDict:
         """Heater pads: an ideal electrical connection (the filament is not modelled)."""
@@ -240,15 +238,17 @@ def _band_models(band: str, wl0: float) -> dict[str, Callable[..., sax.SDict]]:
             }
         )
 
-    def _ysplitter(*, wl=wl0, loss_dB=None) -> sax.SDict:
-        """Ideal 50/50 Y-splitter, flat in wavelength, with the measured excess loss.
-
-        ``loss_dB`` overrides the excess loss on top of the 3 dB split.
-        """
+    def _ysplitter(
+        *, wl=wl0, loss_dB=None, length=40.0, output_pitch=20.0, template_strip=True
+    ) -> sax.SDict:
+        """Use the cutback loss only for the measured Run 50 strip geometry."""
+        wl, length, output_pitch = jnp.broadcast_arrays(
+            jnp.asarray(wl), jnp.asarray(length), jnp.asarray(output_pitch)
+        )
         if loss_dB is None:
-            loss_dB = YSPLITTER_EXCESS_DB[band]
-        one = jnp.ones_like(jnp.asarray(wl, dtype=float))
-        t = jnp.sqrt(0.5) * _amplitude(loss_dB) * one
+            measured = template_strip & (length == 40.0) & (output_pitch == 20.0)
+            loss_dB = jnp.where(measured, YSPLITTER_EXCESS_DB[band], jnp.nan)
+        t = jnp.sqrt(0.5) * _amplitude(loss_dB) * jnp.ones_like(wl, dtype=float)
         return sax.reciprocal({("o1", "o2"): t, ("o1", "o3"): t})
 
     return {

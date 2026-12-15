@@ -16,10 +16,10 @@ class Path:
     gds = module / "gds"
     klayout = module / "klayout"
 
-    lyp = klayout / "tech" / "layers.lyp"
-    lyt = klayout / "tech" / "tech.lyt"
+    lyp = klayout / "layers.lyp"
+    lyt = klayout / "tech.lyt"
     lyp_yaml = module / "layers.yaml"
-    tech = module / "klayout" / "tech"
+    tech = klayout
 
 
 PATH = Path()

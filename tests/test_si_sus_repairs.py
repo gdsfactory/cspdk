@@ -10,10 +10,13 @@ import klayout.db as kdb
 import numpy as np
 import pytest
 import sax
+from _foundry import FOUNDRY
+from _schematic_checks import schematic_driven_cells
 
 from cspdk.si_sus import PDK, cells, models
-from cspdk.si_sus.config import PATH
 from cspdk.si_sus.tech import LAYER, TECH
+
+GDS = FOUNDRY / "si_sus"
 
 MIN_GAP = 180  # nm, MPW #7 Table 2, 'CORNERSTONE to bias', layer 404
 MIN_FEATURE = 270  # nm
@@ -27,7 +30,7 @@ def activate_pdk():
 
 def _foundry(name: str) -> kdb.Region:
     layout = kdb.Layout()
-    layout.read(str(PATH.gds / f"Suspendedsilicon500nm_3800nm_TE_{name}.gds"))
+    layout.read(str(GDS / f"Suspendedsilicon500nm_3800nm_TE_{name}.gds"))
     return _flat(layout.top_cell().begin_shapes_rec(layout.find_layer(404, 0)))
 
 
@@ -96,6 +99,9 @@ def test_bend_circular_matches_foundry_wedges():
         np.testing.assert_allclose(inner[:, 1] - inner[:, 0], 0.0075, atol=1e-4)
         np.testing.assert_allclose(np.diff(inner[:, :2].mean(1)), 0.01375, atol=1e-4)
         np.testing.assert_allclose(inner[:, 2:] - [36.5, 40.0], 0, atol=3e-3)
+        outer = slots[slots[:, 2] > TECH.radius_sus]
+        np.testing.assert_allclose(outer[:, 2:] - [41.5, 45.0], 0, atol=3e-3)
+        np.testing.assert_allclose(outer[:, :2], inner[:, :2], atol=1e-4)
     # the foundry's 115th wedge overhangs its port plane; ours stay inside
     assert len(foundry) == 230
     assert len(bend) == 228
@@ -113,18 +119,25 @@ def test_bend_s_matches_foundry():
         lefts = sorted({box.left for box in b})
         np.testing.assert_allclose(np.diff(lefts), 550)
         assert {box.width() for box in b} == {300}
-    # upper core edge = bottom of the upper slots, sampled at their x edges
-    edges = []
-    for region in (actual, reference):
-        pts = []
+
+    # Compare both core edges and both outside edges at each slot corner.
+    # The foundry starts its first slot at x=0. Our centred pattern leaves
+    # 325 nm free at each end, so interpolate in the original coordinates.
+    def corners(region: kdb.Region) -> tuple[np.ndarray, np.ndarray]:
+        by_x: dict[int, list[int]] = {}
         for polygon in region.each():
-            if polygon.bbox().center().y > polygon.bbox().left / 5:
-                hull = [(p.x, p.y) for p in polygon.each_point_hull()]
-                for x in {x for x, _ in hull}:
-                    pts.append((x, min(y for px, y in hull if px == x)))
-        edges.append(np.array(sorted(pts)))
-    ours, theirs = edges
-    np.testing.assert_allclose(ours[:, 1], np.interp(ours[:, 0], *theirs.T), atol=15)
+            for point in polygon.each_point_hull():
+                by_x.setdefault(point.x, []).append(point.y)
+        xs = np.array(sorted(by_x))
+        edges = np.array([sorted(by_x[x]) for x in xs])
+        assert edges.shape == (144, 4)
+        return xs, edges
+
+    xs, edges = corners(actual)
+    ref_xs, ref_edges = corners(reference)
+    np.testing.assert_array_equal(xs, ref_xs + 325)
+    for ours, theirs in zip(edges.T, ref_edges.T, strict=True):
+        np.testing.assert_allclose(ours, np.interp(xs, ref_xs, theirs), atol=15)
 
 
 def _boxes(region: kdb.Region) -> list[tuple[int, int, int, int]]:
@@ -341,10 +354,26 @@ def test_bend_euler_checks_local_radius():
         cells.bend_euler(radius=TECH.radius_min_sus)
 
 
-def test_taper_rejects_unsupported_width():
-    """Suspended cores wider than 16um cannot be released."""
-    with pytest.raises(ValueError, match="16"):
-        cells.taper(width2=17.0)
+@pytest.mark.parametrize("width", [0.178, 16.002])
+def test_suspended_width_limits(width):
+    """The core sets the gap between the windows and must also fit the undercut."""
+    xs = gf.get_cross_section("xs_sus", width=width)
+    for kwargs in ({"width": width}, {"cross_section": xs}):
+        with pytest.raises(ValueError, match="suspended width"):
+            cells.straight(**kwargs)
+    for kwargs in ({"width1": width}, {"width2": width}):
+        with pytest.raises(ValueError, match="suspended width"):
+            cells.taper(**kwargs)
+
+
+@pytest.mark.parametrize("width", [0.18, 16.0])
+def test_suspended_width_boundaries(width):
+    """Both limits are inclusive and a matching straight and taper join cleanly."""
+    xs = gf.get_cross_section("xs_sus", width=width)
+    straight = cells.straight(length=20, cross_section=xs)
+    taper = cells.taper(width1=width, width2=1.5, length=50)
+    assert straight.ports["o2"].width == pytest.approx(width)
+    _check_404(_junction(straight, taper))
 
 
 def test_routing_defaults():
@@ -456,3 +485,63 @@ def test_routed_circuit():
     expected = gc**2 * 10 ** (-5 * length * 1e-4 / 10)
     np.testing.assert_allclose(s21, expected, rtol=1e-5)
     assert np.argmax(s21) == 10
+
+
+@pytest.mark.parametrize(
+    "width,neff,ng", [(1.4, 2.355762, 3.746388), (1.6, 2.405874, 3.718995)]
+)
+def test_width_dependent_delay(width, neff, ng):
+    """The selected core width sets the phase and group delay in a layout netlist."""
+    c = gf.Component()
+    lead = c << cells.straight(length=20, width=width)
+    turn = c << cells.bend_circular(width=width)
+    turn.connect("o1", lead.ports["o2"])
+    c.add_port("o1", port=lead.ports["o1"])
+    c.add_port("o2", port=turn.ports["o2"])
+    circuit, _ = sax.circuit(c.get_netlist(), models=PDK.models)
+    wl = np.linspace(3.79, 3.81, 5)
+    length = 20 + np.pi * TECH.radius_sus / 2
+    index = neff + (neff - ng) * (wl - 3.8) / 3.8
+    expected = 10 ** (-5 * length / 2e5) * np.exp(2j * np.pi * index * length / wl)
+    np.testing.assert_allclose(circuit(wl=wl)["o1", "o2"], expected, atol=1e-9)
+
+
+def test_taper_phase():
+    """A linear transition across all four interpolation intervals is reciprocal."""
+    indices = [2.355762, 2.369793, 2.3828, 2.394871, 2.405874]
+    mean = np.trapezoid(indices, dx=0.25)
+    expected = np.exp(2j * np.pi * mean * 100 / 3.8)
+    for widths in [(1.4, 1.6), (1.6, 1.4)]:
+        field = models.taper(width1=widths[0], width2=widths[1], length=100, loss=0)[
+            "o1", "o2"
+        ]
+        np.testing.assert_allclose(field, expected, atol=1e-9)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_width_limits(dtype):
+    """Resolve rounded endpoints and reject extrapolation."""
+    widths = np.asarray([1.399, 1.4, 1.6, 1.601], dtype=dtype)
+    response = jax.jit(models.straight)(width=widths)["o1", "o2"]
+    np.testing.assert_array_equal(np.isfinite(response), [False, True, True, False])
+    assert np.isnan(models.taper(width2=1.601)["o1", "o2"])
+    assert np.isnan(models.straight(loss=-1)["o1", "o2"])
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [{}, {"hole_period": (2.31, 1.1)}, {"n_holes": (18, 13)}, {"fiber_angle": 20}],
+)
+def test_grating_model_geometry(edit):
+    """Edited gratings must not silently keep the nominal placeholder."""
+    name = "grating_coupler_rectangular"
+    cell = PDK.cells[name](**edit)
+    (entry,) = dict(schematic_driven_cells(PDK))[name].get_metadata().models
+    settings = {
+        param: cell.settings[source] for source, param in entry["params"].items()
+    }
+    field = PDK.models[name](**settings)["o1", "o2"]
+    if edit:
+        assert np.isnan(field)
+    else:
+        np.testing.assert_allclose(abs(field) ** 2, 10 ** (-0.6))

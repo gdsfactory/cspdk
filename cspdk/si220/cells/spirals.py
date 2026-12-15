@@ -1,4 +1,4 @@
-"""Rings."""
+"""Spirals and heated racetracks."""
 
 import gdsfactory as gf
 from gdsfactory.typings import (
@@ -59,10 +59,11 @@ def spiral_racetrack(
         bend_s: factory to generate the s-bend segments.
         cross_section: cross-section of the waveguides.
         cross_section_s: cross-section of the s bend waveguide (optional).
-        extra_90_deg_bend: if True, we add an additional straight + 90 degree bent at the output, so the output port is looking down.
+        extra_90_deg_bend: turn the output south, extending it past the
+            western edge first when the spiral has an odd number of turns.
         allow_min_radius_violation: if True, will allow the s-bend to have a smaller radius than the minimum radius.
     """
-    return gf.c.spiral_racetrack(
+    core = gf.c.spiral_racetrack(
         min_radius=min_radius,
         straight_length=straight_length,
         spacings=spacings,
@@ -71,21 +72,68 @@ def spiral_racetrack(
         bend_s=bend_s,
         cross_section=cross_section,
         cross_section_s=cross_section_s,
-        extra_90_deg_bend=extra_90_deg_bend,
+        extra_90_deg_bend=False,
         allow_min_radius_violation=allow_min_radius_violation,
     )
+    if not extra_90_deg_bend:
+        return core
+
+    c = gf.Component()
+    spiral_ref = c << core
+    output = spiral_ref.ports["o2"]
+    length = core.info["length"]
+    # The east-facing output is already below the coils. A west-facing
+    # output sits above them and must clear the outer arc before turning.
+    if output.orientation == 180:
+        lead = c << gf.get_component(
+            straight,
+            length=output.dx - spiral_ref.dxmin + spacings[-1],
+            cross_section=cross_section,
+        )
+        lead.connect("o1", output)
+        output = lead.ports["o2"]
+        length += lead.cell.info["length"]
+
+    radius = min_radius or gf.get_cross_section(cross_section).radius
+    assert radius is not None
+    turn = c << gf.get_component(
+        bend,
+        angle=-90 if output.orientation == 0 else 90,
+        radius=radius + sum(spacings),
+        cross_section=cross_section,
+    )
+    turn.connect("o1", output)
+    c.add_port("o1", port=spiral_ref.ports["o1"])
+    c.add_port("o2", port=turn.ports["o2"])
+    c.info["length"] = length + turn.cell.info["length"]
+    return c
 
 
-@gf.cell(tags=["spirals"], schematic_function=spiral_schematic)
+def _heater_pins(c: gf.Component) -> None:
+    """Use the same logical terminals as the straight heaters, keeping all ports."""
+    names = {pin.name for pin in c.pins}
+    if names != {"top", "bot"}:
+        raise ValueError(
+            f"Expected top and bot pins on the GDSFactory spiral heater, got {names}."
+        )
+    c.pins["top"].name = "l"
+    c.pins["bot"].name = "r"
+
+
+@gf.cell(
+    tags=["spirals"],
+    schematic_function=spiral_schematic,
+    post_process=(_heater_pins,),
+)
 def spiral_racetrack_heater(
     spacing: float = 4.0,
     num: int = 8,
     straight_length: float = 100,
     cross_section: CrossSectionSpec = "strip_cband",
 ) -> gf.Component:
-    """Returns spiral racetrack with a heater above.
+    """Return a heated spiral racetrack based on https://doi.org/10.1364/OL.400230.
 
-    based on https://doi.org/10.1364/OL.400230 .
+    Logical terminals ``l`` and ``r`` group the top_* and bot_* ports respectively.
 
     Args:
         spacing: center to center spacing between the waveguides.

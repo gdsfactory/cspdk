@@ -9,64 +9,55 @@ from gdsfactory.cross_section import CrossSectionSpec, get_cross_sections
 from gdsfactory.routing.route_bundle import ManhattanRoute
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
 )
-from gdsfactory.typings import ComponentSpec, ConnectivitySpec, Layer, LayerSpec
+from gdsfactory.typings import ComponentSpec, ConnectivitySpec, LayerSpec
 
+from cspdk._checks import check_min
+from cspdk._layers import SiN300Layers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.sin300.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer map for Cornerstone technology."""
-
-    NITRIDE: Layer = (203, 0)  # type: ignore
-    NITRIDE_ETCH: Layer = (204, 0)  # type: ignore
-    FLOORPLAN: Layer = (99, 0)  # type: ignore
-    HEATER: Layer = (39, 0)  # type: ignore
-    LBL: Layer = (100, 0)  # type: ignore
-    PAD: Layer = (41, 0)  # type: ignore
-    CLAD_OPEN: Layer = (22, 0)  # type: ignore
-
-    # Flip-chip photodiode (FCI-InGaAs-300B1), information only: not processed
-    # and not DRC-checked (MPW #14 design guidelines 6.2 and 6.3).
-    PD_AREA: Layer = (140, 1)  # type: ignore  # physical PD area
-    PD_ACTIVE: Layer = (147, 1)  # type: ignore  # PD active area
-    PD_EXCLUSION: Layer = (150, 1)  # type: ignore  # PD exclusion zone
-
-    # labels for gdsfactory
-    LABEL_SETTINGS: Layer = (100, 0)  # type: ignore
-    LABEL_INSTANCE: Layer = (101, 0)  # type: ignore
-    routing_error_marker: Layer = (1000, 0)  # type: ignore
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
-CONNECTIVITY: list[ConnectivitySpec] = [("HEATER", "HEATER", "PAD")]
+# Trace the pad metal only. The TiN filament is a resistor between two nets.
+CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
 
 
 def get_layer_stack(
     thickness_nitride: float = 300 * nm,
-    zmin_heater: float = 1.1,
+    zmin_heater: float | None = None,
     thickness_heater: float = 150 * nm,
-    zmin_metal: float = 1.1,
+    zmin_metal: float | None = None,
     thickness_metal: float = 220 * nm,
+    *,
+    thickness_clad: float = 2.0,
 ) -> LayerStack:
-    """Returns LayerStack.
+    """Approximate the MPW 14 (pp. 4–6) stack above the buried oxide.
 
-    based on paper https://www.degruyter.com/document/doi/10.1515/nanoph-2013-0034/html
+    The heater sits on the top cladding. The pad is a flat layer at the
+    heater contact height, ignoring steps in the oxide away from the contact.
 
     Args:
         thickness_nitride: nitride thickness in um.
-        zmin_heater: TiN heater.
-        thickness_heater: TiN thickness.
-        zmin_metal: metal thickness in um.
-        thickness_metal: metal2 thickness.
+        zmin_heater: bottom of the TiN heater in um, by default the cladding top.
+        thickness_heater: TiN thickness in um.
+        zmin_metal: bottom of the pad in um, by default the heater top.
+            To preserve an explicit height from v2.2.0, add thickness_metal
+            (0.22 um by default) to the previous zmin_metal value.
+        thickness_metal: contact pad thickness in um.
+        thickness_clad: oxide thickness above the waveguide in um.
     """
+    if zmin_heater is None:
+        zmin_heater = thickness_nitride + thickness_clad
+    if zmin_metal is None:
+        zmin_metal = zmin_heater + thickness_heater
     return LayerStack(
         layers=dict(
             # GDS 204 is dark field: drawn shapes are etched through the SiN.
@@ -91,7 +82,7 @@ def get_layer_stack(
             metal=LayerLevel(
                 layer=LogicalLayer(layer=LAYER.PAD),
                 thickness=thickness_metal,
-                zmin=zmin_metal + thickness_metal,
+                zmin=zmin_metal,
                 material="Al",
                 info={"mesh_order": 2},
             ),
@@ -110,17 +101,39 @@ class Tech:
     radius_no = 30
     width_nc = 1.20
     width_no = 0.95
+    fiber_angle_nc = 20.0
+    fiber_angle_no = 7.0
 
-    # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
-    # the gap between waveguides, and the unetched ridge between grating trenches.
+    # Waveguide and grating mask limits in um.
+    width_min = 0.25
     gap_min = 0.25
+    grating_trench_min = 0.25
     grating_gap_min = 0.25
+    grating_long_limits = (grating_trench_min, 0.35)  # width and gap above 20 um
     heater_width_min = 0.6  # GDS 39 minimum feature size
     pad_gap_min = 5.0  # GDS 39 and GDS 41 minimum gap
     design_rules = "CORNERSTONE SiN MPW-14 guideline, p. 12"
 
 
 TECH = Tech()
+
+_ELLIPTICAL = {
+    "xs_nc": dict(wavelength=1.55, grating_line_width=0.343),
+    "xs_no": dict(wavelength=1.31, grating_line_width=0.482),
+}
+# The original named C-band preset uses a narrower ridge than the generic cell.
+_ELLIPTICAL_NC_WIDTH = 0.330
+
+
+_GRATING_NC = dict(
+    period=1.32, length_grating=43.455, wavelength=1.55, fiber_angle=Tech.fiber_angle_nc
+)
+_GRATING_NO = dict(
+    period=0.964,
+    length_grating=32.953,
+    wavelength=1.31,
+    fiber_angle=Tech.fiber_angle_no,
+)
 
 
 ############################
@@ -133,8 +146,10 @@ DEFAULT_CROSS_SECTION_NAMES: dict[str, str] = {}
 
 def xs_nc(width=Tech.width_nc, radius=Tech.radius_nc, **kwargs) -> gf.CrossSection:
     """Returns nitride cband cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_nc")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]
@@ -143,8 +158,10 @@ def xs_nc(width=Tech.width_nc, radius=Tech.radius_nc, **kwargs) -> gf.CrossSecti
 
 def xs_no(width=Tech.width_no, radius=Tech.radius_no, **kwargs) -> gf.CrossSection:
     """Returns nitride oband cross-section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
     kwargs["layer"] = kwargs.get("layer", LAYER.NITRIDE)
     kwargs["radius_min"] = kwargs.get("radius_min", radius)
+    kwargs.setdefault("main_section_name", "xs_no")
     xs = gf.cross_section.strip(width=width, radius=radius, **kwargs)
     if xs.name in DEFAULT_CROSS_SECTION_NAMES:
         xs._name = DEFAULT_CROSS_SECTION_NAMES[xs.name]

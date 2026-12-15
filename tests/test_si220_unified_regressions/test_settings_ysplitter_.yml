@@ -1,5 +1,5 @@
 info: {}
-name: ysplitter_CSstrip_cband
+name: ysplitter_CSstrip_cband_L40_OP20
 ports:
   o1:
     center:
@@ -30,3 +30,5 @@ ports:
     width: 0.45
 settings:
   cross_section: strip_cband
+  length: 40
+  output_pitch: 20

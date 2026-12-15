@@ -1,10 +1,10 @@
 """Mask preparation: the foundry's merge of the drawn layers into the exposure (4/0).
 
-1. Size WG (3/0) by +5 um into TRENCH_TMP (3/1).
+1. Size WG (3/0) by +3 um into TRENCH_TMP (3/1).
 2. Merge EXPOSURE (4/0) + GRA (6/0) + (3/1 - 3/0) into EXPOSURE (4/0).
 
 The 200 nm rules also apply to the merged 4/0. Plain sizing breaks them on the
-outer edge of 3/1, at least 5 um from any core: it leaves 1-2 nm jogs on arcs,
+outer edge of 3/1, at least 3 um from any core: it leaves 1-2 nm jogs on arcs,
 and where two trenches meet at a shallow angle (a ring and its bus) the Si
 between them narrows to a point. So 3/1 is smoothed, and gaps in it narrower
 than 210 nm are filled (etched). CORNERSTONE agreed to this. Gaps formed by
@@ -28,7 +28,7 @@ IGNORE_ANGLE = 80
 
 
 def _trench_tmp(wg: kdb.Region, dbu: float) -> kdb.Region:
-    """Return WG sized by +5 um (3/1), smoothed and with narrow gaps filled."""
+    """Return the grown WG (3/1), smoothed and with narrow gaps filled."""
     grown = wg.sized(round(TECH.trench_width / dbu))
     smooth = round(SMOOTH / dbu)
     grown = grown.smoothed(smooth, False)

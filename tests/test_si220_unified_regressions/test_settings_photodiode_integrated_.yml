@@ -1,5 +1,5 @@
 info: {}
-name: photodiode_integrated
+name: photodiode_integrated_LT350_IE0_LL0_LW10
 ports:
   e1:
     center:
@@ -28,4 +28,8 @@ ports:
     orientation: 0
     port_type: optical
     width: 0.45
-settings: {}
+settings:
+  input_extension: 0
+  lead_length: 0
+  lead_width: 10
+  length_taper: 350

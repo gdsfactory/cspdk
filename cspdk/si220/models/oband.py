@@ -7,11 +7,9 @@ from functools import partial
 
 import jax.numpy as jnp
 import sax
-import sax.models as sm
 from numpy.typing import NDArray
 
-from cspdk._models import _bend_s_length, _euler_length
-from cspdk.si220.tech import TECH
+from cspdk._models import _bend_s_length, _euler_length, _straight_model
 
 from . import gratings, waveguides
 
@@ -24,7 +22,7 @@ Float = float | FloatArray
 
 # loss_dB_cm: placeholder equal to C-band until measured O-band data is available
 _straight_strip = partial(
-    sm.straight,
+    _straight_model,
     length=10.0,
     loss_dB_cm=3.0,
     wl0=1.31,
@@ -33,7 +31,7 @@ _straight_strip = partial(
 )
 
 _straight_rib = partial(
-    sm.straight,
+    _straight_model,
     length=10.0,
     loss_dB_cm=3.0,
     wl0=1.31,
@@ -179,90 +177,6 @@ _trans_rib50 = partial(_taper_strip_to_ridge, length=50.0)
 
 # MMIs, crossings and the other Cornerstone components: see foundry.py.
 
-##############################
-# Evanescent couplers
-##############################
-
-# Shared with the C-band models (cspdk.si220.models.couplers) using O-band tables and
-# waveguide models. Imported lazily: couplers imports this module.
-
-
-def _directional_coupler(
-    *,
-    wl: Float = 1.31,
-    length: float | None = None,
-    gap: float = TECH.gap_strip,
-    offset: float | None = None,
-    bend_radius: float | None = None,
-    cross_section: str = "strip",
-) -> sax.SDict:
-    """Directional coupler model (see couplers.directional_coupler)."""
-    from cspdk.si220.models import couplers
-
-    return couplers._directional_coupler(
-        wl=wl,
-        length=length,
-        gap=gap,
-        offset=offset,
-        bend_radius=bend_radius,
-        cross_section=cross_section,
-        band="oband",
-    )
-
-
-_coupler = _directional_coupler
-_coupler_strip = _directional_coupler
-_coupler_rib = _directional_coupler
-
-
-def _coupler_ring_coupling_area(
-    *,
-    wl: Float = 1.31,
-    gap: float = 0.1,
-    radius: float = 5.0,
-    length_x: float = 1.0,
-    loss_dB: float = 0.0,
-    cross_section: str = "strip",
-) -> sax.SDict:
-    """Ring coupler coupling-region model (see couplers.coupler_ring_coupling_area)."""
-    from cspdk.si220.models import couplers
-
-    return couplers._coupler_ring_coupling_area(
-        wl=wl,
-        gap=gap,
-        radius=radius,
-        length_x=length_x,
-        loss_dB=loss_dB,
-        cross_section=cross_section,
-        band="oband",
-    )
-
-
-def _coupler_ring(
-    *,
-    wl: Float = 1.31,
-    gap: float = 0.1,
-    radius: float = 40.0,
-    length_x: float = 1.0,
-    p: float = 0,
-    loss_dB: float = 0.0,
-    cross_section: str = "strip",
-) -> sax.SDict:
-    """Ring coupler model (see couplers.coupler_ring)."""
-    from cspdk.si220.models import couplers
-
-    return couplers._coupler_ring(
-        wl=wl,
-        gap=gap,
-        radius=radius,
-        length_x=length_x,
-        p=p,
-        loss_dB=loss_dB,
-        cross_section=cross_section,
-        band="oband",
-    )
-
-
 ################
 # Imported
 ################
@@ -282,6 +196,8 @@ _straight_heater_meander = _straight_heater_metal
 
 def get_models() -> dict[str, Callable[..., sax.SDict]]:
     """Return the O-band models keyed by model name."""
+    from . import couplers
+
     return {
         "straight_strip": _straight_strip,
         "straight_rib": _straight_rib,
@@ -297,16 +213,11 @@ def get_models() -> dict[str, Callable[..., sax.SDict]]:
         "trans_rib10": _trans_rib10,
         "trans_rib20": _trans_rib20,
         "trans_rib50": _trans_rib50,
-        "directional_coupler": _directional_coupler,
-        "coupler": _coupler,
-        "coupler_strip": _coupler_strip,
-        "coupler_rib": _coupler_rib,
-        "coupler_ring_coupling_area": _coupler_ring_coupling_area,
-        "coupler_ring": _coupler_ring,
-        "grating_coupler_rectangular_strip": gratings._grating_coupler_oband,
-        "grating_coupler_rectangular_rib": gratings._grating_coupler_oband,
-        "grating_coupler_rectangular": gratings._grating_coupler_oband,
-        "grating_coupler_elliptical": gratings._grating_coupler_oband,
+        **{
+            name: partial(model, band="oband", wl=1.31)
+            for name, model in couplers.get_models().items()
+        },
+        **gratings.get_models("oband"),
         "straight_heater_metal": _straight_heater_metal,
         "straight_heater_meander": _straight_heater_meander,
     }

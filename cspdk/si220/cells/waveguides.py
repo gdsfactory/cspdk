@@ -5,6 +5,7 @@ from gdsfactory.add_pins import add_electrical_pins
 from gdsfactory.cross_section import port_names_electrical, port_types_electrical
 from gdsfactory.typings import CrossSectionSpec, LayerSpec, Size
 
+from cspdk._checks import check_min, check_radius
 from cspdk.si220._schematic import (
     bend_circular_schematic,
     bend_euler_schematic,
@@ -19,6 +20,7 @@ from cspdk.si220._schematic import (
     wire_corner45_straight_schematic,
     wire_corner_schematic,
 )
+from cspdk.si220.tech import TECH
 
 
 @gf.cell(tags=["waveguides"], schematic_function=straight_schematic)
@@ -98,6 +100,7 @@ def bend_euler(
         cross_section: specification (CrossSection, string, CrossSectionFactory dict).
         allow_min_radius_violation: if True allows radius to be smaller than cross_section radius.
     """
+    check_radius(radius)
     return gf.c.bend_euler(
         radius=radius,
         angle=angle,
@@ -148,16 +151,23 @@ def bend_circular(
         cross_section: specification (CrossSection, string, CrossSectionFactory dict).
         allow_min_radius_violation: if True allows radius to be smaller than cross_section radius.
     """
+    check_radius(radius)
     xs = gf.get_cross_section(cross_section)
     if width is not None:
         xs = xs.copy(width=width)
-    return gf.c.bend_circular(
+    check_min("width", xs.width, TECH.width_min, TECH.design_rules)
+    if npoints is not None and npoints < 2:
+        raise ValueError("A circular bend requires at least two points.")
+    bend = gf.c.bend_circular(
         radius=radius if radius is not None else xs.radius,
         angle=angle,
         npoints=npoints,
         cross_section=_slab_as_sections(xs),
         allow_min_radius_violation=allow_min_radius_violation,
     )
+    if npoints is not None and not bend.get_region(xs.layer).area():
+        raise ValueError("Empty bend on the layout grid. Check angle and npoints.")
+    return bend
 
 
 @gf.cell(tags=["waveguides"], schematic_function=bend_s_schematic)

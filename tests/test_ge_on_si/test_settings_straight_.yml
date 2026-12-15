@@ -5,7 +5,7 @@ info:
   route_info_weight: 10
   route_info_xs_rib_length: 10
   width: 3.2
-name: straight_L10_CSxs_rib
+name: straight_L10_CSxs_rib_WNone
 ports:
   o1:
     center:

@@ -57,8 +57,14 @@ def _s_matrix(model, kwargs, wl0) -> tuple[list[str], np.ndarray]:
 @pytest.mark.parametrize(("model", "kwargs", "wl0"), CASES)
 def test_model_is_finite(model, kwargs, wl0) -> None:
     """No S-parameter is NaN or Inf anywhere in the band."""
-    _, s = _s_matrix(model, kwargs, wl0)
+    ports, s = _s_matrix(model, kwargs, wl0)
     assert np.all(np.isfinite(s))
+    # A zero matrix is finite, passive and reciprocal. Every optical port in
+    # these default models should transmit to another port somewhere in-band.
+    for i, port in enumerate(ports):
+        if port.startswith("o"):
+            outputs = [j for j, p in enumerate(ports) if p.startswith("o") and i != j]
+            assert np.any(np.abs(s[:, outputs, i]) > 0), port
 
 
 @pytest.mark.parametrize(("model", "kwargs", "wl0"), CASES)

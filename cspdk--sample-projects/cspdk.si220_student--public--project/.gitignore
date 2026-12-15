@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+.vscode/
+*.gds
+*.oas
+*.html
+uv.lock
+build/
+*.gsch.svg

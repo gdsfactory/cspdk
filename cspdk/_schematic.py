@@ -1,69 +1,60 @@
-"""Reusable schematic factory for cspdk cells, linked to SAX models.
+"""Share SAX and Circulax bindings between KFactory and GDSFactory+ v2.
 
-Mirrors gdsfactory's ``gpdk/_schematic.py`` port-pattern approach and
-IHP's ``s.info["models"]`` SPICE-link pattern, but carries SAX model
-references instead of SPICE.
-
-Each entry in ``s.info["models"]`` has the shape::
-
-    {
-        "language": "sax",
-        "name": "mmi1x2",                       # PDK.models key
-        "module": "cspdk.si220.models",         # python dotted path
-        "qualname": "mmi1x2",                   # attribute in module
-        "port_order": ["o1", "o2", "o3"],       # SAX SDict port key order
-        "params": {"length": "length", ...},    # component-arg -> model-arg
-    }
-
-Some cspdk SAX models dispatch on a ``cross_section`` kwarg (e.g. ``mmi1x2``
-routes to ``mmi1x2_strip`` or ``mmi1x2_rib``). Consumers that want the
-dispatched variant should pass the component's ``settings["cross_section"]``
-into the SAX call; the link here targets the dispatcher name.
+KFactory reads model metadata directly from the cell factory. The v2
+schematic also exposes those bindings through ``s.info["models"]``.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
+from copy import deepcopy
+from dataclasses import dataclass
+from functools import partial
+from types import ModuleType
 
+import kfactory as kf
+from gdsfactory.get_factories import get_cells
+from gdsfactoryplus import symbol_for
 from kfactory.schematic import DSchematic
 
-# ---------------------------------------------------------------------------
-# Port patterns
-# ---------------------------------------------------------------------------
 
-# 2-port horizontal (straight, taper, transition)
-_LEFT_RIGHT = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "right", "type": "photonic"},
-]
+def _numbered_ports(
+    *sides: str, electric: bool = False, per_side: int = 1
+) -> list[dict]:
+    """Number the ports in layout order, starting at o1 or e1."""
+    prefix, kind = ("e", "electric") if electric else ("o", "photonic")
+    ordered = (side for side in sides for _ in range(per_side))
+    return [
+        {"name": f"{prefix}{i}", "side": side, "type": kind}
+        for i, side in enumerate(ordered, 1)
+    ]
 
-# 2-port 90-degree bend (o1 left/180°, o2 top/90°) — matches bend_euler GDS
-_LEFT_TOP = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "top", "type": "photonic"},
-]
 
-# 1x2 splitter (mmi1x2)
-_1X2 = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "right", "type": "photonic"},
-    {"name": "o3", "side": "right", "type": "photonic"},
-]
+_LEFT_RIGHT = _numbered_ports("left", "right")
+_LEFT_TOP = _numbered_ports("left", "top")
+_1X2 = _numbered_ports("left", "right", "right")
+_2X2 = _numbered_ports("left", "left", "right", "right")
+_RING_COUPLER = _numbered_ports("left", "top", "top", "right")
+_CROSSING = _numbered_ports("left", "top", "right", "bottom")
+_GRATING = _LEFT_RIGHT
+_SOI_GRATING_PARAMS = {
+    name: name
+    for name in (
+        "period",
+        "n_periods",
+        "fill_factor",
+        "length_taper",
+        "width_grating",
+        "length_grating",
+        "grating_offset",
+        "teeth_overhang",
+        "wavelength",
+        "cross_section",
+    )
+}
 
-# 2x2 coupler / mmi2x2 / mzi (with 2x2 splitter)
-_2X2 = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "left", "type": "photonic"},
-    {"name": "o3", "side": "right", "type": "photonic"},
-    {"name": "o4", "side": "right", "type": "photonic"},
-]
-
-# ring_double: two parallel through-buses with the GDS port naming
-# o1=bottom-left, o2=bottom-right, o3=top-left, o4=top-right. Ports are listed
-# clockwise-from-left within each side (left bottom->top: o1, o3; right
-# top->bottom: o4, o2) so the nyanlib->Mosaic bridge places them to match the
-# layout. (gdsfactory names these by bus-pair, not clockwise, so the list order
-# here is deliberately o1, o3, o4, o2.)
+# The layout numbers ports by bus. Mosaic expects clockwise order from the left.
 _RING_DOUBLE = [
     {"name": "o1", "side": "left", "type": "photonic"},
     {"name": "o3", "side": "left", "type": "photonic"},
@@ -71,80 +62,17 @@ _RING_DOUBLE = [
     {"name": "o2", "side": "right", "type": "photonic"},
 ]
 
-# ring coupler element: bus (o1 left, o4 right) with two ports up to the ring
-# (o2, o3 on top). Matches the GDS (o2/o3 at 90°). No dedicated Mosaic symbol;
-# renders as a generic box.
-_RING_COUPLER = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "top", "type": "photonic"},
-    {"name": "o3", "side": "top", "type": "photonic"},
-    {"name": "o4", "side": "right", "type": "photonic"},
-]
+_PAD = _numbered_ports("left", "top", "right", "bottom", electric=True)
+_WIRE_BEND = _numbered_ports("left", "top", electric=True)
+_WIRE_STRAIGHT = _numbered_ports("left", "right", electric=True)
 
-# 1x2 MZI (mmi1x2 splitter + mmi1x2 combiner), 3 ports
-_MZI_1X2 = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "right", "type": "photonic"},
-    {"name": "o3", "side": "right", "type": "photonic"},
-]
-
-# 4-port crossing (o1 left/180°, o2 top/90°, o3 right/0°, o4 bottom/270°) —
-# matches the GDS port orientations and the symmetric Mosaic crossing symbol.
-_CROSSING = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "top", "type": "photonic"},
-    {"name": "o3", "side": "right", "type": "photonic"},
-    {"name": "o4", "side": "bottom", "type": "photonic"},
-]
-
-# Grating coupler: bus o1 left/180°, fiber port o2 right/0° — matches the GDS
-# (o2 at 0°) and the Mosaic grating-coupler symbol, whose fan radiates right.
-_GRATING = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "right", "type": "photonic"},
-]
-
-# Pad with 4 electrical edges
-_PAD = [
-    {"name": "e1", "side": "left", "type": "electric"},
-    {"name": "e2", "side": "top", "type": "electric"},
-    {"name": "e3", "side": "right", "type": "electric"},
-    {"name": "e4", "side": "bottom", "type": "electric"},
-]
-
-# Wire bend / corner (electrical 90° turn): e1 left/180°, e2 top/90° — matches
-# the GDS (wire_corner/bend_metal e2 at 90°), mirroring the photonic bend.
-_WIRE_BEND = [
-    {"name": "e1", "side": "left", "type": "electric"},
-    {"name": "e2", "side": "top", "type": "electric"},
-]
-
-# Wire straight (electrical)
-_WIRE_STRAIGHT = [
-    {"name": "e1", "side": "left", "type": "electric"},
-    {"name": "e2", "side": "right", "type": "electric"},
-]
-
-# Heater with top-only electrical ports (cband straight_heater_metal)
 _HEATER_TOP = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "right", "type": "photonic"},
+    *_numbered_ports("left", "right"),
     {"name": "l_e2", "side": "top", "type": "electric"},
     {"name": "r_e2", "side": "top", "type": "electric"},
 ]
-
-# Heater with full via-stack electrical ports (oband straight_heater_metal)
-_HEATER_FULL = [
-    {"name": "o1", "side": "left", "type": "photonic"},
-    {"name": "o2", "side": "right", "type": "photonic"},
-    {"name": "l_e1", "side": "left", "type": "electric"},
-    {"name": "l_e2", "side": "top", "type": "electric"},
-    {"name": "l_e3", "side": "right", "type": "electric"},
-    {"name": "l_e4", "side": "bottom", "type": "electric"},
-    {"name": "r_e1", "side": "left", "type": "electric"},
-    {"name": "r_e2", "side": "top", "type": "electric"},
-    {"name": "r_e3", "side": "right", "type": "electric"},
-    {"name": "r_e4", "side": "bottom", "type": "electric"},
+_HEATER_FULL = _numbered_ports("left", "right") + [
+    {**port, "name": f"{end}_{port['name']}"} for end in ("l", "r") for port in _PAD
 ]
 
 
@@ -155,43 +83,13 @@ def _die_ports(
     grating_coupler: object = "grating_coupler_rectangular",
     **_ignored: object,
 ) -> list[dict]:
-    """Symbol ports for ``die_with_pads``, derived from its kwargs.
-
-    Side follows the GDS port orientation. Within each side the order follows the
-    nyanlib->Mosaic bridge convention (left bottom->top, right top->bottom,
-    top left->right, bottom right->left) so symbol labels match the layout.
-
-    The loopback absorbs the two edge gratings, so ngratings-2 ports are
-    exposed per W/E edge when ``with_loopback`` is set; ``npads`` pads per
-    N/S edge.
-    """
-    ports: list[dict] = []
+    """A loopback consumes the two outer gratings on each optical edge."""
+    ports = []
     if grating_coupler:
         n = ngratings - 2 if with_loopback else ngratings
-        if n > 0:
-            # o1..o(n) point left, o(n+1)..o(2n) point right.
-            ports += [
-                {"name": f"o{i}", "side": "left", "type": "photonic"}
-                for i in range(1, n + 1)
-            ]
-            ports += [
-                {"name": f"o{i}", "side": "right", "type": "photonic"}
-                for i in range(n + 1, 2 * n + 1)
-            ]
-    ports += [
-        {"name": f"e{i}", "side": "top", "type": "electric"}
-        for i in range(1, npads + 1)
-    ]
-    ports += [
-        {"name": f"e{i}", "side": "bottom", "type": "electric"}
-        for i in range(npads + 1, 2 * npads + 1)
-    ]
-    return ports
+        ports = _numbered_ports("left", "right", per_side=n)
+    return ports + _numbered_ports("top", "bottom", electric=True, per_side=npads)
 
-
-# ---------------------------------------------------------------------------
-# Schematic builder
-# ---------------------------------------------------------------------------
 
 _SIDE_XY = {
     "left": (-1, 0, 180),
@@ -201,27 +99,10 @@ _SIDE_XY = {
 }
 
 
-def _make_schematic(
-    symbol: str,
-    tags: list[str],
-    ports: list[dict],
-    models: list[dict] | None,
-) -> DSchematic:
-    # Deep-copy ports and models: both are lists of dicts shared across all
-    # calls via module-level constants (_LEFT_RIGHT, _1X2, ...) and closure
-    # variables. A downstream consumer mutating s.info would otherwise
-    # corrupt every future schematic built from the same pattern.
-    s = DSchematic()
-    s.info["symbol"] = symbol
-    s.info["tags"] = list(tags)
-    s.info["ports"] = [dict(p) for p in ports]
-    s.info["models"] = [dict(m) for m in models or []]
-
-    side_counts: dict[str, int] = {}
-    for port in ports:
-        side_counts[port["side"]] = side_counts.get(port["side"], 0) + 1
-
-    seen_sides: dict[str, int] = {}
+def _add_ports(s: DSchematic, symbol: str, ports: list[dict]) -> None:
+    """Centre each side's ports on the symbol in declaration order."""
+    side_counts = Counter(port["side"] for port in ports)
+    seen_sides: Counter[str] = Counter()
     spacing = 0.5
     for port in ports:
         side = port["side"]
@@ -232,10 +113,14 @@ def _make_schematic(
                 f"schematic {symbol!r} port {port['name']!r}: unknown side "
                 f"{side!r} (expected one of {sorted(_SIDE_XY)})"
             ) from exc
-        idx = seen_sides.get(side, 0)
-        seen_sides[side] = idx + 1
+        idx = seen_sides[side]
+        seen_sides[side] += 1
         total = side_counts[side]
         offset = (idx - (total - 1) / 2) * spacing
+        # Clockwise port order descends on the right and runs right to left
+        # along the bottom in KFactory's Cartesian coordinates.
+        if side in ("right", "bottom"):
+            offset = -offset
         if side in ("left", "right"):
             x, y = bx, by + offset
         else:
@@ -250,26 +135,104 @@ def _make_schematic(
             orientation=orientation,
         )
 
-    return s
+
+@dataclass(frozen=True, eq=False)
+class Schematic:
+    """One model declaration shared by the v2 symbol and KFactory metadata."""
+
+    symbol: str
+    tags: list[str]
+    ports: list[dict] | Callable[..., list[dict]]
+    models: list[dict] | None = None
+
+    def __call__(self, **settings: object) -> DSchematic:
+        ports = self.ports(**settings) if callable(self.ports) else self.ports
+        s = DSchematic()
+        # Mosaic has no native renderer for these electrical symbols.
+        if self.symbol in {"pad", "wire", "wire-bend", "wire-corner", "wire-sbend"}:
+            s.info["symbol"] = "ckt"
+            s.info["display"] = {"symbol": f"cspdk:symbols/{self.symbol}.svg"}
+        else:
+            s.info["symbol"] = self.symbol
+        # Give each editor its own mutable copy of the shared declaration.
+        s.info["tags"] = list(self.tags)
+        s.info["ports"] = [dict(p) for p in ports]
+        s.info["models"] = self.model_entries()
+        _add_ports(s, self.symbol, ports)
+        return s
+
+    def model_entries(self) -> list[dict]:
+        """Resolve the model bindings without building a symbol or layout."""
+        return deepcopy(self.models or [])
 
 
-def schematic(
-    symbol: str,
-    tags: list[str],
-    ports: list[dict] | Callable[..., list[dict]],
-    models: list[dict] | None = None,
-):
-    """Return a ``schematic_function`` closure for use with ``@gf.cell``.
+# Composite and layout-only symbols have no independent SAX bindings.
+mzi_schematic = Schematic("mzi-1x2", ["mzi"], _1X2)
+pad_schematic = Schematic("pad", ["pad"], _PAD)
+coupler_straight_schematic = Schematic("coupler", ["coupler", "straight"], _2X2)
 
-    ``ports`` may be a static list or a callable receiving the component's
-    kwargs, for parameter-dependent port sets.
-    """
 
-    def _schematic_fn(**kwargs) -> DSchematic:
-        resolved_ports = ports(**kwargs) if callable(ports) else ports
-        return _make_schematic(symbol, tags, resolved_ports, models)
+# GDSFactory+ uses the full import path for presets, even though they share
+# their base factory's layout and model. Keep icons independent of port metadata.
+_ARTWORK = {
+    "ysplitter": "y_branch",
+    "heater": "filament",
+    "straight_heater_metal": "heater",
+    "straight_heater_meander": "heater",
+    "mzi_heater_loop": "interferometer",
+    "mzi_lattice": "interferometer",
+    "photodiode_integrated": "photodiode",
+    "pack_doe": "array",
+    "pack_doe_grid": "array",
+    "add_fiber_array": "grating-coupler",
+    "add_fiber_single": "grating-coupler",
+    "add_pads_top": "pads",
+    "text_rectangular": "text",
+    "text_rectangular_multi_layer": "text",
+    "die_frame": "die",
+    "die_half": "die",
+}
 
-    return _schematic_fn
+
+def _artwork(name: str, schematic: Schematic | None) -> str | None:
+    if name in {"edge_coupler", "photodiode", "die", "array", "rectangle", "compass"}:
+        return name
+    if name in _ARTWORK:
+        return _ARTWORK[name]
+    if name.startswith("grating_coupler"):
+        return "grating-coupler"
+    if name.startswith("laser_"):
+        return "laser"
+    if name.startswith("graphene_"):
+        return "modulator" if name.startswith("graphene_eam") else "detector"
+    if isinstance(schematic, Schematic):
+        return schematic.symbol
+    return None
+
+
+def get_cells_with_models(module: ModuleType) -> dict[str, Callable]:
+    """Register model bindings on factories and symbols on their editor names."""
+    cells = get_cells(module)
+    for key, cell in cells.items():
+        base = cell.func if isinstance(cell, partial) else cell
+        # Short names like straight are shared by multiple platforms.
+        name = f"{base.__module__}.{base.__name__}"
+        factory = kf.kcl.factories.get_by_qualified_name(name)
+        symbol = getattr(factory, "_f_schematic", None)
+        # Only the base factory owns model bindings. A plain schematic
+        # without a model already declares how Mosaic should render it.
+        if cell is base and isinstance(symbol, Schematic):
+            if not symbol.models:
+                continue
+            provider = symbol.model_entries
+            if not any(p.provider == provider for p in factory.metadata_providers()):
+                kf.kcl.model_for(factory, provider)
+
+        # Presets share their base model but need artwork under their own name.
+        artwork = _artwork(base.__name__, symbol)
+        if artwork:
+            symbol_for(f"{base.__module__}.{key}", f"cspdk:symbols/{artwork}.svg")
+    return cells
 
 
 def sax_model(
@@ -290,6 +253,85 @@ def sax_model(
     }
 
 
+# The symbol geometry and terminal order are common to these model families.
+# Each platform explicitly selects the symbols it supports and its own module.
+_MMI_SETTINGS = (
+    "width",
+    "width_taper",
+    "length_taper",
+    "length_mmi",
+    "width_mmi",
+    "gap_mmi",
+    "cross_section",
+)
+_SAX_SYMBOLS = {
+    "straight": (
+        "straight",
+        ["waveguide"],
+        _LEFT_RIGHT,
+        ("length", "width", "cross_section"),
+    ),
+    "bend_euler": (
+        "bend",
+        ["bend", "euler"],
+        _LEFT_TOP,
+        ("radius", "angle", "p", "width", "cross_section"),
+    ),
+    "bend_circular": (
+        "bend",
+        ["bend", "circular"],
+        _LEFT_TOP,
+        ("radius", "angle", "width", "cross_section"),
+    ),
+    "bend_s": ("sbend", ["bend", "s"], _LEFT_RIGHT, ("size", "width", "cross_section")),
+    "wire_corner": ("wire-corner", ["wire", "corner"], _WIRE_BEND, ()),
+    "taper": ("taper", ["taper"], _LEFT_RIGHT, ("length", "cross_section")),
+    "mmi1x2": ("mmi-1x2", ["mmi", "1x2"], _1X2, _MMI_SETTINGS),
+    "mmi2x2": ("mmi-2x2", ["mmi", "2x2"], _2X2, _MMI_SETTINGS),
+    "coupler": (
+        "coupler",
+        ["coupler"],
+        _2X2,
+        ("gap", "length", "dx", "dy", "cross_section"),
+    ),
+    "crossing": (
+        "crossing",
+        ["crossing"],
+        _CROSSING,
+        ("cross_section", "length_straight"),
+    ),
+    "coupler_ring": (
+        "coupler-ring",
+        ["coupler", "ring"],
+        _RING_COUPLER,
+        ("radius", "length_x", "length_extension", "cross_section"),
+    ),
+    "grating_coupler_rectangular": (
+        "grating-coupler",
+        ["grating-coupler", "rectangular"],
+        _GRATING,
+        ("cross_section",),
+    ),
+    "grating_coupler_elliptical": (
+        "grating-coupler",
+        ["grating-coupler", "elliptical"],
+        _GRATING,
+        ("cross_section", "wavelength", "grating_line_width"),
+    ),
+}
+
+
+def sax_symbol(
+    module: str, name: str, *, params: dict[str, str] | None = None
+) -> Schematic:
+    """Link a standard symbol to its SAX model, forwarding the common layout settings."""
+    symbol, tags, ports, settings = _SAX_SYMBOLS[name]
+    if params is None:
+        params = {key: key for key in settings}
+    model = sax_model(name, module, [p["name"] for p in ports], params=params)
+    return Schematic(symbol, tags, ports, models=[model])
+
+
 def circulax_model(
     name: str,
     module: str,
@@ -299,23 +341,10 @@ def circulax_model(
     port_map: dict[str, str] | None = None,
     defaults: dict[str, float] | None = None,
 ) -> dict:
-    """Build a circulax model entry for ``s.info["models"]``.
+    """Bind a Circulax component, optionally renaming parameters and ports.
 
-    Args:
-        name: Model name (must match a circulax ``@component`` class name in
-            *module*).
-        module: Dotted Python module path containing the model.
-        port_order: Cell port names in the order the model expects them.
-        qualname: Qualified name within *module* (defaults to *name*).
-        params: Mapping of cell setting names to model parameter names. Used
-            by the consumer to rename parameters before passing them to the
-            model constructor.
-        port_map: Mapping of cell port names to generic model port names.
-            Used when a PDK-specific cell wraps a reusable model whose ports
-            have different names. ``None`` means ports match the model as-is.
-        defaults: Literal parameter values to pass to the model constructor.
-            Used when a generic model is reused across cells that each need
-            different calibrated defaults.
+    Both mappings run from layout names to model names. Defaults supply
+    cell-specific calibration values to the model constructor.
     """
     entry: dict = {
         "language": "circulax",

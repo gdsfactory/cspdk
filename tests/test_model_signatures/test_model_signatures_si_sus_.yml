@@ -3,6 +3,7 @@ bend_circular:
   cross_section: xs_sus
   loss: 5.0
   radius: null
+  width: 1.5
   wl: 3.8
 bend_euler:
   angle: 90.0
@@ -10,6 +11,7 @@ bend_euler:
   loss: 5.0
   p: 0.5
   radius: null
+  width: 1.5
   wl: 3.8
 bend_s:
   cross_section: xs_sus
@@ -17,19 +19,43 @@ bend_s:
   size:
   - 40.0
   - 8.0
+  width: 1.5
   wl: 3.8
 grating_coupler_rectangular:
   bandwidth: 0.15
   cross_section: xs_sus
+  fiber_angle: 19.0
+  hole_offset: 4.574
+  hole_period:
+  - 2.3
+  - 1.1
+  hole_size:
+  - 1.15
+  - 0.54
+  length_grating: 50.88
+  length_input: 4.17
+  length_taper: 300.0
   loss: 6.0
+  n_holes:
+  - 20
+  - 13
+  slot_length: 0.3
+  slot_pitch: 0.55
+  slot_width_grating: 2.0
+  slot_width_taper: 3.5
+  wavelength: 3.8
+  width_grating: 15.0
   wl: 3.8
 straight:
   cross_section: xs_sus
   length: 10.0
   loss: 5.0
+  width: 1.5
   wl: 3.8
 taper:
   cross_section: xs_sus
   length: 10.0
   loss: 5.0
+  width1: 1.5
+  width2: null
   wl: 3.8

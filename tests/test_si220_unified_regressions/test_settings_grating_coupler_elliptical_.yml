@@ -15,7 +15,7 @@ ports:
     width: 0.45
   o2:
     center:
-    - 26.275
+    - 28.084
     - 0
     layer: WG
     name: o2

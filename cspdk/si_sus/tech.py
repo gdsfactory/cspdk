@@ -1,6 +1,7 @@
 """Technology definitions."""
 
 import sys
+from typing import NamedTuple
 
 import gdsfactory as gf
 from gdsfactory.cross_section import (
@@ -13,39 +14,23 @@ from gdsfactory.cross_section import (
 from gdsfactory.routing.route_bundle import ManhattanRoute
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
 )
 from gdsfactory.typings import (
     ComponentSpec,
-    Layer,
 )
 
+from cspdk._layers import SuspendedSiLayers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.si_sus.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer mapping for Cornerstone Suspended Si technology."""
-
-    WG: Layer = (404, 0)
-    SLAB: Layer = (405, 0)
-    # abstract marker layer (not a foundry mask layer, datatype 10 is ignored
-    # by mask prep): marks where the suspended waveguide core lies, since the
-    # core itself is the UN-drawn Si between the etch windows on (404, 0)
-    WG_MARK: Layer = (404, 10)
-    FLOORPLAN: Layer = (99, 0)
-    LBL: Layer = (100, 0)
-
-    LABEL_SETTINGS: Layer = (100, 0)
-    LABEL_INSTANCE: Layer = (101, 0)
-    routing_error_marker: Layer = (1000, 0)
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
 
 def get_layer_stack(
@@ -126,6 +111,28 @@ class Tech:
 
 
 TECH = Tech()
+
+
+class _Grating(NamedTuple):
+    """Nominal suspended grating used for layout and the placeholder spectrum."""
+
+    length_input: float = 4.17
+    length_taper: float = 300.0
+    width_grating: float = 15.0
+    length_grating: float = 50.88
+    hole_size: tuple[float, float] = (1.15, 0.54)
+    hole_period: tuple[float, float] = (2.3, 1.1)
+    n_holes: tuple[int, int] = (20, 13)
+    hole_offset: float = 4.574
+    slot_length: float = TECH.etch_slot_length
+    slot_pitch: float = TECH.tether_period
+    slot_width_taper: float = TECH.width_etch_window
+    slot_width_grating: float = 2.0
+    wavelength: float = 3.8
+    fiber_angle: float = 19.0
+
+
+GRATING = _Grating()
 
 
 ############################

@@ -1,0 +1,3596 @@
+{
+  "emit_1": {
+    "attached_port": {
+      "component_id": "grating_1",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_1",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_1"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": 18
+  },
+  "emit_2": {
+    "attached_port": {
+      "component_id": "grating_2",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_2",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_2"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": 12
+  },
+  "emit_3": {
+    "attached_port": {
+      "component_id": "grating_3",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_3",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_3"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": 8
+  },
+  "emit_4": {
+    "attached_port": {
+      "component_id": "grating_4",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_4",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_4"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": 2
+  },
+  "emit_5": {
+    "attached_port": {
+      "component_id": "grating_5",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_5",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_5"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": -2
+  },
+  "emit_6": {
+    "attached_port": {
+      "component_id": "grating_6",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_6",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_6"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": -8
+  },
+  "emit_7": {
+    "attached_port": {
+      "component_id": "grating_7",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_7",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_7"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": -12
+  },
+  "emit_8": {
+    "attached_port": {
+      "component_id": "grating_8",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "emit_8",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_emit_8"
+    },
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "port",
+    "x": 44,
+    "y": -18
+  },
+  "grating_1": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": 32.768,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_1",
+    "nets": {
+      "o1": "n26",
+      "o2": "port_net_emit_1"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": 17
+  },
+  "grating_2": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": 22.768,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_2",
+    "nets": {
+      "o1": "n25",
+      "o2": "port_net_emit_2"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": 11
+  },
+  "grating_3": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": 12.768,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_3",
+    "nets": {
+      "o1": "n30",
+      "o2": "port_net_emit_3"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": 7
+  },
+  "grating_4": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": 2.768,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_4",
+    "nets": {
+      "o1": "n29",
+      "o2": "port_net_emit_4"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": 1
+  },
+  "grating_5": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": -7.232,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_5",
+    "nets": {
+      "o1": "n34",
+      "o2": "port_net_emit_5"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": -3
+  },
+  "grating_6": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": -17.232,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_6",
+    "nets": {
+      "o1": "n33",
+      "o2": "port_net_emit_6"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": -9
+  },
+  "grating_7": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": -27.232,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_7",
+    "nets": {
+      "o1": "n38",
+      "o2": "port_net_emit_7"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": -13
+  },
+  "grating_8": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 709.41,
+    "irl_y": -37.232,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "grating_8",
+    "nets": {
+      "o1": "n37",
+      "o2": "port_net_emit_8"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 39,
+    "y": -19
+  },
+  "in": {
+    "attached_port": {
+      "component_id": "input",
+      "port_name": "o2"
+    },
+    "id": null,
+    "name": "in",
+    "nature": "vertical_te",
+    "nets": {
+      "P": "port_net_in"
+    },
+    "type": "port",
+    "x": -9,
+    "y": 2
+  },
+  "input": {
+    "bbox_height": 6.5,
+    "bbox_width": 228.42,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.25,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 180.0,
+    "irl_x": -114.21,
+    "irl_y": 0.0,
+    "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.grating_coupler_rectangular_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "electric",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "input",
+    "nets": {
+      "o1": "n10",
+      "o2": "port_net_in"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -114.21,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          5
+        ],
+        "irl_rx": 96.769,
+        "irl_ry": 0.0,
+        "layer": [
+          204,
+          0
+        ],
+        "layer_name": "NITRIDE_ETCH",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "vertical_te",
+        "width": 6.5
+      }
+    ],
+    "transform": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": -6,
+    "y": 1
+  },
+  "lower_1": {
+    "bbox_height": 18.628,
+    "bbox_width": 120.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -18.448,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 158.4,
+    "irl_y": 10.009,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_1",
+    "nets": {
+      "o1": "n12",
+      "o2": "n14"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -60.0,
+        "irl_ry": -9.134,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 60.0,
+        "irl_ry": 9.134,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        120,
+        -18.268
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 7,
+    "y": 9
+  },
+  "lower_2": {
+    "bbox_height": 8.753,
+    "bbox_width": 100.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -8.573,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 366.8,
+    "irl_y": 24.2145,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_2",
+    "nets": {
+      "o1": "n16",
+      "o2": "n18"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -50.0,
+        "irl_ry": -4.1965,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 50.0,
+        "irl_ry": 4.1965,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        100,
+        -8.393
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 20,
+    "y": 14
+  },
+  "lower_3": {
+    "bbox_height": 8.753,
+    "bbox_width": 100.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -8.573,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 366.8,
+    "irl_y": -15.7855,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_3",
+    "nets": {
+      "o1": "n20",
+      "o2": "n22"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -50.0,
+        "irl_ry": -4.1965,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 50.0,
+        "irl_ry": 4.1965,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        100,
+        -8.393
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 20,
+    "y": -6
+  },
+  "lower_4": {
+    "bbox_height": 3.842,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.662,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": 31.027,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_4",
+    "nets": {
+      "o1": "n24",
+      "o2": "n26"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": -1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": 1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        -3.482
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": 17
+  },
+  "lower_5": {
+    "bbox_height": 3.842,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.662,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": 11.027,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_5",
+    "nets": {
+      "o1": "n28",
+      "o2": "n30"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": -1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": 1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        -3.482
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": 7
+  },
+  "lower_6": {
+    "bbox_height": 3.842,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.662,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": -8.973,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_6",
+    "nets": {
+      "o1": "n32",
+      "o2": "n34"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": -1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": 1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        -3.482
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": -3
+  },
+  "lower_7": {
+    "bbox_height": 3.842,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -3.662,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": -28.973,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "lower_7",
+    "nets": {
+      "o1": "n36",
+      "o2": "n38"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": -1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": 1.741,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        -3.482
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": -13
+  },
+  "phased_array:W1": {
+    "name": "W1",
+    "rx": -3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -6,
+    "y": 2
+  },
+  "phased_array:W10": {
+    "name": "W10",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": -4,
+    "y": 2
+  },
+  "phased_array:W11": {
+    "name": "W11",
+    "rx": 2,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": -2,
+    "y": 0
+  },
+  "phased_array:W12": {
+    "name": "W12",
+    "rx": 2,
+    "ry": -9,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": -1
+  },
+  "phased_array:W13": {
+    "name": "W13",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 4,
+    "y": -10
+  },
+  "phased_array:W14": {
+    "name": "W14",
+    "rx": 2,
+    "ry": 9,
+    "type": "wire",
+    "variant": "hv",
+    "x": 2,
+    "y": 1
+  },
+  "phased_array:W15": {
+    "name": "W15",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 4,
+    "y": 10
+  },
+  "phased_array:W16": {
+    "name": "W16",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 9,
+    "y": -10
+  },
+  "phased_array:W17": {
+    "name": "W17",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 9,
+    "y": 10
+  },
+  "phased_array:W18": {
+    "name": "W18",
+    "rx": 2,
+    "ry": -4,
+    "type": "wire",
+    "variant": "hv",
+    "x": 15,
+    "y": 9
+  },
+  "phased_array:W19": {
+    "name": "W19",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 17,
+    "y": 5
+  },
+  "phased_array:W2": {
+    "name": "W2",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": 18
+  },
+  "phased_array:W20": {
+    "name": "W20",
+    "rx": 2,
+    "ry": 4,
+    "type": "wire",
+    "variant": "hv",
+    "x": 15,
+    "y": 11
+  },
+  "phased_array:W21": {
+    "name": "W21",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 17,
+    "y": 15
+  },
+  "phased_array:W22": {
+    "name": "W22",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 22,
+    "y": 5
+  },
+  "phased_array:W23": {
+    "name": "W23",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 22,
+    "y": 15
+  },
+  "phased_array:W24": {
+    "name": "W24",
+    "rx": 2,
+    "ry": -4,
+    "type": "wire",
+    "variant": "hv",
+    "x": 15,
+    "y": -11
+  },
+  "phased_array:W25": {
+    "name": "W25",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 17,
+    "y": -15
+  },
+  "phased_array:W26": {
+    "name": "W26",
+    "rx": 2,
+    "ry": 4,
+    "type": "wire",
+    "variant": "hv",
+    "x": 15,
+    "y": -9
+  },
+  "phased_array:W27": {
+    "name": "W27",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 17,
+    "y": -5
+  },
+  "phased_array:W28": {
+    "name": "W28",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 22,
+    "y": -15
+  },
+  "phased_array:W29": {
+    "name": "W29",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 22,
+    "y": -5
+  },
+  "phased_array:W3": {
+    "name": "W3",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": 12
+  },
+  "phased_array:W30": {
+    "name": "W30",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": 14
+  },
+  "phased_array:W31": {
+    "name": "W31",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": 12
+  },
+  "phased_array:W32": {
+    "name": "W32",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": 16
+  },
+  "phased_array:W33": {
+    "name": "W33",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": 18
+  },
+  "phased_array:W34": {
+    "name": "W34",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": 12
+  },
+  "phased_array:W35": {
+    "name": "W35",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": 18
+  },
+  "phased_array:W36": {
+    "name": "W36",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": 4
+  },
+  "phased_array:W37": {
+    "name": "W37",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": 2
+  },
+  "phased_array:W38": {
+    "name": "W38",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": 6
+  },
+  "phased_array:W39": {
+    "name": "W39",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": 8
+  },
+  "phased_array:W4": {
+    "name": "W4",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": 8
+  },
+  "phased_array:W40": {
+    "name": "W40",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": 2
+  },
+  "phased_array:W41": {
+    "name": "W41",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": 8
+  },
+  "phased_array:W42": {
+    "name": "W42",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": -6
+  },
+  "phased_array:W43": {
+    "name": "W43",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": -8
+  },
+  "phased_array:W44": {
+    "name": "W44",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": -4
+  },
+  "phased_array:W45": {
+    "name": "W45",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": -2
+  },
+  "phased_array:W46": {
+    "name": "W46",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": -8
+  },
+  "phased_array:W47": {
+    "name": "W47",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": -2
+  },
+  "phased_array:W48": {
+    "name": "W48",
+    "rx": 2,
+    "ry": -2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": -16
+  },
+  "phased_array:W49": {
+    "name": "W49",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": -18
+  },
+  "phased_array:W5": {
+    "name": "W5",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": 2
+  },
+  "phased_array:W50": {
+    "name": "W50",
+    "rx": 2,
+    "ry": 2,
+    "type": "wire",
+    "variant": "hv",
+    "x": 28,
+    "y": -14
+  },
+  "phased_array:W51": {
+    "name": "W51",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 30,
+    "y": -12
+  },
+  "phased_array:W52": {
+    "name": "W52",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": -18
+  },
+  "phased_array:W53": {
+    "name": "W53",
+    "rx": 4,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 35,
+    "y": -12
+  },
+  "phased_array:W6": {
+    "name": "W6",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": -2
+  },
+  "phased_array:W7": {
+    "name": "W7",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": -8
+  },
+  "phased_array:W8": {
+    "name": "W8",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": -12
+  },
+  "phased_array:W9": {
+    "name": "W9",
+    "rx": 3,
+    "ry": 0,
+    "type": "wire",
+    "variant": "hv",
+    "x": 41,
+    "y": -18
+  },
+  "split_1": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 49.2,
+    "irl_y": 0.0,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_1",
+    "nets": {
+      "o1": "n10",
+      "o2": "n11",
+      "o3": "n12"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 0,
+    "y": -2
+  },
+  "split_2": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 267.6,
+    "irl_y": 19.143,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_2",
+    "nets": {
+      "o1": "n14",
+      "o2": "n15",
+      "o3": "n16"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 13,
+    "y": 8
+  },
+  "split_3": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 267.6,
+    "irl_y": -20.857,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_3",
+    "nets": {
+      "o1": "n13",
+      "o2": "n19",
+      "o3": "n20"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 13,
+    "y": -12
+  },
+  "split_4": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 466.0,
+    "irl_y": 28.411,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_4",
+    "nets": {
+      "o1": "n18",
+      "o2": "n23",
+      "o3": "n24"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 26,
+    "y": 13
+  },
+  "split_5": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 466.0,
+    "irl_y": 8.411,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_5",
+    "nets": {
+      "o1": "n17",
+      "o2": "n27",
+      "o3": "n28"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 26,
+    "y": 3
+  },
+  "split_6": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 466.0,
+    "irl_y": -11.589,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_6",
+    "nets": {
+      "o1": "n22",
+      "o2": "n31",
+      "o3": "n32"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 26,
+    "y": -7
+  },
+  "split_7": {
+    "bbox_height": 3.5,
+    "bbox_width": 98.4,
+    "bbox_xmin": -40.0,
+    "bbox_ymin": -1.75,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 466.0,
+    "irl_y": -31.589,
+    "model": "cspdk.sin200.cells.mmi1x2_n638",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        3
+      ],
+      "model": "cspdk.sin200.cells.mmi1x2_n638",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 2
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "name": "o3",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 3
+        }
+      ],
+      "size": 5
+    },
+    "name": "split_7",
+    "nets": {
+      "o1": "n21",
+      "o2": "n35",
+      "o3": "n36"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -49.2,
+        "irl_ry": 0.0,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": -0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 49.2,
+        "irl_ry": 0.875,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o3",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 26,
+    "y": -17
+  },
+  "upper_1": {
+    "bbox_height": 20.342,
+    "bbox_width": 120.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 158.4,
+    "irl_y": -10.866,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_1",
+    "nets": {
+      "o1": "n11",
+      "o2": "n13"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -60.0,
+        "irl_ry": 9.991,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 60.0,
+        "irl_ry": -9.991,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        120,
+        19.982
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 7,
+    "y": -11
+  },
+  "upper_2": {
+    "bbox_height": 10.217,
+    "bbox_width": 100.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 366.8,
+    "irl_y": 13.3395,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_2",
+    "nets": {
+      "o1": "n15",
+      "o2": "n17"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -50.0,
+        "irl_ry": 4.9285,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 50.0,
+        "irl_ry": -4.9285,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        100,
+        9.857
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 20,
+    "y": 4
+  },
+  "upper_3": {
+    "bbox_height": 10.217,
+    "bbox_width": 100.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 366.8,
+    "irl_y": -26.6605,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_3",
+    "nets": {
+      "o1": "n19",
+      "o2": "n21"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -50.0,
+        "irl_ry": 4.9285,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 50.0,
+        "irl_ry": -4.9285,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        100,
+        9.857
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 20,
+    "y": -16
+  },
+  "upper_4": {
+    "bbox_height": 5.128,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": 25.152,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_4",
+    "nets": {
+      "o1": "n23",
+      "o2": "n25"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": 2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": -2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        4.768
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": 11
+  },
+  "upper_5": {
+    "bbox_height": 5.128,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": 5.152,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_5",
+    "nets": {
+      "o1": "n27",
+      "o2": "n29"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": 2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": -2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        4.768
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": 1
+  },
+  "upper_6": {
+    "bbox_height": 5.128,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": -14.848,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_6",
+    "nets": {
+      "o1": "n31",
+      "o2": "n33"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": 2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": -2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        4.768
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": -9
+  },
+  "upper_7": {
+    "bbox_height": 5.128,
+    "bbox_width": 80.0,
+    "bbox_xmin": 0.0,
+    "bbox_ymin": -0.18,
+    "id": null,
+    "irl_flip": false,
+    "irl_orientation": 0.0,
+    "irl_x": 555.2,
+    "irl_y": -34.848,
+    "model": "cspdk.sin200.cells.bend_s",
+    "mosaic_symbol_layout": {
+      "dims": [
+        1,
+        1
+      ],
+      "model": "cspdk.sin200.cells.bend_s",
+      "ports": [
+        {
+          "name": "o1",
+          "side": "left",
+          "type": "photonic",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "name": "o2",
+          "side": "right",
+          "type": "photonic",
+          "x": 2,
+          "y": 1
+        }
+      ],
+      "size": 3
+    },
+    "name": "upper_7",
+    "nets": {
+      "o1": "n35",
+      "o2": "n37"
+    },
+    "ports": [
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": -40.0,
+        "irl_ry": 2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o1",
+        "orientation": 180.0,
+        "port_type": "optical",
+        "width": 0.36
+      },
+      {
+        "bendRadii": [
+          40.0
+        ],
+        "cross_section": "xs_n638",
+        "irl_rx": 40.0,
+        "irl_ry": -2.384,
+        "layer": [
+          203,
+          0
+        ],
+        "layer_name": "NITRIDE",
+        "name": "o2",
+        "orientation": 0.0,
+        "port_type": "optical",
+        "width": 0.36
+      }
+    ],
+    "props": {
+      "allow_min_radius_violation": false,
+      "cross_section": "xs_n638",
+      "size": [
+        80,
+        4.768
+      ]
+    },
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "type": "ckt",
+    "x": 33,
+    "y": -19
+  }
+}

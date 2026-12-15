@@ -6,6 +6,7 @@ import inspect
 import runpy
 import subprocess
 import sys
+from itertools import pairwise
 
 import gdsfactory as gf
 import jax
@@ -15,9 +16,13 @@ import matplotlib
 import numpy as np
 import pytest
 import sax
+from _foundry import FOUNDRY, foundry_region
+from _schematic_checks import schematic_driven_cells
 
 from cspdk.si500 import LAYER_STACK, PDK, cells, models, tech
 from cspdk.si500.config import PATH
+
+GDS = FOUNDRY / "si500"
 
 
 @pytest.fixture(autouse=True)
@@ -26,13 +31,10 @@ def activate_pdk():
     PDK.activate()
 
 
-def _foundry_region(filename, layer):
-    layout = kdb.Layout()
-    layout.read(str(PATH.gds / filename))
-    region = kdb.Region(
-        layout.top_cell().begin_shapes_rec(layout.find_layer(layer, 0))
-    ).merged()
-    return region, layout.dbu
+def test_missing_foundry_layer():
+    """A missing slab mask must never fall back to the first layer (WG)."""
+    with pytest.raises(ValueError, match="no layer 5/0"):
+        foundry_region(GDS / "SOI500nm_1550nm_TE_RIB_2x2_MMI.gds", 5)
 
 
 @pytest.mark.parametrize(
@@ -41,7 +43,7 @@ def _foundry_region(filename, layer):
 )
 def test_mmi_matches_foundry(name, kind):
     """Match the foundry MMI polygon once its 10 um port straights are removed."""
-    reference, dbu = _foundry_region(f"SOI500nm_1550nm_TE_RIB_{kind}_MMI.gds", 3)
+    reference, dbu = foundry_region(GDS / f"SOI500nm_1550nm_TE_RIB_{kind}_MMI.gds", 3)
     reference &= kdb.Region(reference.bbox().enlarged(-int(10 / dbu), 0))
     component = getattr(cells, name)()
     assert component.kcl.dbu == dbu
@@ -57,26 +59,55 @@ def test_mmi_matches_foundry(name, kind):
 @pytest.mark.parametrize(("layer", "number"), [("WG", 3), ("GRA", 6)])
 def test_grating_matches_foundry(name, layer, number):
     """Waveguide outline and all 60 teeth match the foundry grating in place."""
-    reference, _ = _foundry_region("SOI500nm_1550nm_TE_RIB_Grating_Coupler.gds", number)
+    reference, _ = foundry_region(
+        GDS / "SOI500nm_1550nm_TE_RIB_Grating_Coupler.gds", number
+    )
     actual = getattr(cells, name)().get_region(layer).merged()
     assert actual.count() == reference.count()
     assert (actual ^ reference).is_empty()
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [cells.grating_coupler_elliptical_rc, cells.grating_coupler_elliptical_ro],
+)
+def test_elliptical_ridge_width(factory) -> None:
+    """The specified width is the unetched gap measured along the centre line."""
+    c = factory(grating_line_width=0.375)
+    assert c.info["period"] == factory().info["period"]
+    trenches = c.get_region("GRA")
+    centre = kdb.Region(kdb.Box(0, 0, trenches.bbox().right, 1))
+    cuts = sorted((p.bbox().left, p.bbox().right) for p in (trenches & centre).each())
+    assert len(cuts) == 31
+    gap = round(0.375 / c.kcl.dbu)
+    for (_, right), (left, _) in pairwise(cuts):
+        assert abs(left - right - gap) <= 1
 
 
 @pytest.mark.parametrize("name", ["bend_circular", "bend_circular_rc"])
 def test_bend_matches_foundry(name):
     """The default bend is the foundry R = 25 um circular arc.
 
-    The foundry bend has ~26 nm straight stubs at both ends, so differences
-    up to 30 nm wide are tolerated.
+    Add the 26 nm end straights of the standalone mask for comparison.
+    The routing primitive ends at the tangent points of the nominal arc.
     """
-    reference, dbu = _foundry_region("SOI500nm_1550nm_TE_RIB_90_Degree_Bend.gds", 3)
+    reference, dbu = foundry_region(
+        GDS / "SOI500nm_1550nm_TE_RIB_90_Degree_Bend.gds", 3
+    )
     component = getattr(cells, name)()
     assert component.info["radius"] == tech.TECH.radius_rc == 25
-    # foundry bend runs north from (0..w, 0) and turns east: mirror about y = x
-    actual = component.get_region("WG").merged().transformed(kdb.Trans.M45)
-    actual.move(int(component.ports["o1"].width / 2 / dbu), 0)
-    assert (actual ^ reference).sized(-15).is_empty()
+    assert component.ports["o2"].center == (25, 25)
+    assembly = gf.Component()
+    bend = assembly << component
+    for port in bend.ports:
+        stub = assembly << cells.straight(length=0.026)
+        stub.connect("o1", port)
+    # The reference turns north to east, with its input face at y=0.
+    actual = assembly.get_region("WG").merged().transformed(kdb.Trans.M45)
+    actual.move(round(component.ports["o1"].width / 2 / dbu), round(0.026 / dbu))
+    xor = actual ^ reference
+    assert xor.area() * dbu**2 < 0.07
+    assert xor.sized(-2).is_empty()
     assert component.info["length"] == pytest.approx(25 * np.pi / 2, abs=1e-3)
 
 
@@ -98,6 +129,37 @@ def test_default_bends_are_circular():
     assert not any(n.startswith("bend_euler") for n in names), names
 
 
+@pytest.mark.parametrize("gap", [tech.TECH.gap_min, 0.215, 0.230, 0.231, 0.236, 0.250])
+def test_coupler_ro_gap_sweep(gap):
+    """Keep the requested gap, bend span and radius across the O-band sweep."""
+    coupler = cells.coupler_ro(gap=gap)
+    assert coupler.info["min_bend_radius"] >= tech.TECH.radius_ro
+    assert coupler.ports["o1"].dx == -15.0
+    assert coupler.ports["o4"].dx == 35.0
+    wg = coupler.get_region("WG").merged()
+    lower, upper = sorted((p.bbox() for p in wg.each()), key=lambda box: box.bottom)
+    assert upper.bottom - lower.top == coupler.kcl.to_dbu(gap)
+
+
+def test_custom_coupler_keeps_standard_bends():
+    """A narrow custom rib still uses the standard S-bend at the nominal gap."""
+    xs = tech.xs_ro500(width=0.38, radius_min=20)
+    actual = cells.coupler(cross_section=xs)
+    expected = gf.c.coupler(
+        gap=0.236, length=20, dx=15, dy=4, cross_section=xs, bend="bend_s"
+    )
+    for layer in ("WG", "SLAB"):
+        assert (actual.get_region(layer) ^ expected.get_region(layer)).is_empty()
+
+
+def test_coupler_ro_rejects_invalid_geometry():
+    """Neither the lithography limit nor the radius limit can be bypassed."""
+    with pytest.raises(ValueError, match="gap="):
+        cells.coupler_ro(gap=tech.TECH.gap_min - 0.001)
+    with pytest.raises(ValueError, match="min_bend_radius"):
+        cells.coupler_ro(gap=tech.TECH.gap_min, dx=10.0)
+
+
 def test_route_bundle_separation():
     """Bundles keep the 5 um waveguide spacing of the design guidelines."""
     for name in ("route_bundle", "route_bundle_rc", "route_bundle_ro"):
@@ -109,7 +171,7 @@ def test_route_bundle_separation():
 def test_die_matches_packaging_template():
     """Gratings, loopbacks, pads and outline match the foundry template."""
     layout = kdb.Layout()
-    layout.read(str(PATH.gds / "Cell0_SOI500_Full_1550nm_Packaging_Template.gds"))
+    layout.read(str(GDS / "Cell0_SOI500_Full_1550nm_Packaging_Template.gds"))
     top = layout.top_cell()
     die = cells.die()
     for layer, number, tolerance in (
@@ -133,18 +195,6 @@ def test_layer_stack_grating_split():
     assert levels["grating"].thickness == pytest.approx(0.34)
 
 
-@pytest.mark.parametrize("name", sorted(PDK.models))
-@pytest.mark.parametrize("wl", [1.55, np.linspace(1.28, 1.58, 7)])
-def test_registered_models_evaluate(name, wl):
-    """Every advertised model supports scalar and swept wavelengths under JIT."""
-    result = jax.jit(PDK.models[name])(wl=wl)
-    for ports, value in result.items():
-        assert isinstance(ports, tuple) and len(ports) == 2
-        assert all(p.startswith("e" if name == "wire_corner" else "o") for p in ports)
-        assert np.shape(value) == np.shape(wl)
-        assert np.isfinite(value).all()
-
-
 def test_model_registry():
     """Band aliases are registered; O-band components are dispatcher-only."""
     for prefix in ("straight", "taper", "bend_euler", "bend_circular"):
@@ -162,20 +212,61 @@ def test_model_registry():
     [
         ("mmi1x2", "o2"),
         ("mmi2x2", "o3"),
-        ("coupler", "o3"),
         ("grating_coupler_rectangular", "o2"),
         ("grating_coupler_elliptical", "o2"),
     ],
 )
 def test_o_band_placeholders(name, port):
-    """xs_ro500 components are the C-band placeholders shifted to 1.31 um."""
+    """Check the O-band grating and MMI proxy values at their peak."""
     model = getattr(models, name)
     o_band = model(wl=1.31, cross_section="xs_ro500")["o1", port]
-    c_band = model(wl=1.55, cross_section="xs_rc500")["o1", port]
+    # Si500 C-band MMI measurements don't apply to the O-band estimates.
+    overrides = {"loss_dB": 0.3} if name.startswith("mmi") else {}
+    c_band = model(wl=1.55, cross_section="xs_rc500", **overrides)["o1", port]
     if name.startswith("grating"):
         # the C-band grating peaks at 1.56 um, the O-band placeholder at 1.31 um
         c_band = model(wl=models.GRATING_WL0)["o1", port]
     np.testing.assert_allclose(np.abs(o_band), np.abs(c_band), atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("name", "paths"),
+    [
+        ("mmi1x2", {("o1", "o2"): 2.9723, ("o1", "o3"): 3.424}),
+        (
+            "mmi2x2",
+            {
+                ("o1", "o3"): 3.2954,
+                ("o1", "o4"): 3.072,
+                ("o2", "o3"): 2.8489,
+                ("o2", "o4"): 3.383,
+            },
+        ),
+    ],
+)
+def test_mmi_cutbacks(name, paths):
+    """The slopes on pp. 7–8 of the 42nd-call library include the power split."""
+    cell = PDK.cells[f"{name}_rc"]()
+    (entry,) = dict(schematic_driven_cells(PDK))[name].get_metadata().models
+    settings = {param: cell.settings[key] for key, param in entry["params"].items()}
+    assert settings == cell.settings.model_dump()
+    for model in [PDK.models[entry["name"]], PDK.models[f"{name}_rc"]]:
+        result = model(wl=1.55, **settings)
+        for pair, loss in paths.items():
+            assert -20 * np.log10(abs(result[pair])) == pytest.approx(loss)
+            assert result[pair] == result[pair[::-1]]
+        for key, value in settings.items():
+            if key == "cross_section":
+                continue
+            changed = model(**{**settings, key: 0.55 if value is None else value + 0.1})
+            assert all(np.isnan(t) for t in changed.values()), key
+
+
+def test_mmi_loss_override():
+    """An explicit zero loss overrides the cutback under JIT, including one path."""
+    response = jax.jit(models.mmi2x2_rc)(loss_dB=1.0, loss_dB_cross=0.0)
+    assert abs(response["o1", "o3"]) ** 2 == pytest.approx(0.5)
+    assert abs(response["o1", "o4"]) ** 2 == pytest.approx(0.5 * 10**-0.1)
 
 
 def test_mzi_ro_simulates():

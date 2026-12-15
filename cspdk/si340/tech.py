@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from functools import partial
 
 import gdsfactory as gf
+import klayout.db as kdb
 from gdsfactory.cross_section import (
     CrossSection,
     cross_section,
@@ -15,7 +16,6 @@ from gdsfactory.cross_section import (
 from gdsfactory.routing.route_bundle import ManhattanRoute
 from gdsfactory.technology import (
     LayerLevel,
-    LayerMap,
     LayerStack,
     LayerViews,
     LogicalLayer,
@@ -25,38 +25,23 @@ from gdsfactory.typings import (
     ConnectivitySpec,
     CrossSectionSpec,
     Floats,
-    Layer,
     LayerSpec,
     LayerSpecs,
 )
 
+from cspdk._checks import check_min
+from cspdk._layers import Si340Layers as LayerMapCornerstone
+from cspdk._layers import register_layers
 from cspdk.si340.config import PATH
 
 nm = 1e-3
 
 
-class LayerMapCornerstone(LayerMap):
-    """Layer mapping for Cornerstone Si340 technology."""
-
-    WG: Layer = (3, 0)  # type: ignore
-    WG_DF: Layer = (4, 0)  # type: ignore
-    SLAB: Layer = (5, 0)  # type: ignore
-    GRA: Layer = (6, 0)  # type: ignore
-    HEATER: Layer = (39, 0)  # type: ignore
-    PAD: Layer = (41, 0)  # type: ignore
-    ISOLATION: Layer = (46, 0)  # type: ignore
-    FLOORPLAN: Layer = (99, 0)  # type: ignore
-    LBL: Layer = (100, 0)  # type: ignore
-
-    # labels for gdsfactory
-    LABEL_SETTINGS: Layer = (100, 0)  # type: ignore
-    LABEL_INSTANCE: Layer = (101, 0)  # type: ignore
-    routing_error_marker: Layer = (1000, 0)  # type: ignore
-
-
 LAYER = LayerMapCornerstone
+register_layers(LAYER)
 
-CONNECTIVITY: list[ConnectivitySpec] = [("HEATER", "HEATER", "PAD")]
+# Trace the pad metal only. The TiN filament is a resistor between two nets.
+CONNECTIVITY: list[ConnectivitySpec] = [("PAD", "PAD")]
 
 
 def get_layer_stack(
@@ -146,6 +131,19 @@ LAYER_STACK = get_layer_stack()
 LAYER_VIEWS = gf.technology.LayerViews(PATH.lyp_yaml)
 
 
+_GRATING_SC = dict(
+    period=0.59, fill_factor=0.5508, grating_offset=2.697, wavelength=1.55
+)
+_GRATING_SO = dict(period=0.47, fill_factor=0.468, grating_offset=9.83, wavelength=1.31)
+
+
+_ELLIPTICAL = {
+    "xs_sc340": dict(wavelength=1.55, trenches_extra_angle=9.0),
+    "xs_so340": dict(wavelength=1.31, trenches_extra_angle=11.0),
+    "xs_rc340": dict(wavelength=1.55, trenches_extra_angle=9.0),
+}
+
+
 class Tech:
     """Technology parameters."""
 
@@ -158,14 +156,36 @@ class Tech:
 
     width_slab = 5
 
-    # Design-rule minimums checked by the cells (cspdk._checks.check_min), in um:
-    # the gap between waveguides, and the unetched ridge between grating trenches.
+    # Waveguide and grating mask limits in um.
+    width_min = 0.35
     gap_min = 0.2
+    slab_gap_min = 0.2
+    grating_trench_min = 0.2
     grating_gap_min = 0.25
+    grating_long_limits = (grating_trench_min, 0.35)  # width and gap above 20 um
     design_rules = "CORNERSTONE 49th-call guideline, p. 13"
 
 
 TECH = Tech()
+
+
+def fill_rib_notches(c: gf.Component, route: ManhattanRoute | None = None) -> None:
+    """Fill subminimum notches where overlapping rib enclosures diverge."""
+    slab = kdb.Region(c.kdb_cell.begin_shapes_rec(LAYER.SLAB)).merged()
+    # Check the assembled outline. Keep the child cells and their netlist
+    # intact and overlap the fill by one grid unit to avoid point contacts.
+    gaps = slab.notch_check(c.kcl.to_dbu(TECH.slab_gap_min), ignore_angle=45)
+    if gaps.is_empty():
+        return
+    fill = gaps.polygons(1).merged()
+    if route is not None:
+        # A new route must not modify unrelated devices elsewhere on the chip.
+        added = kdb.Region()
+        for inst in route.instances:
+            mask = kdb.Region(inst.cell.kdb_cell.begin_shapes_rec(LAYER.SLAB))
+            added.insert(mask.transformed(inst.trans))
+        fill = fill.interacting(added)
+    c.shapes(LAYER.SLAB).insert(fill)
 
 
 ############################
@@ -183,6 +203,8 @@ def xs_sc340(
     **kwargs,
 ) -> CrossSection:
     """Return Strip C-band cross_section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
+    kwargs.setdefault("main_section_name", "xs_sc340")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -201,6 +223,8 @@ def xs_so340(
     **kwargs,
 ) -> CrossSection:
     """Return Strip O-band cross_section."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
+    kwargs.setdefault("main_section_name", "xs_so340")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -221,6 +245,8 @@ def xs_rc340(
     **kwargs,
 ) -> CrossSection:
     """Return Rib C-band cross_section (foundry 800 nm rib, R = 100 um)."""
+    check_min("width", width, TECH.width_min, TECH.design_rules)
+    kwargs.setdefault("main_section_name", "xs_rc340")
     return gf.cross_section.cross_section(
         width=width,
         layer=layer,
@@ -306,6 +332,38 @@ def route_single(
     )
 
 
+def route_rib_polyline(
+    component: gf.Component,
+    ports1: list[gf.Port],
+    ports2: list[gf.Port],
+    waypoints: list[tuple[float, float]],
+    cross_section: CrossSectionSpec = "xs_rc340",
+    layer: LayerSpec = "WG",
+    bend_type: ComponentSpec = "bend_circular",
+    radius: float | None = None,
+    route_width: float | None = None,
+) -> list[ManhattanRoute]:
+    """Follow one schematic polyline including its endpoints, then close rib notches."""
+    if gf.get_layer(layer) != gf.get_layer(gf.get_cross_section(cross_section).layer):
+        raise ValueError("Route layer must match the waveguide cross-section.")
+    (start,) = ports1
+    (end,) = ports2
+    route = gf.routing.route_single(
+        component,
+        start,
+        end,
+        cross_section=cross_section,
+        bend=bend_type,
+        straight="straight",
+        radius=radius,
+        route_width=route_width,
+        waypoints=[kdb.DPoint(x, y) for x, y in waypoints],
+        on_placer_error="error",
+    )
+    fill_rib_notches(component, route)
+    return [route]
+
+
 def route_bundle(
     component: gf.Component,
     ports1: list[gf.Port],
@@ -356,6 +414,7 @@ cross_sections = get_cross_sections(sys.modules[__name__])
 
 
 routing_strategies = dict(
+    route_rib_polyline=route_rib_polyline,
     route_single=route_single,
     route_single_sc=partial(
         route_single,

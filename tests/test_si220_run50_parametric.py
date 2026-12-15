@@ -220,6 +220,46 @@ def test_crossing_ports_compatible(cross_section: str, span: float) -> None:
     assert ports["o1"].y == ports["o3"].y == ports["o2"].x == ports["o4"].x == 0
 
 
+@pytest.mark.parametrize("band", ["cband", "oband"])
+@pytest.mark.parametrize("kind", ["strip", "rib"])
+def test_crossing_custom_access(band: str, kind: str) -> None:
+    """Changing the access width preserves the inner profile and all four faces."""
+    xs = gf.get_cross_section(f"{kind}_{band}", width=0.5)
+    name = "crossing_rib" if kind == "rib" else "crossing"
+    c = si220.PDK.cells[name](cross_section=xs, length_straight=2)
+    core = c.get_region("WG", merge=True)
+    original = _template_regions(f"SOI220_{band}_TE_{kind}_crossing")[3, 0]
+    inner = 3850 if (kind, band) == ("strip", "oband") else 4235
+    centre = kf.kdb.Region(kf.kdb.Box(-inner, -inner, inner, inner))
+    assert ((core ^ original) & centre).is_empty()
+
+    # Check the entire straight, including the rib's built-in 5 µm.
+    end = original.bbox().right + 2000
+    start = end - (7000 if kind == "rib" else 2000)
+    access = kf.kdb.Region(kf.kdb.Box(start, -250, end, 250))
+    east = kf.kdb.Region(kf.kdb.Box(start, -end, end, end))
+    assert ((core & east) ^ access).is_empty()
+    assert (core ^ core.transformed(kf.kdb.Trans.R90)).is_empty()
+    assert all(p.iwidth == 500 for p in c.ports)
+    assert c.ports["o3"].ix == end
+    if kind == "rib":
+        slab = core.sized(5000) & kf.kdb.Region(core.bbox())
+        assert (c.get_region("SLAB") ^ slab).is_empty()
+
+    model = si220.PDK.models[name]
+    for spec in (xs, c.settings.cross_section):
+        response = model(cross_section=spec, wl=jnp.array([1.31, 1.55]))
+        assert all(np.isnan(value).all() for value in response.values())
+
+
+def test_crossing_width_limits() -> None:
+    """A custom access must meet the process minimum and fit its arm."""
+    with pytest.raises(ValueError, match="width"):
+        cells.crossing(cross_section=si220.tech.strip_cband().copy(width=0.3))
+    with pytest.raises(ValueError, match="crossing arm gap"):
+        cells.crossing_rib(cross_section=si220.tech.rib_oband(width=8.958))
+
+
 def test_heater_ports() -> None:
     """The heater has an electrical port on top of each pad (the old one had none)."""
     component = cells.heater()
@@ -244,6 +284,63 @@ def test_heater_mzi_pads() -> None:
     assert component.dbbox().top == pytest.approx(151)
 
 
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"pad_pitch": 100},  # pads touch
+        {"pad_pitch": 109.999},  # gap 1 nm below the minimum
+        {"length": 50},  # leads merge even though the pads are separate
+        {"length": 61.999},  # gap at the wide ends of the leads
+        {"length": 29, "width": 10, "lead_width": 4},  # gap at the filament
+    ],
+)
+def test_heater_rejects_insufficient_pad_metal_gap(settings: dict) -> None:
+    """The entire contact, including both ends of the lead, needs 10 um clearance."""
+    with pytest.raises(ValueError, match=r"gap.*10\.0 um minimum"):
+        cells.heater(**settings)
+
+
+def test_heater_custom_pad_layer() -> None:
+    """Other pad layers still require separate contacts, without the GDS 41 gap."""
+    component = cells.heater(layer_pad=(201, 0), pad_pitch=105)
+    assert component.get_region((201, 0)).merged().count() == 2
+    with pytest.raises(ValueError, match="separate"):
+        cells.heater(layer_pad=(201, 0), pad_pitch=100)
+
+
+@pytest.mark.parametrize(
+    "settings", [{"lead_length": 0}, {"pad_size": (100, 0)}, {"pad_taper_length": -1}]
+)
+def test_heater_rejects_degenerate_contacts(settings: dict) -> None:
+    """Leads and pads need area, and tapers cannot run backwards."""
+    with pytest.raises(ValueError, match="positive|non-negative"):
+        cells.heater(**settings)
+
+
+@pytest.mark.parametrize("length", [271.999, 272, 400])
+def test_heater_rejects_disconnected_pads(length: float) -> None:
+    """With no pad taper, a single point of contact or a gap leaves an open lead."""
+    with pytest.raises(ValueError, match="overlap"):
+        cells.heater(length=length, pad_taper_length=0)
+
+
+@pytest.mark.parametrize(
+    ("length", "pitch", "taper"),
+    [(62, 110, 30), (240, 110, 0), (400, 120, 30)],
+)
+def test_heater_contact_geometry(length: float, pitch: float, taper: float) -> None:
+    """Check the minimum gap, direct pad contact and a taper spanning an offset."""
+    component = cells.heater(length=length, pad_pitch=pitch, pad_taper_length=taper)
+    pads = component.get_region("PAD").merged()
+    assert pads.count() == 2
+    assert pads.space_check(component.kcl.to_dbu(10.0)).is_empty()
+    assert pads.overlapping(component.get_region("HEATER")).count() == 2
+    for name, sign in (("e1", -1), ("e2", 1)):
+        assert component.ports[name].center == pytest.approx(
+            ((length + sign * pitch) / 2, 151 + taper)
+        )
+
+
 @pytest.mark.parametrize("name", ["trans_rib10", "trans_rib20", "trans_rib50"])
 def test_trans_rib_slab_tip_meets_minimum_feature_size(name: str) -> None:
     """The slab tip is as wide as the core, above the 250 nm minimum (GDS5)."""
@@ -251,6 +348,37 @@ def test_trans_rib_slab_tip_meets_minimum_feature_size(name: str) -> None:
     slab = _regions(component)[5, 0]
     # As the Cornerstone deck checks it: 45 degree angle limit.
     assert slab.width_check(250, False, kf.kdb.Metrics.Euclidian, 45).is_empty()
+
+
+@pytest.mark.parametrize("factory", [cells.mmi1x2, cells.mmi2x2])
+@pytest.mark.parametrize("cross_section", ["strip_cband", "rib_cband"])
+def test_mmi_half_grid_access(factory, cross_section: str) -> None:
+    """An odd 701 nm taper pitch must still end in exact 450 nm ports."""
+    component = factory(
+        length_mmi=38, width_taper=0.351, gap_mmi=0.35, cross_section=cross_section
+    )
+    wg = component.get_region("WG").merged()
+    edges = {edge.bbox() for edge in wg.edges().each()}
+    for port in component.ports:
+        x, y = port.icenter
+        assert port.iwidth == 450
+        assert kf.kdb.Box(x, y - 225, x, y + 225) in edges
+    if factory is cells.mmi1x2:
+        assert component.ports["o1"].iy == 0
+    # Snapping the access centres must preserve the taper edges at the body.
+    assert kf.kdb.Box(38000, -175, 38000, 175) in edges
+
+
+@pytest.mark.parametrize("factory", [cells.mmi1x2, cells.mmi2x2])
+def test_mmi_widening_taper_gap(factory) -> None:
+    """A widening taper reaches its minimum gap at the ports."""
+    xs = si220.tech.strip_oband(width=0.452)
+    settings = dict(width_taper=0.4, gap_mmi=0.25, cross_section=xs)
+    with pytest.raises(ValueError, match="MMI access gap.*0.2 um minimum"):
+        factory(**settings)
+    component = factory(width=0.45, **settings)
+    upper, lower = [p for p in component.ports if p.orientation == 0]
+    assert upper.iy - lower.iy - upper.iwidth == 200
 
 
 def test_mmi_dimensions() -> None:
@@ -366,12 +494,24 @@ def test_two_port_models_use_measured_loss(
     assert _db(s["o1", "o2"]) == pytest.approx(loss, abs=1e-6)
 
 
-def test_rib_to_strip_loss_follows_taper_length() -> None:
-    """The rib-to-strip loss is interpolated in the measured taper lengths."""
-    model = si220.PDK.models["taper_rib_to_strip"]
-    for length, loss in foundry.RIB_TO_STRIP_LOSS_DB:
-        s = model(wl=jnp.array([1.55]), length=length)
-        assert _db(s["o1", "o2"]) == pytest.approx(loss, abs=1e-6)
+@pytest.mark.parametrize(
+    "name,section,table",
+    [
+        ("taper_rib_to_strip", "rib_cband", foundry.RIB_TO_STRIP_LOSS_DB),
+        ("taper_mm2sm", "strip_cband", foundry.MM2SM_LOSS_DB["strip"]),
+        ("taper_mm2sm", "rib_cband", foundry.MM2SM_LOSS_DB["rib"]),
+    ],
+)
+def test_taper_loss_follows_measured_lengths(name, section, table) -> None:
+    """Interpolate measured loss in dB and reject lengths outside the cutbacks."""
+    model = si220.PDK.models[name]
+    lengths, losses = np.asarray(table).T
+    sweep = jnp.array([lengths[0] - 1, *lengths, lengths[:2].mean(), lengths[-1] + 1])
+    through = model(wl=1.55, length=sweep, cross_section=section)["o1", "o2"]
+    assert np.isnan(through[0]) and np.isnan(through[-1])
+    np.testing.assert_allclose(
+        -20 * np.log10(np.abs(through[1:-1])), [*losses, losses[:2].mean()], atol=1e-6
+    )
 
 
 def test_mzi_model_interferes_and_tunes() -> None:

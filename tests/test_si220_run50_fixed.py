@@ -1,4 +1,4 @@
-"""Run 50 (October 2026) foundry layers and fixed cells of the si220 PDK."""
+"""Run 50 (October 2026) foundry layers and template cells of the si220 PDK."""
 
 from __future__ import annotations
 
@@ -7,17 +7,19 @@ import tomllib
 from functools import partial
 
 import gdsfactory as gf
+import jax
 import jax.numpy as jnp
 import klayout.db as kdb
 import numpy as np
 import pytest
+import sax
 from _run50 import template, template_region
+from _schematic_checks import schematic_driven_cells
 
 from cspdk.si220 import LAYER, LAYER_VIEWS, PDK, cells, models
 from cspdk.si220.config import PATH
 
-# Each Run 50 template cell imported as a fixed cell, and the cspdk cell call that
-# imports it. The tests below are keyed by template cell name.
+# Map each Run 50 template cell to the cspdk call that reproduces it.
 YSPLITTERS = {
     f"SOI220_{band}_TE_strip_1x2_Ysplitter": partial(
         cells.ysplitter, cross_section=f"strip_{band}"
@@ -170,15 +172,17 @@ def test_lyp_lists_every_layer_view() -> None:
 
 
 ################
-# Fixed cells
+# Template cells
 ################
 
 
 def test_run50_cells_are_in_the_pdk() -> None:
-    """Each fixed cell is a public PDK cell with a cspdk name, not the foundry one.
+    """Each template cell has a public PDK name.
 
     The written GDS cell is named by gdsfactory after the cspdk cell.
     """
+    for name in cells.fixed.__all__:
+        assert getattr(cells.fixed, name) is PDK.cells[name]
     for name, factory in RUN50_CELLS.items():
         assert template().cell(name) is not None, name
         cell_name = _cell_name(factory)
@@ -189,8 +193,8 @@ def test_run50_cells_are_in_the_pdk() -> None:
         assert "SOI220" not in component.name, (name, component.name)
 
 
-def test_fixed_cell_names() -> None:
-    """The 22 cell functions importing the 23 template cells."""
+def test_template_cell_names() -> None:
+    """The 22 cell functions reproducing the 23 template cells."""
     assert sorted({_cell_name(f) for f in RUN50_CELLS.values()}) == sorted(
         [
             "ysplitter",
@@ -218,12 +222,113 @@ def test_fixed_cell_names() -> None:
     )
 
 
+@pytest.mark.parametrize("factory", LASERS.values())
+def test_laser_tip_length(factory) -> None:
+    """Extending the tip west leaves the bonded site and output unchanged."""
+    nominal = factory()
+    longer = factory(tip_length=130)
+    assert longer.ports["o1"].center == nominal.ports["o1"].center
+    for layer in (LAYER.FLOORPLAN, LAYER.LASER_TRENCH, LAYER.LASER_CONTACT):
+        assert (nominal.get_region(layer) ^ longer.get_region(layer)).is_empty()
+    wg = longer.get_region(LAYER.WG, merge=True)
+    assert wg.count() == 1
+    if factory.__name__.endswith("_or_gc"):
+        assert longer.ports["o2"].x == pytest.approx(nominal.ports["o2"].x - 30)
+    else:
+        tip = nominal.get_region(LAYER.WG).bbox().left
+        added = kdb.Region(kdb.Box(tip - 30000, -110, tip, 110))
+        assert (wg ^ nominal.get_region(LAYER.WG) ^ added).is_empty()
+
+
+@pytest.mark.parametrize(
+    "factory", [cells.laser_full_with_gc, cells.laser_half_with_gc]
+)
+def test_laser_grating_height(factory) -> None:
+    """Changing the fibre row lengthens the straight between the two bends."""
+    c = factory(grating_height=925)
+    assert c.ports["o2"].y == 925
+    assert c.ports["o1"].center == factory().ports["o1"].center
+    assert c.get_region(LAYER.WG, merge=True).count() == 1
+    assert (
+        c.get_region(LAYER.GRA) ^ factory().get_region(LAYER.GRA).moved(0, 125000)
+    ).is_empty()
+
+
+def test_laser_grating_follows_frame_height(monkeypatch) -> None:
+    """A shorter frame must constrain the grating even below the usual die edge."""
+    from cspdk.si220.cells import lasers
+
+    frame = gf.Component()
+    frame.shapes(LAYER.FLOORPLAN).insert(kdb.DBox(-2750, -1200, 2750, 1200))
+    monkeypatch.setattr(lasers, "die_half", lambda: frame)
+    with pytest.raises(ValueError, match="outside the die"):
+        lasers._laser_die(True, 100, grating_height=1190)
+
+
+def test_laser_access_must_fit() -> None:
+    """Keep the tip in the trench and the test grating on the die."""
+    with pytest.raises(ValueError, match="tip_length"):
+        cells.laser_full(tip_length=0)
+    with pytest.raises(ValueError, match="outside the die"):
+        cells.laser_half_or_gc(tip_length=1900)
+    with pytest.raises(ValueError, match="both 30"):
+        cells.laser_full_with_gc(grating_height=50)
+    with pytest.raises(ValueError, match="outside the die"):
+        cells.laser_half_with_gc(grating_height=2450)
+
+
 def test_ysplitter_selects_the_band() -> None:
-    """``ysplitter`` imports the C- or O-band splitter and has no rib version."""
+    """The input strip width follows the band and rib geometry is unsupported."""
     assert cells.ysplitter().ports["o1"].width == 0.45
     assert cells.ysplitter(cross_section="strip_oband").ports["o1"].width == 0.4
     with pytest.raises(ValueError, match="strip"):
         cells.ysplitter(cross_section="rib_cband")
+
+
+@pytest.mark.parametrize("cross_section", ["strip_cband", "strip_oband"])
+def test_ysplitter_resized_arms(cross_section: str) -> None:
+    """The two arms form one symmetric polygon with ports on its three ends."""
+    c = cells.ysplitter(cross_section, length=55, output_pitch=24)
+    wg = c.get_region(LAYER.WG, merge=True)
+    assert wg.count() == 1
+    assert (wg ^ wg.transformed(kdb.Trans.M0)).is_empty()
+    assert not c.insts
+    for name, y in (("o1", 0), ("o2", 12), ("o3", -12)):
+        x = 0 if name == "o1" else 55
+        assert c.ports[name].center == (x, y)
+        (face,) = wg.edges().interacting(_marker(x, y)).each()
+        assert face.length() * c.kcl.dbu == pytest.approx(c.ports[name].width)
+
+    # A resized splitter is drawable, but has no Run 50 cutback data.
+    s = models.ysplitter(**c.settings.model_dump())
+    assert all(np.isnan(t) for t in s.values())
+    circuit = gf.Component()
+    splitter = circuit << c
+    circuit.add_ports(splitter.ports)
+    simulate, _ = sax.circuit(circuit.get_netlist(), models=PDK.models)
+    assert np.isnan(simulate()["o1", "o2"])
+
+
+@pytest.mark.parametrize("cross_section", ["strip_cband", "strip_oband"])
+def test_ysplitter_odd_pitch(cross_section: str) -> None:
+    """Both edges of the output face must snap with the port centre."""
+    c = cells.ysplitter(cross_section, output_pitch=19.999)
+    edges = c.get_region(LAYER.WG).edges()
+    for name in ("o2", "o3"):
+        port = c.ports[name]
+        (face,) = edges.interacting(_marker(port.dx, port.dy)).each()
+        assert face.length() == port.iwidth
+        assert face.bbox().center().y == port.iy
+
+
+def test_ysplitter_rejects_invalid_geometry() -> None:
+    """Keep the outputs separate and respect the strip bend radius."""
+    with pytest.raises(ValueError, match="length"):
+        cells.ysplitter(length=0)
+    with pytest.raises(ValueError, match="output gap"):
+        cells.ysplitter(output_pitch=0.64)
+    with pytest.raises(ValueError, match="radius"):
+        cells.ysplitter(length=5)
 
 
 @pytest.mark.parametrize("name", sorted(RUN50_CELLS))
@@ -426,18 +531,52 @@ def test_ysplitter_model_matches_measured_loss(
     }
 
 
-def test_ysplitter_loss_can_be_overridden() -> None:
-    """``loss_dB`` sets the excess loss on top of the 3 dB split."""
-    s = PDK.models["ysplitter"](wl=1.31, loss_dB=0.0, cross_section="strip_oband")
-    assert np.abs(np.asarray(s["o1", "o2"])) ** 2 == pytest.approx(0.5)
+@pytest.mark.parametrize("cross_section", ["strip_cband", "strip_oband"])
+def test_ysplitter_geometry_sweep(cross_section: str) -> None:
+    """A JIT sweep uses the measured loss only at the template dimensions."""
+    model = jax.jit(partial(models.ysplitter, cross_section=cross_section))
+    settings = {
+        "length": jnp.array([40.0, 55.0, 40.0]),
+        "output_pitch": jnp.array([20.0, 20.0, 24.0]),
+    }
+    for value in model(**settings).values():
+        np.testing.assert_array_equal(np.isnan(value), [False, True, True])
+    # A supplied excess loss allows an ideal split for all three geometries.
+    for value in model(**settings, loss_dB=0.0).values():
+        np.testing.assert_allclose(np.abs(value) ** 2, np.full(3, 0.5))
+
+
+def test_ysplitter_custom_strip() -> None:
+    """A wider strip is outside the measured template even at nominal pitch."""
+    nominal = {"cross_section": "strip_oband", "settings": {}}
+    expected = models.ysplitter(cross_section="strip_oband")["o1", "o2"]
+    for spec in (nominal, gf.get_cross_section("strip_oband")):
+        result = models.ysplitter(wl=[1.30, 1.31], cross_section=spec)
+        np.testing.assert_allclose(result["o1", "o2"], [expected, expected])
+
+    xs = gf.get_cross_section("strip_cband", width=0.5)
+    c = cells.ysplitter(cross_section=xs)
+    for spec in (xs, c.settings.cross_section, "rib_cband"):
+        assert np.isnan(models.ysplitter(cross_section=spec)["o1", "o2"])
 
 
 @pytest.mark.parametrize("name", sorted(YSPLITTERS))
 def test_ysplitter_schematic_links_its_model(name: str) -> None:
     """The splitter schematic points GDSFactory+ to the splitter's SAX model."""
     component = YSPLITTERS[name]()
-    schematic = component.kcl.factories["ysplitter"].get_schematic()
+    # Ge-on-Si also registers a ysplitter in kfactory's global namespace.
+    schematic = dict(schematic_driven_cells(PDK))["ysplitter"].get_schematic()
     (entry,) = schematic.info["models"]
     assert entry["name"] == "ysplitter"
     assert entry["module"] == "cspdk.si220.models"
     assert entry["port_order"] == [p.name for p in component.ports]
+    assert entry["params"] == {
+        "cross_section": "cross_section",
+        "length": "length",
+        "output_pitch": "output_pitch",
+    }
+    model = PDK.models[entry["name"]]
+    settings = {param: component.settings[k] for k, param in entry["params"].items()}
+    assert np.isfinite(model(**settings)["o1", "o2"])
+    for key in ("length", "output_pitch"):
+        assert np.isnan(model(**{**settings, key: 50.0})["o1", "o2"])

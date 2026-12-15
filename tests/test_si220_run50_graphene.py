@@ -1,7 +1,7 @@
 """Parametric si220 graphene devices: Run 50 defaults, parameters and rule checks.
 
 tests/test_si220_run50_fixed.py checks the default cells against the template
-geometry (XOR on every layer) together with the imported cells. This module checks
+geometry (XOR on every layer). This module checks
 that the defaults keep the ports of the former imported cells, and that the
 parameters change the geometry and ports as documented.
 """
@@ -27,18 +27,25 @@ EXCLUSION = (169, 1)
 
 # Template cell: the parametric cell reproducing it with default arguments.
 PARAMETRIC = {
-    "SOI220_cband_TE_strip_SLG_Bolometer_no_gate": cells.graphene_bolometer_no_gate,
-    "SOI220_cband_TE_strip_SLG_Bolometer_no_gate_with_GC": (
-        cells.graphene_bolometer_no_gate_with_gc
-    ),
-    "SOI220_cband_TE_strip_SLG_EAM": cells.graphene_eam,
-    "SOI220_cband_TE_strip_SLG_EAM_with_GC": cells.graphene_eam_with_gc,
-    "SOI220_cband_TE_strip_SLG_PTE_metallic": cells.graphene_pte_metallic,
-    "SOI220_cband_TE_strip_SLG_PTE_metallic_with_GC": (
-        cells.graphene_pte_metallic_with_gc
-    ),
+    f"SOI220_cband_TE_strip_SLG_{device}{suffix}": getattr(
+        cells, f"graphene_{device.lower()}{suffix.lower()}"
+    )
+    for device in (
+        "Bolometer",
+        "Bolometer_metallic",
+        "Bolometer_no_gate",
+        "EAM",
+        "PTE",
+        "PTE_metallic",
+    )
+    for suffix in ("", "_with_GC")
 }
 
+_GATED_PADS = {
+    "e1": ((-65, 0), 180, 90, "GRAPHENE_PAD1"),
+    "e2": ((65, 100), 0, 90, "GRAPHENE_PAD2"),
+    "e3": ((65, 0), 0, 90, "GRAPHENE_PAD1"),
+}
 _BOLOMETER_PADS = {
     "e1": ((-65, 0), 180, 90, "GRAPHENE_PAD1"),
     "e2": ((65, 0), 0, 90, "GRAPHENE_PAD1"),
@@ -71,6 +78,22 @@ def _fiber_ports(y: float) -> dict:
 
 # The ports of the former imported cells: centre, orientation, width and layer.
 EXPECTED_PORTS = {
+    "SOI220_cband_TE_strip_SLG_Bolometer": {**_waveguide_ports(150), **_GATED_PADS},
+    "SOI220_cband_TE_strip_SLG_Bolometer_with_GC": {
+        **_fiber_ports(574.085),
+        "o1": ((0, 584.085), 90, 10, "GRA"),
+        **_GATED_PADS,
+    },
+    "SOI220_cband_TE_strip_SLG_Bolometer_metallic": {
+        **_waveguide_ports(150),
+        **_GATED_PADS,
+    },
+    "SOI220_cband_TE_strip_SLG_Bolometer_metallic_with_GC": {
+        **_fiber_ports(574.085),
+        **_GATED_PADS,
+    },
+    "SOI220_cband_TE_strip_SLG_PTE": {**_waveguide_ports(110), **_PTE_PADS},
+    "SOI220_cband_TE_strip_SLG_PTE_with_GC": {**_fiber_ports(534.085), **_PTE_PADS},
     "SOI220_cband_TE_strip_SLG_Bolometer_no_gate": {
         **_waveguide_ports(150),
         **_BOLOMETER_PADS,
@@ -157,6 +180,56 @@ def test_default_ports_are_unchanged(name: str) -> None:
 ################
 
 
+@pytest.mark.parametrize(
+    "factory", [cells.graphene_bolometer, cells.graphene_bolometer_metallic]
+)
+def test_gated_bolometer(factory) -> None:
+    """The gate reaches its pad when the channel and pad pitch both change."""
+    c = factory(
+        length=340,
+        graphene_length=90,
+        gate_width=1.2,
+        pad_height=100,
+        pad_width=72,
+        pad_gap=20,
+        gate_pad_gap=15,
+    )
+    assert c.ports["e2"].center == (82, 115)
+    assert c.ports["e3"].center == (82, 0)
+    assert c.ports["o1"].center == (0, 170)
+    lead = _region(c, CONTACT2)
+    assert lead.count() == 1
+    assert (lead & _region(c, PAD2)).count() == 1
+    channel = kdb.Region(kdb.Box(-600, -45000, 600, 45000))
+    if factory is cells.graphene_bolometer_metallic:
+        assert (_channels(c, GRAPHENE2) ^ channel).is_empty()
+        assert (lead & channel).bbox().height() == 2000
+    else:
+        assert _channels(c, GRAPHENE2).is_empty()
+        assert (channel - lead).is_empty()
+
+
+def test_split_gate_reaches_both_pads() -> None:
+    """Each mirrored gate overlaps its graphene strip by 200 nm."""
+    c = cells.graphene_pte(
+        graphene_length=54,
+        gate_width=0.5,
+        gate_gap=0.6,
+        contact_gap=2,
+        pad_height=70,
+        pad_gap=16,
+        gate_pad_gap=14,
+    )
+    assert c.ports["e2"].center == (-68, 84)
+    assert c.ports["e3"].center == (68, 84)
+    leads = _region(c, CONTACT2)
+    assert leads.count() == 2
+    assert (leads ^ leads.transformed(kdb.Trans.M90)).is_empty()
+    overlaps = leads & _channels(c, GRAPHENE2)
+    assert sorted(p.bbox().height() for p in overlaps.each()) == [200, 200]
+    assert (leads & _region(c, PAD2)).count() == 2
+
+
 def test_bolometer_no_gate_parameters() -> None:
     """Channel, waveguide and pad parameters move the shapes and the ports."""
     c = cells.graphene_bolometer_no_gate(
@@ -211,6 +284,9 @@ def test_pte_metallic_gates_and_pads() -> None:
 @pytest.mark.parametrize(
     ("factory", "device", "y_port"),
     [
+        (cells.graphene_bolometer_with_gc, "graphene_bolometer", 150),
+        (cells.graphene_bolometer_metallic_with_gc, "graphene_bolometer_metallic", 150),
+        (cells.graphene_pte_with_gc, "graphene_pte", 110),
         (cells.graphene_bolometer_no_gate_with_gc, "graphene_bolometer_no_gate", 150),
         (cells.graphene_eam_with_gc, "graphene_eam", 100),
         (cells.graphene_pte_metallic_with_gc, "graphene_pte_metallic", 110),
@@ -234,6 +310,15 @@ def test_with_gc_follows_the_device(factory, device: str, y_port: float) -> None
     electrical = {p.name for p in stretched.ports.filter(port_type="electrical")}
     assert electrical == {p.name for p in default.ports.filter(port_type="electrical")}
     assert not _region(longer, (6, 0)).is_empty()
+
+
+def test_gated_grating_leads_follow_the_selected_detector() -> None:
+    """A metallic gate needs no extra lead for a second-sheet overhang."""
+    c = cells.graphene_bolometer_with_gc(device="graphene_bolometer_metallic")
+    reference = cells.graphene_bolometer_metallic_with_gc()
+    for name in ("o1", "o2"):
+        assert c.ports[name].center == reference.ports[name].center
+    assert (_region(c, (3, 0)) ^ _region(reference, (3, 0))).is_empty()
 
 
 def test_with_gc_without_extension() -> None:
@@ -281,6 +366,11 @@ def test_with_gc_uses_a_custom_grating_fiber_port() -> None:
 @pytest.mark.parametrize(
     ("factory", "kwargs", "match"),
     [
+        (cells.graphene_bolometer, {"gate_width": 1.5}, "between the contacts"),
+        (cells.graphene_bolometer, {"gate_pad_gap": 8}, "10.0 um minimum"),
+        (cells.graphene_bolometer_metallic, {"graphene_length": 120}, "gate lead"),
+        (cells.graphene_pte, {"graphene_length": 70}, "split gate leads"),
+        (cells.graphene_pte, {"gate_gap": 0.4}, "0.425 um minimum"),
         (cells.graphene_bolometer_no_gate, {"graphene_width": 2.9}, "3.0 um minimum"),
         (cells.graphene_bolometer_no_gate, {"contact_gap": 1.4}, "1.5 um minimum"),
         (cells.graphene_bolometer_no_gate, {"pad_gap": 9}, "10.0 um minimum"),

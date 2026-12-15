@@ -3,33 +3,23 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 from collections.abc import Iterable, Mapping
 
 import jax.numpy as jnp
 import kfactory as kf
 
 
-def _unwrap_factory(fn):
-    """Extract the ``WrappedKCellFunc`` from a ``gf.cell``-decorated function.
-
-    ``kf.kcl.factories[name]`` is keyed globally, so when two bands register a
-    cell with the same name (e.g. ``straight_heater_metal``), only the
-    last-imported one is reachable. The band-specific factory is still stored
-    in the closure of the wrapper returned by ``gf.cell``.
-    """
-    closure = getattr(fn, "__closure__", None) or ()
-    for cell in closure:
-        obj = cell.cell_contents
-        if isinstance(obj, kf.decorators.WrappedKCellFunc):
-            return obj
-    return None
-
-
 def schematic_driven_cells(
     pdk,
 ) -> Iterable[tuple[str, kf.decorators.WrappedKCellFunc]]:
-    for name in sorted(pdk.cells):
-        factory = _unwrap_factory(pdk.cells[name])
+    """Use the registered factory even when a wrapper normalises layout arguments."""
+    for name, cell in sorted(pdk.cells.items()):
+        if not hasattr(cell, "__name__"):
+            continue  # A partial shares the original factory's symbol.
+        factory = kf.kcl.factories.get_by_qualified_name(
+            f"{cell.__module__}.{cell.__name__}"
+        )
         if factory is not None and factory.schematic_driven():
             yield name, factory
 
@@ -67,6 +57,9 @@ def check_symbol_present(pdk) -> None:
         found = True
         s = factory.get_schematic()
         assert s.info["symbol"], f"{_name} has empty symbol"
+        if _name in pdk.models or s.info["models"]:
+            assert factory.has_metadata(), _name
+            assert factory.get_metadata().models == s.info["models"], _name
     assert found, "no schematic-driven cells"
 
 
@@ -203,28 +196,17 @@ def check_ports_clockwise_from_left(pdk) -> None:
         for p in s.info["ports"]:
             by_side.setdefault(p["side"], []).append(p["name"])
         for side, names in by_side.items():
-            # coordinate along the side: y for left/right, x for top/bottom
-            coords = []
-            for nm in names:
-                ap = ports.get(nm)
-                if ap is None:
-                    coords = None
-                    break
-                coords.append(ap.y if side in ("left", "right") else ap.x)
-            if not coords or len(coords) < 2:
+            if len(names) < 2 or not ports.keys() >= set(names):
                 continue
-            # left/top run ascending (bottom->top, left->right); right/bottom
-            # run descending (top->bottom, right->left). Ties (equal) are fine.
-            ascending = side in ("left", "top")
-            ok = all(
-                (a <= b + 1e-6) if ascending else (a >= b - 1e-6)
-                for a, b in zip(coords, coords[1:])
-            )
-            if not ok:
-                mismatches.append(
-                    f"{name} side {side!r}: schematic order {names} is not "
-                    f"clockwise (GDS coords {[round(c, 2) for c in coords]})"
-                )
+            axis = "y" if side in ("left", "right") else "x"
+            descending = side in ("right", "bottom")
+            for source, group in (("GDS", ports), ("symbol", s.ports)):
+                coords = [getattr(group[nm], axis) for nm in names]
+                if coords != sorted(coords, reverse=descending):
+                    mismatches.append(
+                        f"{name} side {side!r}: schematic order {names} is not "
+                        f"clockwise ({source} coords {[round(c, 2) for c in coords]})"
+                    )
     assert not mismatches, (
         "schematic ports not listed clockwise-from-left:\n  " + "\n  ".join(mismatches)
     )
@@ -236,6 +218,12 @@ def check_sax_model_refs(pdk, *, has_models: bool) -> None:
         for entry in s.info.get("models") or []:
             if entry["language"] != "sax":
                 continue
+            # Missing layout parameters silently drop overrides during schematic export.
+            params = entry.get("params", {})
+            unknown = (
+                params.keys() - inspect.signature(pdk.cells[name]).parameters.keys()
+            )
+            assert not unknown, f"{name}: undeclared layout settings {unknown}"
             if has_models:
                 assert entry["name"] in pdk.models, (
                     f"{name}: model {entry['name']!r} not in PDK.models"

@@ -5,7 +5,7 @@ info:
   route_info_weight: 10
   route_info_xs_so340_length: 10
   width: 0.4
-name: straight_L10_CSxs_so340
+name: straight_L10_CSxs_so340_WNone
 ports:
   o1:
     center:
