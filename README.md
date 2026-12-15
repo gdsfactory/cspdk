@@ -16,7 +16,7 @@ Choose a platform below for its cells, models and sample project.
 <!-- BADGES:END -->
 
 
-![](https://i.imgur.com/V5Ukc6j.png)
+<img src="https://raw.githubusercontent.com/gdsfactory/cspdk/main/docs/logo.png" alt="Cornerstone logo" width="380">
 
 ## Supported Process Variants
 
