@@ -51,6 +51,7 @@ docs = [
   "zensical>=0.0.40,<0.1.0"
 ]
 femwell = ["gplugins[femwell]~=2.1.0"]
+lvs = ["gflvs>=0.3.2", "gfschema>=0.2.0", "oxymorph"]
 tidy3d = ["gplugins[tidy3d]~=2.1.0"]
 
 [tool.codespell]
@@ -292,3 +293,14 @@ start_string = "<!-- towncrier release notes start -->\n"
 template = ".changelog.d/changelog_template.jinja"
 title_format = "## [{version}](https://github.com/gdsfactory/cspdk/releases/tag/v{version}) - {project_date}"
 underlines = ["", "", ""]
+
+[tool.uv]
+# gflvs (`lvs` extra) needs protobuf>=7.35.1 (gfschema) and numpy>=2.5.1. These lift vlsir's protobuf cap and
+# tidy3d's numpy<2.5 cap for the whole project; protobuf>=7.36
+# also covers CVE-2026-0994.
+override-dependencies = ["protobuf>=7.36", "numpy>=2.5.1"]
+
+[tool.uv.sources]
+gflvs = { git = "https://github.com/doplaydo/gflvs", branch = "feat/216-layer-table-and-pins" }
+# oxymorph (a gflvs dependency) is not on PyPI; uv reads only the root project's sources
+oxymorph = { git = "https://github.com/gdsfactory/oxymorph", branch = "main" }
