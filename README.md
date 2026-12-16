@@ -144,12 +144,15 @@ Use Python 3.12–3.14. The sample projects use Python 3.12.
 uv pip install cspdk --upgrade
 ```
 
-The base package supports layout and SAX circuit simulation. For mode
-solving, install the solver used by your example.
+The base package supports layout and SAX circuit simulation. It never
+installs `gdsfactoryplus`; the GDSFactory+ integration is an opt-in extra
+(proprietary SDK, Python 3.12 wheels). For mode solving, install the solver
+used by your example.
 
 ```bash
 uv pip install 'cspdk[femwell]'  # Suspended Si and Ge-on-Si mode calculations
 uv pip install 'cspdk[tidy3d]'   # SOI and SiN mode examples
+uv pip install 'cspdk[gdsfactoryplus]'  # opt-in: GDSFactory+ integration
 ```
 
 On Linux ARM64 use the base package. The optional FEM stack requires a
@@ -166,6 +169,9 @@ cd cspdk
 uv venv --python 3.12
 uv sync --extra docs --extra dev
 ```
+
+The `dev` group is installed by default and pulls the `gdsfactoryplus` extra
+for the GDSFactory+ CI tooling (`gfp`).
 
 ## Documentation
 

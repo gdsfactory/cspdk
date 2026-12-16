@@ -848,7 +848,6 @@ source = { editable = "." }
 dependencies = [
     { name = "circulax" },
     { name = "gdsfactory" },
-    { name = "gdsfactoryplus" },
     { name = "gplugins", extra = ["sax"] },
     { name = "klujax" },
     { name = "pdk-schema" },
@@ -879,6 +878,9 @@ docs = [
 femwell = [
     { name = "gplugins", extra = ["femwell"] },
 ]
+gdsfactoryplus = [
+    { name = "gdsfactoryplus" },
+]
 lvs = [
     { name = "gflvs" },
     { name = "gfschema" },
@@ -888,13 +890,18 @@ tidy3d = [
     { name = "gplugins", extra = ["tidy3d"] },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "cspdk", extra = ["gdsfactoryplus"] },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "circulax", specifier = ">=0.2.7" },
     { name = "doroutes", marker = "extra == 'dev'" },
     { name = "elvis-lvs", marker = "extra == 'dev'", specifier = ">=0.2.1" },
     { name = "gdsfactory", specifier = "~=9.51.0" },
-    { name = "gdsfactoryplus" },
+    { name = "gdsfactoryplus", marker = "extra == 'gdsfactoryplus'" },
     { name = "gflvs", marker = "extra == 'lvs'", git = "https://github.com/doplaydo/gflvs?branch=feat%2F216-layer-table-and-pins" },
     { name = "gfschema", marker = "extra == 'lvs'", specifier = ">=0.2.0" },
     { name = "gplugins", extras = ["femwell"], marker = "extra == 'femwell'", specifier = "~=2.1.0" },
@@ -919,7 +926,10 @@ requires-dist = [
     { name = "towncrier", marker = "extra == 'dev'" },
     { name = "zensical", marker = "extra == 'docs'", specifier = ">=0.0.40,<0.1.0" },
 ]
-provides-extras = ["dev", "docs", "femwell", "lvs", "tidy3d"]
+provides-extras = ["dev", "docs", "femwell", "gdsfactoryplus", "lvs", "tidy3d"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "cspdk", extras = ["gdsfactoryplus"] }]
 
 [[package]]
 name = "cssselect2"

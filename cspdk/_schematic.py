@@ -15,8 +15,12 @@ from types import ModuleType
 
 import kfactory as kf
 from gdsfactory.get_factories import get_cells
-from gdsfactoryplus import symbol_for
 from kfactory.schematic import DSchematic
+
+try:
+    from gdsfactoryplus import symbol_for
+except ImportError:  # GF+ absent: no editor reads symbol overrides
+    symbol_for = None
 
 
 def _numbered_ports(
@@ -230,7 +234,7 @@ def get_cells_with_models(module: ModuleType) -> dict[str, Callable]:
 
         # Presets share their base model but need artwork under their own name.
         artwork = _artwork(base.__name__, symbol)
-        if artwork:
+        if artwork and symbol_for is not None:
             symbol_for(f"{base.__module__}.{key}", f"cspdk:symbols/{artwork}.svg")
     return cells
 
